@@ -1,6 +1,7 @@
 /*
  * Records as a grid of covers (RecordGrid.tsx): columns by the page's size container, whole rows only at
- * each count. The cover, its hover and its caption are the shared cover's (cover.module.css).
+ * each count. Each record is the kit's RecordTile (its cover, lift and caption are the kit's, kit.module.css); a tile
+ * past a count's whole rows says so in data-past ("2 3": past them at two and three columns).
  */
 .grid {
   display: grid;
@@ -10,13 +11,8 @@
   padding: 0;
   list-style: none;
 }
-.grid > li[data-past2] {
+.grid > li[data-past~="2"] {
   display: none;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 /* a figure over the cover while it's pointed at or focused (a station's plays of it): the number large, its
    word under it, on a dimming of the cover so it reads on any art, light or dark */
@@ -34,7 +30,7 @@
   transition: opacity 0.2s;
   pointer-events: none;
 }
-.tile:is(:hover, :focus-visible) .stat {
+.grid > li:is(:hover, :focus-within, :has([aria-expanded="true"])) .stat {
   opacity: 1;
 }
 .statValue {
@@ -46,29 +42,14 @@
   letter-spacing: var(--t-meta-track);
   text-transform: uppercase;
 }
-.say {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-/* why this record is here */
-.note {
-  margin-top: 6px;
-  font: var(--t-caption);
-  color: var(--ink-2);
-}
-
 @container taste (width >= 560px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .grid > li[data-past2] {
+  .grid > li[data-past~="2"] {
     display: list-item;
   }
-  .grid > li[data-past3] {
+  .grid > li[data-past~="3"] {
     display: none;
   }
 }
@@ -77,10 +58,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 32px 20px;
   }
-  .grid > li[data-past3] {
+  .grid > li[data-past~="3"] {
     display: list-item;
   }
-  .grid > li[data-past4] {
+  .grid > li[data-past~="4"] {
     display: none;
   }
 }
@@ -88,10 +69,10 @@
   .grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .grid > li[data-past4] {
+  .grid > li[data-past~="4"] {
     display: list-item;
   }
-  .grid > li[data-past6] {
+  .grid > li[data-past~="6"] {
     display: none;
   }
 }

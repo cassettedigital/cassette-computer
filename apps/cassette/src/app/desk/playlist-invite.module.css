@@ -1,0 +1,191 @@
+/*
+ * An empty playlist's two ways in (PlaylistInvite.tsx). Every colour a token of the window's paper, every gap a step;
+ * the drawings' own coordinates and words live in their markup, in the drawing's units.
+ *
+ * The clock: every moving piece is a keyframe on one turn of --motion-tutorial (8s), its travel on --curve-move. A
+ * thing that appears or goes does it at once, the way the computer's own menus do: two keyframes a hair apart, never a
+ * fade (the founder, 11-17). With motion off --motion-tutorial is 0, nothing runs, and each piece rests at its own
+ * style below: the still drawing, the right-click at its menu's Road trip, the drag over the sidebar's Road trip.
+ */
+
+/* ───────── the block: the two drawings and their words, then one key centred under both ───────── */
+.block {
+  display: grid;
+  gap: var(--space-24);
+  margin: var(--space-12) 0 var(--space-32);
+  border-radius: var(--pk-r-card);
+  transition: box-shadow var(--motion-quick) var(--curve-move);
+}
+/* music dragged over it: the outline the empty playlist always showed (drag.tsx) */
+.block[data-drop] {
+  box-shadow: 0 0 0 1.5px var(--pk-text-primary);
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.way {
+  display: grid;
+  gap: var(--space-12);
+  align-content: start;
+}
+.pic {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--pk-r-card);
+  background: var(--pk-surface-raised);
+}
+.words {
+  color: var(--pk-text-secondary);
+  font: var(--pk-t-body);
+}
+.words b {
+  color: var(--pk-text-primary);
+  font-weight: 600;
+}
+.key {
+  display: flex;
+  justify-content: center;
+}
+@container (max-width: 640px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───────── the drawings ───────── */
+.wire {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--pk-text-primary);
+  font-family: var(--pk-f-body);
+}
+.art {
+  fill: color-mix(in srgb, currentColor 13%, transparent);
+}
+.ghost {
+  fill: none;
+  stroke: color-mix(in srgb, currentColor 30%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.ink {
+  fill: color-mix(in srgb, currentColor 30%, transparent);
+}
+.faint {
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+}
+.rowLit {
+  fill: color-mix(in srgb, currentColor 7%, transparent);
+}
+.side {
+  fill: color-mix(in srgb, currentColor 4%, transparent);
+}
+.kicker {
+  fill: color-mix(in srgb, currentColor 45%, transparent);
+  font-weight: 700;
+}
+.target {
+  fill: color-mix(in srgb, var(--pk-accent-answer) 16%, transparent);
+  stroke: var(--pk-accent-answer);
+  stroke-width: 1.5;
+}
+/* a menu: the window's raised paper and its hairline */
+.menu {
+  fill: var(--pk-surface-elevated);
+  stroke: color-mix(in srgb, currentColor 14%, transparent);
+  stroke-width: 1;
+}
+.sep {
+  stroke: color-mix(in srgb, currentColor 14%, transparent);
+  stroke-width: 1;
+}
+.text {
+  fill: currentColor;
+}
+/* the menu's picked row, as the computer draws its own menus (D16): its accent where the window's engine has one (the
+   Mac's), else the window's selected fill (kit token systemColor) */
+.pick {
+  fill: var(--pk-system-pick);
+}
+.textOn {
+  fill: var(--pk-system-on-pick);
+}
+.chip {
+  fill: var(--pk-text-primary);
+}
+.chipText {
+  fill: var(--pk-surface-base);
+  font-weight: 600;
+}
+.pointer path {
+  fill: var(--pk-text-primary);
+  stroke: var(--pk-surface-base);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+/* ───────── the clock ───────── */
+.a {
+  animation-duration: var(--motion-tutorial);
+  animation-timing-function: var(--curve-move);
+  animation-iteration-count: infinite;
+}
+
+/* Right-click (the loop's first 3.6s): to the second song; the menu at 1.1s; down to Add to playlist; across to the
+   playlist; the click at 3s, the menu goes and the song is on it; it lets go at 7.4s. At rest: the playlist picked. */
+.rcPointer { animation-name: rcPointer; }
+.rcCursor { animation-name: rcCursor; transform: translate(306px, 186px); }
+.rcMenu { animation-name: rcMenu; }
+.rcAdd { animation-name: rcAdd; }
+.rcAddOff { animation-name: rcAddOff; opacity: 0; }
+.rcRoad { animation-name: rcRoad; }
+.rcRoadOff { animation-name: rcRoadOff; opacity: 0; }
+.rcLit { animation-name: rcLit; }
+.rcChip { animation-name: rcChip; opacity: 0; }
+
+@keyframes rcPointer { 0%, 44.99% { opacity: 1; } 45%, 100% { opacity: 0; } }
+@keyframes rcCursor {
+  0% { transform: translate(300px, 196px); }
+  11.25% { transform: translate(132px, 76px); }
+  18.75% { transform: translate(132px, 76px); }
+  23.75% { transform: translate(176px, 167px); }
+  28.75% { transform: translate(176px, 167px); }
+  33.75% { transform: translate(306px, 186px); }
+  100% { transform: translate(306px, 186px); }
+}
+@keyframes rcMenu { 0%, 13.74% { opacity: 0; } 13.75%, 37.49% { opacity: 1; } 37.5%, 100% { opacity: 0; } }
+@keyframes rcAdd { 0%, 23.74% { opacity: 0; } 23.75%, 37.49% { opacity: 1; } 37.5%, 100% { opacity: 0; } }
+@keyframes rcAddOff { 0%, 23.74% { opacity: 1; } 23.75%, 37.49% { opacity: 0; } 37.5%, 100% { opacity: 1; } }
+@keyframes rcRoad { 0%, 33.74% { opacity: 0; } 33.75%, 37.49% { opacity: 1; } 37.5%, 100% { opacity: 0; } }
+@keyframes rcRoadOff { 0%, 33.74% { opacity: 1; } 33.75%, 37.49% { opacity: 0; } 37.5%, 100% { opacity: 1; } }
+@keyframes rcLit { 0%, 13.74% { opacity: 0; } 13.75%, 92.49% { opacity: 1; } 92.5%, 100% { opacity: 0; } }
+@keyframes rcChip { 0%, 37.49% { opacity: 0; } 37.5%, 92.49% { opacity: 1; } 92.5%, 100% { opacity: 0; } }
+
+/* Drag (3.6s to 8s): to the album; pressed at 4.6s; slid to the playlist in the sidebar; over it at 5.9s; let go at
+   6.3s, the playlist takes it; it rests till 7.4s. At rest: the album held over the playlist. */
+.drPointer { animation-name: drPointer; }
+.drCursor { animation-name: drCursor; transform: translate(70px, 172px); }
+.drDrag { animation-name: drDrag; }
+.drDragOff { animation-name: drDragOff; opacity: 0; }
+.drOver { animation-name: drOver; }
+.drLand { animation-name: drLand; opacity: 0; }
+
+@keyframes drPointer { 0%, 44.99% { opacity: 0; } 45%, 100% { opacity: 1; } }
+@keyframes drCursor {
+  0% { transform: translate(330px, 200px); }
+  45% { transform: translate(330px, 200px); }
+  53.75% { transform: translate(238px, 66px); }
+  57.5% { transform: translate(238px, 66px); }
+  76.25% { transform: translate(70px, 172px); }
+  100% { transform: translate(70px, 172px); }
+}
+@keyframes drDrag { 0%, 57.49% { opacity: 0; } 57.5%, 78.74% { opacity: 1; } 78.75%, 100% { opacity: 0; } }
+@keyframes drDragOff { 0%, 57.49% { opacity: 1; } 57.5%, 78.74% { opacity: 0; } 78.75%, 100% { opacity: 1; } }
+@keyframes drOver { 0%, 73.74% { opacity: 0; } 73.75%, 78.74% { opacity: 1; } 78.75%, 100% { opacity: 0; } }
+@keyframes drLand { 0%, 78.74% { opacity: 0; } 78.75%, 92.49% { opacity: 1; } 92.5%, 100% { opacity: 0; } }

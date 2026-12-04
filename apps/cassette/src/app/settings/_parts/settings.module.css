@@ -21,6 +21,12 @@
   width: 100%;
   max-width: none;
 }
+/* while a face is being made (the account picture picker's maker, data-making) the page is that alone: its title stays,
+   every other setting steps away until they go back to faces (the founder, 2026-11-28: should you "even be able to
+   scroll through all of the miscellaneous other account stuff??") */
+.page:has([data-making]) > :not(.head):not(:has([data-making])) {
+  display: none;
+}
 .head {
   display: grid;
   justify-items: start;

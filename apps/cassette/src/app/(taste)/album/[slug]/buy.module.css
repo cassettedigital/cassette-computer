@@ -20,33 +20,34 @@
   gap: 2px;
   margin-bottom: 6px;
   padding: 3px;
-  border-radius: var(--row-r);
-  background: color-mix(in srgb, var(--ink-e) 5%, transparent); /* either panel's ink (Menu's two tones) */
+  border-radius: var(--own-key-r, var(--row-r)); /* a partner's chips take its own key's corners */
+  /* either panel's ink (Menu's two tones), or a partner's own hover (menu.module.css, --own-menu-*) */
+  background: var(--own-menu-hover, color-mix(in srgb, var(--ink-e) 5%, transparent));
 }
 .chip {
   flex: 1;
   height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: var(--chip-r);
+  border-radius: var(--own-key-r, var(--chip-r));
   background: transparent;
-  color: var(--ink-3);
-  font: var(--t-label);
+  color: var(--own-menu-quiet, var(--ink-3));
+  font: var(--own-key-font, var(--t-label));
   line-height: 1;
-  letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  letter-spacing: var(--own-key-track, var(--t-label-track));
+  text-transform: var(--own-menu-case, uppercase);
   cursor: pointer;
   transition:
     background-color 0.15s,
     color 0.15s;
 }
 .chip:hover {
-  color: var(--ink-e);
+  color: var(--own-menu-ink, var(--ink-e));
 }
 .chip[aria-checked="true"] {
   background: var(--lift-bg);
   box-shadow: var(--lift-shadow);
-  color: var(--ink-e);
+  color: var(--own-menu-ink, var(--ink-e));
 }
 .chip:focus-visible {
   outline: none;
@@ -64,7 +65,7 @@
   overflow-y: auto;
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
   scrollbar-width: thin;
-  scrollbar-color: var(--ink-4) transparent;
+  scrollbar-color: var(--own-menu-line, var(--ink-4)) transparent;
   transition: height 0.28s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 .list[data-more] {
@@ -77,13 +78,14 @@
   }
 }
 
+/* the one line at the foot: as wide as the stores above it and no wider, so a longer line (a station's share)
+   wraps under them rather than stretching the panel */
 .foot {
+  contain: inline-size;
   margin: 2px 0 0;
   padding: 10px 14px 6px;
-  border-top: 1px solid var(--track);
-  font: italic 400 15px/1.35 var(--f-serif);
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border-top: 1px solid var(--own-menu-line, var(--track));
+  font: var(--own-menu-what, italic 400 15px/1.35 var(--f-serif));
+  color: var(--own-menu-quiet, var(--ink-3));
+  text-wrap: pretty;
 }

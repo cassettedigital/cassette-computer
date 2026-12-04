@@ -21,7 +21,7 @@ import { forwardRef, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { KitProvider, ShelfSection, Tile, tokens as kit, type KitLinkProps } from "@discovery/cassette-kit";
 import { StationArt } from "@/app/components/radio/StationArt";
 import { useRadio } from "@/app/components/radio/RadioProvider";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import type { DiscoverStation } from "./view";
 import l from "./lanes.module.css";
 
@@ -49,10 +49,8 @@ export function RadioBand({
           shout="Radio"
           answer="live now"
           head={
-            <SectionHead size="small">
-              <Link href={radioHref} className={l.bandLink}>
-                Radio, <em>live now</em>
-              </Link>
+            <SectionHead href={radioHref} answer="live now">
+              Radio,
             </SectionHead>
           }
         >

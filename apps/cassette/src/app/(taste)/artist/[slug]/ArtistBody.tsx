@@ -25,7 +25,7 @@ import type { ArtistPayload, PhotoCredit } from "../_lib/types";
 import { cleanPhotoCredit } from "@/lib/photo-credit";
 import s from "./artist.module.css";
 import { ArtistRowsSkeleton } from "@/app/_taste/ArtistRows";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import { Skeleton } from "@/app/_taste/Skeleton";
 
 /** "Photo: Gruesome Gary · CC BY-SA 4.0 · Wikimedia Commons" (artist-taste/a/[slug]/Opener.tsx:135-159). */
@@ -95,7 +95,7 @@ function LikeShelfWaiting({ band }: { band: boolean }) {
   const shelf = (
     <section className={s.ownSec} aria-busy="true" aria-label="Artists like them, on their way">
       <div className={k.wrap}>
-        <SectionHead id="like-waiting" size="small">
+        <SectionHead id="like-waiting">
           <Skeleton shape="text" w="min(15em, 70%)" />
         </SectionHead>
         <ArtistRowsSkeleton big />

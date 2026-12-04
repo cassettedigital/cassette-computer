@@ -14,21 +14,30 @@
  * door needs nothing passed down to it. Plain module, no React: the site menu's tests import it.
  */
 
-import type { MenuItem } from "@discovery/cassette-kit";
-import type { IconName } from "@/app/_taste/Icon";
+import type { MenuEntry } from "@discovery/cassette-kit";
+import type { GlyphName } from "@discovery/cassette-kit";
 
 /** The note box listens for this on `window` (ReportProblem). */
 export const OPEN_FEEDBACK_EVENT = "cassette:report-problem";
 
-/** What the door says, and its glyph in the website's icon set (_taste/Icon). */
-export const FEEDBACK: { label: string; icon: IconName } = { label: "Feedback", icon: "note" };
+/** What the door says, and its glyph in the website's icon set (the kit's Glyph). */
+export const FEEDBACK: { label: string; icon: GlyphName } = { label: "Feedback", icon: "note" };
 
-/** Open the note box, wherever you are. */
-export function openFeedback(): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT));
+/** What the event carries: words the note starts with, when a door has some (Search's Tell me who: the query). */
+export type FeedbackOpen = { draft?: string };
+
+/**
+ * Open the note box, wherever you are. `draft`: words the note starts with (Search's Tell me who carries what was
+ * searched for); the box keeps whatever the person already wrote. A door that hands this straight to a click passes
+ * the click along, which is ignored: only words are a draft.
+ */
+export function openFeedback(draft?: unknown): void {
+  if (typeof window === "undefined") return;
+  const detail: FeedbackOpen = typeof draft === "string" && draft.trim() ? { draft } : {};
+  window.dispatchEvent(new CustomEvent<FeedbackOpen>(OPEN_FEEDBACK_EVENT, { detail }));
 }
 
 /** The door as a row in the kit's menus (the desk's account menu, and every rail's through the site menu). */
-export function feedbackMenuItem(): MenuItem {
-  return { label: FEEDBACK.label, onSelect: openFeedback };
+export function feedbackMenuItem(): MenuEntry {
+  return { label: FEEDBACK.label, onSelect: () => openFeedback() };
 }

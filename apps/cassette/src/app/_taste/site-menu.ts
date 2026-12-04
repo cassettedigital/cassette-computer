@@ -13,16 +13,16 @@
  * icons and the pill's glass); a rail draws it with the kit's own menu (railMenu below), the app's look.
  */
 
-import type { MenuItem } from "@discovery/cassette-kit";
+import type { MenuEntry } from "@discovery/cassette-kit";
 import { FEEDBACK, openFeedback } from "@/app/components/feedback-door";
-import type { IconName } from "./Icon";
+import type { GlyphName } from "@discovery/cassette-kit";
 
 export type SiteEntry =
   | { kind: "person"; href: string; name: string }
   | {
       kind: "item";
       label: string;
-      icon: IconName;
+      icon: GlyphName;
       /** A place; or an action: open the search or sign out (the menu's owner does these), or open the note box. */
       href?: string;
       action?: "search" | "signOut" | "feedback";
@@ -63,7 +63,7 @@ export function siteMenu(o: {
   /** The page's own action, for someone not yet in (the homepage's Save a seat). */
   cta?: { href: string; label: string };
   /** The page's own links, after the places. */
-  links?: Array<{ href: string; label: string; icon?: IconName }>;
+  links?: Array<{ href: string; label: string; icon?: GlyphName }>;
 }): SiteEntry[] {
   const here = o.here ?? null;
   const out: SiteEntry[] = [];
@@ -103,8 +103,8 @@ export function siteMenu(o: {
  * The person's row is their address over Account; Search goes to the search page; a seat row never shows (a rail
  * has no narrow bar). `go` follows a place (a rail may send some places outside the computer app).
  */
-export function railMenu(entries: SiteEntry[], o: { email?: string | null; go: (href: string) => void; signOut: () => void }): MenuItem[] {
-  const items: MenuItem[] = [];
+export function railMenu(entries: SiteEntry[], o: { email?: string | null; go: (href: string) => void; signOut: () => void }): MenuEntry[] {
+  const items: MenuEntry[] = [];
   for (const e of entries) {
     if (e.kind === "line") items.push("separator");
     else if (e.kind === "person") {

@@ -1,0 +1,248 @@
+/*
+ * The one Button (Button.tsx, design wave 4). Its numbers are the frame's density's (src/system.css: --key-action,
+ * --key-letters, --key-track, --key-pad, --key-gap); its colours are the paper's it sits on: the website's stock
+ * (--ink-e, --fill, --wash) and, where a frame paints only the player kit's (--pk-*), those.
+ *
+ * Selector weights: .key is one class and a look two, so a look always wins over the key.
+ */
+
+.key {
+  --k-ink: var(--ink-e, var(--pk-text-primary));
+  --k-quiet: var(--ink-3, var(--pk-text-secondary));
+  --k-fill: var(--fill, var(--pk-fill-selected));
+  --k-fill-hover: var(--fill-hover, var(--pk-fill-hover));
+  --k-on-fill: var(--on-fill, var(--bg, var(--pk-text-on-fill)));
+  --k-wash: var(--wash, color-mix(in srgb, var(--k-ink) 7%, transparent));
+  --k-danger: var(--danger, var(--pk-danger));
+  --k-off: var(--ink-4, color-mix(in srgb, var(--k-ink) 38%, transparent));
+  --k-track: var(--track, color-mix(in srgb, var(--k-ink) 12%, transparent));
+  --k-ring: var(--ring, 0 0 0 2px var(--k-ink));
+  --k-alpha: var(--control-line-alpha, 35%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--key-gap);
+  min-width: 0;
+  max-width: 100%;
+  height: var(--key-action);
+  padding: 0 var(--key-pad);
+  border: var(--control-line, 1.5px) solid transparent;
+  border-radius: var(--r-pill, var(--pk-r-pill));
+  background: transparent;
+  color: var(--k-ink);
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick) var(--curve-move),
+    color var(--motion-quick) var(--curve-move),
+    border-color var(--motion-quick) var(--curve-move),
+    gap var(--motion-spring) var(--curve-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+/* the compact frames (the account panes, the Mac and Windows windows) paint the player kit's paper; the website paper's
+   names can still reach in from a page around the frame, in the other paper's ink, so here the kit's own come first
+   (a line key and a dimmed key drew light on light in the CD rip screen, wave 4's first stop) */
+:global([data-density="compact"]) .key {
+  --k-ink: var(--pk-text-primary, var(--ink-e));
+  --k-quiet: var(--pk-text-secondary, var(--ink-3));
+  --k-fill: var(--pk-fill-selected, var(--fill));
+  --k-fill-hover: var(--pk-fill-hover, var(--fill-hover));
+  --k-on-fill: var(--pk-text-on-fill, var(--bg));
+  --k-wash: color-mix(in srgb, var(--k-ink) 7%, transparent);
+  --k-danger: var(--pk-danger, var(--danger));
+  --k-off: color-mix(in srgb, var(--k-ink) 38%, transparent);
+  --k-track: color-mix(in srgb, var(--k-ink) 12%, transparent);
+  --k-ring: 0 0 0 2px var(--k-ink);
+}
+
+/* a glyph in a key is sized to its letters, whatever size its caller drew it at: a leading glyph a little over the
+   caps, a trailing one (the out arrow, a menu's chevron) at the letters' own size (the founder, 2026-11-19: the glyphs
+   read far too small in the pills) */
+.key > svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.key > svg:last-child:not(:first-child) {
+  width: 1em;
+  height: 1em;
+}
+/* a trailing arrow's gap opens on the spring */
+.key:has(> svg:last-child:not(:first-child)):hover {
+  gap: calc(var(--key-gap) + var(--space-4));
+}
+.key:focus-visible {
+  outline: none;
+  box-shadow: var(--k-ring);
+}
+
+/* a key that holds its states (Button's `states`): each state's glyph and words in one cell, centred as one, so the key
+   is as wide as its widest state and the shown one sits in the middle of it (E-eyeline; the play key's .words) */
+.states {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.states > * {
+  grid-area: 1 / 1;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--key-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+.state > svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.state > svg:last-child:not(:first-child) {
+  width: 1em;
+  height: 1em;
+}
+.held {
+  visibility: hidden;
+}
+
+/* holding its room while it doesn't know what it says yet (E-eyeline) */
+.key[data-holds] {
+  visibility: hidden;
+}
+
+/* round: the glyph alone, a circle at the key's height, the same size whatever glyph it shows */
+.key[data-round] {
+  flex: none;
+  width: var(--key-action);
+  padding: 0;
+}
+/* its glyph sized to the circle, whatever step the circle is at */
+.key[data-round] > svg {
+  width: 44%;
+  height: 44%;
+}
+
+/* waiting on something (aria-busy): its glyph turns, the loading ring */
+.key[aria-busy="true"] > svg:first-child,
+.key[aria-busy="true"] > .states > .state > svg:first-child {
+  animation: key-turn var(--motion-glide) linear infinite;
+}
+@keyframes key-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* fill: the paper's ink as the fill, its paper as the label (one primary dark, R-orange-no-fill) */
+.key.fill {
+  background: var(--k-fill);
+  color: var(--k-on-fill);
+  /* a partner's key may wear a ring and a depth of its own (a station's gold-ringed play key, its lit gold): none on
+     Cassette's */
+  border-color: var(--fill-line, transparent);
+  box-shadow: var(--fill-shadow, none);
+}
+.key.fill:focus-visible {
+  box-shadow: var(--fill-shadow, none), var(--k-ring);
+}
+.key.fill:hover {
+  background: var(--k-fill-hover);
+}
+/* live (something of this key's is playing): its glyph in the orange */
+.key.fill[data-live] > svg:first-child,
+.key.fill[data-live] > .states > .state > svg:first-child {
+  color: var(--cs-orange);
+}
+
+/* line: a line of the ink at the key's line alpha, twice that pointed at */
+.key.line {
+  border-color: color-mix(in srgb, var(--k-ink) var(--k-alpha), transparent);
+}
+.key.line:hover {
+  border-color: color-mix(in srgb, var(--k-ink) calc(var(--k-alpha) * 2), transparent);
+  background: var(--k-wash);
+}
+/* latched on (a key that stays down, aria-pressed: My library, Saved): its line in the full ink on a wash, so it never
+   reads as the filled main action beside it */
+.key.line[aria-pressed="true"] {
+  border-color: var(--k-ink);
+  background: var(--k-wash);
+}
+
+/* word: just the word, quiet, a wash when pointed at */
+.key.word {
+  color: var(--k-quiet);
+}
+.key.word:hover {
+  background: var(--k-wash);
+  color: var(--k-ink);
+}
+
+/* glass: a key over a picture (a record's Save and Buy on its cover), made of what the cover's play disc is made of:
+   the cover itself, blurred and deepened behind a dark wash, a hairline of light round the edge and the faintest lit
+   top, with light letters, so it reads on any art, pale or dark, and takes a little of the record's own colour.
+   Pointed at or open, the wash deepens; latched on (Saved), it turns to the paper's light with the ink's letters, so
+   the state shows at a glance over any cover. The ring is drawn twice, dark then light, to read on any picture. Its
+   colours are the over-a-picture roles (tokens.json taste.overArt, --over-*). */
+.key.glass {
+  border: 0;
+  background: var(--over-glass);
+  backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow:
+    inset 0 0 0 1px var(--over-rim),
+    inset 0 1px 0 var(--over-lit),
+    0 2px 10px var(--over-drop);
+  color: var(--over-ink);
+}
+.key.glass:hover,
+.key.glass[aria-expanded="true"] {
+  background: var(--over-glass-deep);
+}
+.key.glass[aria-pressed="true"] {
+  background: var(--over-on);
+  box-shadow:
+    inset 0 0 0 1px var(--over-on-rim),
+    0 2px 10px var(--over-drop);
+  color: var(--over-on-ink);
+}
+.key.glass[aria-pressed="true"]:hover {
+  background: var(--over-ink);
+}
+.key.glass:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--over-rim),
+    0 0 0 2px var(--over-on-ink),
+    0 0 0 4px var(--over-ink);
+}
+
+/* danger: a key that removes something, its line and word in the danger colour */
+.key[data-tone="danger"] {
+  border-color: color-mix(in srgb, var(--k-danger) 50%, transparent);
+  color: var(--k-danger);
+}
+.key[data-tone="danger"]:hover {
+  border-color: var(--k-danger);
+}
+
+/* not available yet (a form still sending, a code not yet six digits): the paper's quiet steps, no hover */
+.key:disabled,
+.key[aria-disabled="true"] {
+  cursor: default;
+}
+.key.fill:disabled {
+  background: var(--k-off);
+  color: var(--k-on-fill);
+}
+.key.line:disabled {
+  border-color: var(--k-track);
+}
+.key.line:disabled,
+.key.word:disabled {
+  background: transparent;
+  color: var(--k-quiet);
+}

@@ -17,7 +17,7 @@ import {
 } from "@/lib/avatar";
 import styles from "./AvatarDisc.module.css";
 import { Picture } from "@discovery/cassette-kit/picture";
-import { picture } from "@/lib/images/picture";
+import { avatarPicture } from "@/lib/images/picture";
 
 export function AvatarDisc({
   image,
@@ -25,12 +25,15 @@ export function AvatarDisc({
   name,
   email,
   size = 30,
+  moving,
 }: {
   image: string | null | undefined;
   preset: string | null | undefined;
   name?: string | null;
   email?: string | null;
   size?: number;
+  /** A featured spot: a moving picture moves here (lib/avatar-moving.ts). Rows, menus and rails leave it off. */
+  moving?: boolean;
 }) {
   const resolved = resolveAvatar(image, preset);
   const fontSize = Math.round(size * 0.4);
@@ -39,7 +42,7 @@ export function AvatarDisc({
     return (
       <span className={styles.photo} style={{ width: size, height: size }}>
         <Picture
-          {...picture(resolved.url, "avatar")}
+          {...avatarPicture(resolved.url, moving)}
           frame={size}
           alt=""
           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}

@@ -19,6 +19,7 @@
 import { imageUrl, type ImageKind, type ImageRef, type ImageRung } from "@discovery/cassette-kit/images";
 import { mediaUrl } from "../image-url";
 import { imageRef } from "./image-ref";
+import { movingOf } from "../avatar-moving";
 
 export type StoredPicture = { image: ImageRef | null; original: string | null };
 
@@ -35,6 +36,18 @@ export function picture(stored: string | null | undefined, kind: ImageKind, size
   // the Mac app's own server and its hub answer on plain http at this computer's own address
   if (LOCAL.test(address)) return { image: null, original: address };
   return { image: imageRef(address, { kind, w: size?.w, h: size?.h }), original: fallbackOriginal(address) };
+}
+
+/**
+ * An account picture, moving where the spot features it (`moving`) and the account wears a moving picture
+ * (lib/avatar-moving.ts); everywhere else, and for anyone whose device asks for less motion, its still. Spread it into
+ * <Picture> like picture(). Its fallback is the still's original, never the GIF itself, which can be megabytes.
+ */
+export function avatarPicture(stored: string | null | undefined, moving = false): StoredPicture & { still?: ImageRef | null } {
+  const still = picture(stored, "avatar");
+  const gif = moving ? movingOf(stored) : null;
+  const ref = gif ? imageRef(gif, { kind: "avatar" }) : null;
+  return ref && still.image ? { image: ref, original: still.original, still: still.image } : still;
 }
 
 // Hosts a browser must never be sent to for a picture (CLAUDE.md: no Deezer, no Last.fm, ever).

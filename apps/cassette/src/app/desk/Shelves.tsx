@@ -24,6 +24,7 @@ import { useCoverAccent } from "@/app/_taste/colour";
 import { RadioDial } from "@/app/components/radio/RadioDial";
 import type { RadioNowPlaying } from "@/lib/radio/types";
 import { useOwned } from "./owned";
+import { PlaylistInvite } from "./PlaylistInvite";
 import { PlaylistCoverPicker } from "@/app/dashboard/library/components/PlaylistCoverPicker";
 import { choosePhoneAlbums, setPhonesGet, type PhonesGet } from "./phones";
 import { createPlaylist, deletePlaylist, playlistPlayed, playlistSongs, setPlaylistCover, positionsAfterMove, removeFromPlaylist, renamePlaylist, reorderPlaylist } from "./playlists";
@@ -44,27 +45,8 @@ import { collectInputFiles, pickMusicInApp, startIngest, useLibraryIngest } from
 import { useCheckForNewMusic } from "@/lib/check-new-music";
 import { MusicFolders } from "@/app/components/MusicFolders";
 import { ripDoneCount } from "@/lib/rip-status";
-import {
-  Glyph,
-  Grid,
-  Heading,
-  Hero,
-  Key,
-  Pills,
-  PlayDisc,
-  PlayPill,
-  QuickCard,
-  Segmented,
-  ShelfSection,
-  ShufflePill,
-  SongTable,
-  Stat,
-  Stats,
-  Tile,
-  useContextMenu,
-  WordArt,
-  type MenuItem,
-} from "@discovery/cassette-kit";
+import { EmptyInvite, Glyph, Grid, Hero, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead, PageTitle } from "@discovery/cassette-kit";
+import { InlineLink } from "@/app/_taste/Button";
 import { Art, PlaylistArt, albumCovers, artistCovers, trackCovers } from "./Art";
 import { MixTile } from "./MadeForYou";
 import { useMadeForYou } from "./mixes";
@@ -105,7 +87,7 @@ export function PageHead({ title, trail }: { title: string; trail?: ReactNode })
   return (
     <div className={d.pageHead}>
       {trail && <span className={d.pageTools}>{trail}</span>}
-      <Heading as="h1" shout={title} tone="quiet" />
+      <PageTitle>{title}</PageTitle>
     </div>
   );
 }
@@ -117,7 +99,7 @@ export function PageHead({ title, trail }: { title: string; trail?: ReactNode })
  */
 export function useQueueLines() {
   const owned = useOwned();
-  return (what: OwnedTrack[] | { record: string } | (() => Promise<OwnedTrack[]>)): MenuItem[] => {
+  return (what: OwnedTrack[] | { record: string } | (() => Promise<OwnedTrack[]>)): MenuEntry[] => {
     const load = async () => (Array.isArray(what) ? what : typeof what === "function" ? await what() : await owned.recordTracks(what.record));
     return [
       { label: "Play Next", onSelect: () => void load().then(owned.playNext) },
@@ -169,7 +151,7 @@ export function useAddToPlaylist() {
  */
 export function usePlaylistAdds() {
   const { playlists, toNew, toPlaylist } = useAddToPlaylist();
-  return (what: DragMusic, except?: string): MenuItem[] => {
+  return (what: DragMusic, except?: string): MenuEntry[] => {
     const to = playlists.filter((p) => p.id !== except);
     return [
       "separator",
@@ -177,7 +159,7 @@ export function usePlaylistAdds() {
         label: "Add to playlist",
         submenu: [
           { label: "New playlist", onSelect: () => void toNew(what) },
-          ...(to.length ? (["separator", ...to.map((p): MenuItem => ({ label: p.name, onSelect: () => toPlaylist(p.id, what) }))] as MenuItem[]) : []),
+          ...(to.length ? (["separator", ...to.map((p): MenuEntry => ({ label: p.name, onSelect: () => toPlaylist(p.id, what) }))] as MenuEntry[]) : []),
         ],
       },
     ];
@@ -198,7 +180,7 @@ function revealWord(): string {
 function useShowInFiles() {
   const notMain = useNotMain();
   const { showToast } = useShell();
-  return (target: { record: string } | { song: OwnedTrack }): MenuItem[] => {
+  return (target: { record: string } | { song: OwnedTrack }): MenuEntry[] => {
     if (!SIDECAR_SAME_ORIGIN || notMain) return [];
     const isSong = "song" in target;
     const show = async () => {
@@ -226,17 +208,17 @@ export function useRecordMenu() {
   const queue = useQueueLines();
   const showInFiles = useShowInFiles();
   const { shelf } = useDesk();
-  return (a: Pick<DeskAlbum, "key" | "slug" | "artist" | "artistSlug">, here: { play?: MenuItem[] | null; onPage?: boolean } = {}): MenuItem[] => {
+  return (a: Pick<DeskAlbum, "key" | "slug" | "artist" | "artistSlug">, here: { play?: MenuEntry[] | null; onPage?: boolean } = {}): MenuEntry[] => {
     const full = shelf.find((x) => x.key === a.key);
-    const play: MenuItem[] = here.play === undefined ? [{ label: "Play", onSelect: () => void st.start(a.key) }] : (here.play ?? []);
+    const play: MenuEntry[] = here.play === undefined ? [{ label: "Play", onSelect: () => void st.start(a.key) }] : (here.play ?? []);
     return [
       ...play,
       ...queue({ record: a.key }),
       "separator",
-      ...(here.onPage ? [] : ([{ label: "Go to the album", onSelect: () => router.push(deskAlbum(a)) }] as MenuItem[])),
+      ...(here.onPage ? [] : ([{ label: "Go to the album", onSelect: () => router.push(deskAlbum(a)) }] as MenuEntry[])),
       { label: "Go to the artist", onSelect: () => router.push(deskArtistOf(a)) },
-      ...(here.onPage && a.slug ? ([{ label: "Its page in the catalog", onSelect: () => router.push(deskRecordPage(a.slug!)) }] as MenuItem[]) : []),
-      ...(full ? ([{ label: "Edit album…", onSelect: () => editRecord(full) }] as MenuItem[]) : []),
+      ...(here.onPage && a.slug ? ([{ label: "Its page in the catalog", onSelect: () => router.push(deskRecordPage(a.slug!)) }] as MenuEntry[]) : []),
+      ...(full ? ([{ label: "Edit album…", onSelect: () => editRecord(full) }] as MenuEntry[]) : []),
       ...adds({ record: a.key }),
       ...(full
         ? ([
@@ -244,7 +226,7 @@ export function useRecordMenu() {
             ...showInFiles({ record: full.key }),
             { label: "Hide album…", onSelect: () => void remove.hideAlbum(full) },
             { label: "Delete album…", onSelect: () => remove.deleteAlbum(full) },
-          ] as MenuItem[])
+          ] as MenuEntry[])
         : []),
     ];
   };
@@ -264,11 +246,11 @@ export function useSongMenu() {
   const showInFiles = useShowInFiles();
   const { showToast } = useShell();
   const keep = useSavedSongs();
-  return (t: OwnedTrack, at: { play?: MenuItem[]; extra?: MenuItem[]; except?: string } = {}): MenuItem[] => {
+  return (t: OwnedTrack, at: { play?: MenuEntry[]; extra?: MenuEntry[]; except?: string } = {}): MenuEntry[] => {
     const record = t.albumKey ? deskAlbum({ key: t.albumKey, slug: t.albumSlug }) : t.albumSlug ? deskAlbum(t.albumSlug) : null;
     const lead = [...(at.play ?? []), ...(t.subsonicTrackId ? queue([t]) : [])];
     // Saved songs (board #1162): a song of yours to come back to, pinned first in Playlists
-    const save: MenuItem[] = t.cassetteLocalId
+    const save: MenuEntry[] = t.cassetteLocalId
       ? [keep.isSaved(t) ? { label: "Remove from Saved songs", onSelect: () => keep.set([t], false) } : { label: "Save", onSelect: () => keep.set([t], true) }]
       : [];
     return [
@@ -295,11 +277,11 @@ export function useSongsMenu() {
   const adds = usePlaylistAdds();
   const queue = useQueueLines();
   const keep = useSavedSongs();
-  return (list: OwnedTrack[], at: { play?: MenuItem[]; extra?: MenuItem[]; except?: string } = {}): MenuItem[] => {
+  return (list: OwnedTrack[], at: { play?: MenuEntry[]; extra?: MenuEntry[]; except?: string } = {}): MenuEntry[] => {
     if (list.length === 1) return songMenu(list[0], at);
     const mine = list.filter((x) => x.subsonicTrackId);
     const unsaved = list.filter((x) => x.cassetteLocalId && !keep.isSaved(x));
-    const save: MenuItem[] = list.some((x) => x.cassetteLocalId)
+    const save: MenuEntry[] = list.some((x) => x.cassetteLocalId)
       ? [unsaved.length ? { label: "Save", onSelect: () => keep.set(unsaved, true) } : { label: "Remove from Saved songs", onSelect: () => keep.set(list, false) }]
       : [];
     return [
@@ -326,7 +308,7 @@ export function useRadioSong() {
   const { showToast } = useShell();
   const search = (s: RadioSong) => `${DESK}/search?q=${encodeURIComponent(`${s.artist} ${s.title}`.slice(0, 80))}`;
   const open = (s: RadioSong) => router.push(s.match ? deskRecordPage(s.match.albumSlug) : search(s));
-  const menu = (s: RadioSong): MenuItem[] => {
+  const menu = (s: RadioSong): MenuEntry[] => {
     const m = s.match;
     return [
       ...(m
@@ -380,9 +362,9 @@ export function AlbumTile({ a, line, onMenu }: { a: DeskAlbum; line?: string | n
   const look = useLook();
   const { track, status } = useOwned();
   return (
-    <Tile
+    <RecordTile
       disc="corner"
-      art={<Art src={albumCovers(a, 200)} sizes="200px" />}
+      art={<Art src={albumCovers(a, 200)} sizes="200px" none={<Sleeve src={null} title={a.title} />} />}
       title={a.title}
       line={line === undefined ? a.artist : line}
       href={deskAlbum(a)}
@@ -416,7 +398,7 @@ function StationFoot({ s, saved, like }: { s: DeskStation; saved: boolean; like:
   if (saved) {
     return (
       <span className={d.stFoot}>
-        <Glyph name="check" size={13} />
+        <Glyph name="check" size={ICON.small} />
         <span>Saved</span>
       </span>
     );
@@ -545,9 +527,9 @@ function FirstRun() {
               </h2>
               <p className={d.firstLine}>Drag folders of music anywhere on this window, or put a CD in the drive.</p>
               <div className={d.firstKeys}>
-                <Key tone="fill" onClick={() => pickMusicInApp() || pick.current?.click()}>
+                <Button look="fill" onClick={() => pickMusicInApp() || pick.current?.click()}>
                   Choose music
-                </Key>
+                </Button>
               </div>
               <input
                 ref={pick}
@@ -577,7 +559,7 @@ function FirstRun() {
               const next = i === landed.length;
               return (
                 <li key={`slot-${i}`} className={d.firstSlot}>
-                  <span className={d.firstSleeve}>{next && <Glyph name="plus" size={26} />}</span>
+                  <span className={d.firstSleeve}>{next && <Glyph name="plus" size={31} />}</span>
                   {next && <span className={d.firstSlotWords}>{landed.length ? "The next one lands here" : "Your first record lands here"}</span>}
                 </li>
               );
@@ -610,7 +592,7 @@ export function Home() {
   const { showToast } = useShell();
   const st = useStartRecord();
   const menu = useRecordMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const look = useLook();
   const onMenu = (e: MouseEvent, a: DeskAlbum) => cm.open(e, menu(a));
   const playOrToggle = (a: DeskAlbum, song?: string) => (track?.albumKey === a.key ? toggle() : void st.start(a.key, song));
@@ -643,11 +625,10 @@ export function Home() {
         if (p) {
           return (
             <section key={row.id}>
-              <Heading shout={row.shout} />
+              <SectionHead shout={row.shout} />
               <FeatureCard
                 size="wide"
                 art={<PlaylistArt id={p.id} name={p.name} cover={p.cover} sizes="168px" mode="visible" />}
-                glow={p.cover ? <Art src={p.cover} sizes="64px" size={64} /> : undefined}
                 tint={p.cover}
                 href={deskPlaylist(p.id)}
                 onLook={() => aside.select({ kind: "playlist", id: p.id })}
@@ -663,16 +644,16 @@ export function Home() {
         const moving = track?.albumKey === a.key && status === "playing";
         return (
           <section key={row.id}>
-            <Heading shout={row.shout} />
+            <SectionHead shout={row.shout} />
             <FeatureCard
               size="wide"
-              art={<Art src={albumCovers(a, 300)} sizes="168px" />}
-              glow={<Art src={albumCovers(a, 64)} sizes="64px" size={64} />}
+              art={<Art src={albumCovers(a, 400)} sizes="184px" />}
               tint={tintCover(a)}
               href={deskAlbum(a)}
               onLook={() => aside.select({ kind: "record", key: a.key })}
               title={a.title}
               by={a.artist}
+              seconds={track?.albumKey === a.key ? (track.seconds ?? null) : null}
               play={{ state: moving ? "pause" : "play", word: moving ? undefined : "Resume", onClick: () => playOrToggle(a, song) }}
               onContextMenu={(e) => onMenu(e, a)}
             />
@@ -686,7 +667,7 @@ export function Home() {
         if (row.id === "on-repeat") {
           return (
             <section key={row.id}>
-              <Heading shout={row.shout} answer={row.answer || undefined} />
+              <SectionHead shout={row.shout} answer={row.answer || undefined} />
               <ol className={d.quickGrid}>
                 {albums.slice(0, 6).map((a) => (
                   <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={onMenu} />
@@ -845,13 +826,33 @@ function useStored<T extends string | number>(k: string, initial: T, read: (v: s
   return [v, set];
 }
 
+/** Nothing in the albums matches (#46): Empty's Invite (design wave 5 stop 3b). Only for a search: an empty library
+    says nothing here (BUG-1213 said `matches “”`). Show all albums sits above it already. */
+export function AlbumsNothing({ q }: { q: string }) {
+  return (
+    <EmptyInvite
+      head="Can’t find it?"
+      advice={[
+        { name: "Check the spelling.", line: "Or search just part of the name." },
+        {
+          name: "Search everything.",
+          line: (
+            <>
+              <InlineLink href={`${DESK}/search?q=${encodeURIComponent(q)}`}>Search</InlineLink> looks through your songs, playlists and the radio too.
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 export function Albums({ q }: { q: string }) {
   const { shelf } = useDesk();
-  const router = useRouter();
   const disc = useRecordDisc();
   const aside = useAside();
   const menu = useRecordMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const [sort, setSort] = useState<Sort>("added");
   const [view, setView] = useStored<View>(VIEW_KEY, "grid", (v) => (v === "list" || v === "grid" ? v : null));
   const [size, setSize] = useStored<number>(SIZE_KEY, 168, (v) => (Number(v) >= 120 && Number(v) <= 260 ? Number(v) : null));
@@ -939,7 +940,11 @@ export function Albums({ q }: { q: string }) {
             {(["title", "artist", "year", "added"] as Sort[]).map((c) => (
               <button key={c} type="button" role="columnheader" aria-sort={sort === c ? (c === "title" || c === "artist" ? "ascending" : "descending") : "none"} onClick={() => setSort(c)}>
                 {SORT_LABEL[c]}
-                {sort === c && <Glyph name="chevronRight" size={11} className={d.sortMark} />}
+                {sort === c && (
+                  <span className={d.sortMark}>
+                    <Glyph name="chevronRight" size={13} />
+                  </span>
+                )}
               </button>
             ))}
             <span />
@@ -973,7 +978,7 @@ export function Albums({ q }: { q: string }) {
                   {a.added ? new Date(a.added).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "–"}
                 </span>
                 <span className={d.atPlay}>
-                  <PlayDisc {...play} />
+                  <PlayKey job="row" {...fromGlyph(play.state)} label={play.label} busy={play.busy} onPress={play.onClick} />
                 </span>
               </div>
             );
@@ -981,14 +986,7 @@ export function Albums({ q }: { q: string }) {
         </div>
       )}
       {cm.menu}
-      {list.length === 0 && (
-        <p className={d.quiet}>
-          Nothing in your library matches “{q}”.{" "}
-          <button type="button" className={d.plainButton} onClick={() => router.push(`${DESK}/albums`)}>
-            Show all
-          </button>
-        </p>
-      )}
+      {list.length === 0 && q ? <AlbumsNothing q={q} /> : null}
     </div>
   );
 }
@@ -1108,10 +1106,10 @@ export function Playlists() {
       <PageHead
         title="Playlists"
         trail={
-          <Key onClick={make} disabled={making}>
-            <Glyph name="plus" size={13} />
+          <Button look="line" onClick={make} disabled={making}>
+            <Glyph name="plus" size={ICON.small} />
             New playlist
-          </Key>
+          </Button>
         }
       />
       {/* yours first, with no label: playlists here are yours unless said otherwise (the founder,
@@ -1136,7 +1134,7 @@ export function Playlists() {
       )}
       {made && made.length > 0 && (
         <section className={d.madeSection}>
-          <Heading shout="Made" answer="for you" tone="quiet" />
+          <SectionHead shout="Made" answer="for you" />
           <Grid min={168}>
             {made.map((m) => (
               <MixTile key={m.id} m={m} />
@@ -1173,10 +1171,10 @@ function ListsEmpty({ make, making }: { make: () => void; making: boolean }) {
         </li>
       </ul>
       <div className={d.firstKeys}>
-        <Key tone="fill" onClick={make} disabled={making}>
-          <Glyph name="plus" size={13} />
+        <Button look="fill" onClick={make} disabled={making}>
+          <Glyph name="plus" size={ICON.small} />
           New playlist
-        </Key>
+        </Button>
       </div>
     </section>
   );
@@ -1189,7 +1187,7 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
   const params = useSearchParams();
   const { showToast } = useShell();
   const songsMenu = useSongsMenu();
-  const pm = useContextMenu();
+  const pm = useMenu();
   // the page's own copy, so an edit shows at once; the server's answer replaces it after a refresh
   const [cover, setCover] = useState(p.cover);
   useEffect(() => setCover(p.cover), [p.cover]);
@@ -1315,10 +1313,10 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
     </span>
   );
   const playPills = (
-    <Pills>
-      <PlayPill state={moving ? "pause" : "play"} disabled={onMac === 0} onClick={() => (mine ? owned.toggle() : (owned.playList(list, 0), playlistPlayed(p.id)))} />
-      <ShufflePill disabled={onMac < 2} onClick={() => (owned.shuffleList(list), playlistPlayed(p.id))} />
-    </Pills>
+    <ActionRow form="head" halves>
+      <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : (owned.playList(list, 0), playlistPlayed(p.id)))} disabled={onMac === 0} />
+      <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={onMac < 2} onClick={() => (owned.shuffleList(list), playlistPlayed(p.id))}>Shuffle</Button>
+    </ActionRow>
   );
   return (
     <div className={d.page} style={tint}>
@@ -1366,16 +1364,14 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
               ])
             }
           >
-            <Glyph name="more" size={15} />
+            <Glyph name="more" size={ICON.row} />
           </button>
         </div>
       </Hero>
-      {list.length === 0 && (
-        // takes music dragged onto it, as its row in the sidebar does
-        <p className={d.listEmpty} data-drop-playlist={p.id} data-drop={dropping || undefined}>
-          Nothing on it yet. Right-click a song or an album and choose Add to playlist, or drag songs or an album here.
-        </p>
-      )}
+      {list.length === 0 ? (
+        // Empty's Invite: the two ways in, drawn and moving, one key; it takes music dropped on it (PlaylistInvite)
+        <PlaylistInvite id={p.id} name={name} dropping={dropping} />
+      ) : (
       <SongTable
         label={name}
         rows={list.map((x) => {
@@ -1409,6 +1405,7 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
           )
         }
       />
+      )}
       {pm.menu}
     </div>
   );
@@ -1424,7 +1421,7 @@ export function Radio() {
   // a click on a station looks into it in the side view (what it plays, what's on); its play disc tunes
   // in; a right click is the station's menu (station-menu.ts)
   const look = useLook();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const stationMenu = useStationMenu();
   return (
     <div className={d.page}>
@@ -1487,7 +1484,7 @@ function RingNode({ dev, ring, hub, selected, onSelect, onMenu, line }: { dev: D
   return (
     <button type="button" className={d.ringNode} data-ring={ring} aria-pressed={selected} onClick={onSelect} onContextMenu={onMenu}>
       <span className={d.ringTile}>
-        <Glyph name={dev.glyph} size={hub ? 26 : ring === 0 ? 22 : ring === 1 ? 16 : 13} />
+        <Glyph name={dev.glyph} size={hub ? 31 : ring === 0 ? 26 : ring === 1 ? 19 : 16} />
         {(hub || ring === 0) && <i className={d.nodeLight} data-light={dev.light} aria-hidden="true" />}
       </span>
       <span className={d.ringName}>{dev.name}</span>
@@ -1652,7 +1649,7 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
   const share = dev.albums != null && total ? Math.min(1, dev.albums / total) : 0;
   return (
     <section className={d.detail} aria-label={dev.name}>
-      <Heading shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} tone="quiet" />
+      <SectionHead shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} />
       <Stats size="small">
         <Stat label="Albums on it" value={dev.albums != null ? `${dev.albums} of ${total}` : "–"} />
         <Stat label="Status" value={dev.seen === "Active" ? "Connected now" : dev.seen} />
@@ -1739,7 +1736,7 @@ function OneRow({ min, children }: { min: number; children: ReactNode[] }) {
 function MacDetail({ devices }: { devices: DeskDevices }) {
   const { shelf, mac } = useDesk();
   const menu = useRecordMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const notMain = useNotMain();
   const { showToast } = useShell();
   const added = useMemo(() => [...shelf].filter((a) => a.added).sort((x, y) => (y.added! > x.added! ? 1 : -1)).slice(0, 16), [shelf]);
@@ -1751,14 +1748,11 @@ function MacDetail({ devices }: { devices: DeskDevices }) {
       {/* the music folder itself, one click away in the computer's own file window (the founder, 2026-11-20),
           in the app on the computer the music lives on */}
       <div className={d.detailHead}>
-        <Heading shout={mac?.name ?? devices.mac.name} answer="this computer" tone="quiet" />
+        <SectionHead shout={mac?.name ?? devices.mac.name} answer="this computer" />
         {SIDECAR_SAME_ORIGIN && !notMain && (
-          <Key
-            onClick={() => void revealLibrary().then((ok) => !ok && showToast("Couldn't open your music folder.", { variant: "error" }))}
-            title="Your music folder"
-          >
+          <Button look="line" onClick={() => void revealLibrary().then((ok) => !ok && showToast("Couldn't open your music folder.", { variant: "error" }))} title="Your music folder">
             {revealWord()}
-          </Key>
+          </Button>
         )}
       </div>
       <Stats size="small">
@@ -1771,7 +1765,7 @@ function MacDetail({ devices }: { devices: DeskDevices }) {
       <div className={d.macFolders}>
         <MusicFolders notify={showToast} reveal={false} />
       </div>
-      <Heading shout="Newest" answer="in your library" href={`${DESK}/albums`} />
+      <SectionHead shout="Newest" answer="in your library" href={`${DESK}/albums`} />
       <OneRow min={128}>
         {added.map((a) => (
           <AlbumTile key={a.key} a={a} onMenu={(e, x) => cm.open(e, menu(x))} />
@@ -1802,7 +1796,7 @@ function AddMusicRow() {
       <div className={d.addCard}>
         {/* drawn as a key, so it is one: the same as Choose… (the founder, 2026-11-20: it looked pressable and wasn't) */}
         <button type="button" className={d.addPlus} onClick={() => pickMusicInApp() || pick.current?.click()} disabled={busy} aria-label="Choose music to add" title="Choose music to add">
-          <Glyph name="plus" size={17} />
+          <Glyph name="plus" size={ICON.control} />
         </button>
         {ingest.phase === "idle" ? (
           <span className={d.addWords}>
@@ -1837,9 +1831,9 @@ function AddMusicRow() {
             )}
           </span>
         )}
-        <Key onClick={() => pickMusicInApp() || pick.current?.click()} disabled={busy}>
+        <Button look="line" onClick={() => pickMusicInApp() || pick.current?.click()} disabled={busy}>
           Choose…
-        </Key>
+        </Button>
         <input
           ref={pick}
           type="file"
@@ -1867,12 +1861,12 @@ function AddMusicRow() {
           </button>
           {/* Rip and Eject keep their seats in every state, dimmed where they sit (design wave 1c), so the
               name's room never changes as the disc moves through its states */}
-          <Key tone="fill" onClick={disc.rip} disabled={disc.busy || !disc.sure || disc.moving || disc.pressed || !!s.alreadyInLibrary}>
+          <Button look="fill" onClick={disc.rip} disabled={disc.busy || !disc.sure || disc.moving || disc.pressed || !!s.alreadyInLibrary}>
             Rip
-          </Key>
-          <Key onClick={disc.eject} disabled={disc.busy || !s.discPresent || disc.moving || disc.pressed || s.state === "detecting"} aria-label="Eject" title="Eject">
-            <Glyph name="eject" size={13} />
-          </Key>
+          </Button>
+          <Button look="line" onClick={disc.eject} disabled={disc.busy || !s.discPresent || disc.moving || disc.pressed || s.state === "detecting"} aria-label="Eject" title="Eject">
+            <Glyph name="eject" size={ICON.small} />
+          </Button>
         </div>
       )}
     </div>
@@ -1884,7 +1878,7 @@ export function Devices({ devices }: { devices: DeskDevices | null }) {
   const pick = devices?.phones.find((p) => p.id === selected) ?? null;
   const { showToast } = useShell();
   const check = useCheckForNewMusic(showToast);
-  const hubMenu = useContextMenu();
+  const hubMenu = useMenu();
   // the computer's right-click (the founder, 2026-11-23): look for new music now, in every folder
   const onHubMenu = (e: MouseEvent) =>
     hubMenu.open(e, [
@@ -1926,7 +1920,7 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
   const songsMenu = useSongsMenu();
   const a = r.album;
   const editRecord = useEditRecord();
-  const rm = useContextMenu();
+  const rm = useMenu();
   const bar = usePageBar<HTMLDivElement>();
   const tint = useTint(tintCover(a));
   const { shelf } = useDesk();
@@ -1943,12 +1937,12 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
   const facts = [a.year, songs(r.songs.length), r.minutes ? `${r.minutes} min` : null, onMac < r.songs.length ? `${onMac} in your library` : null].filter(Boolean).join(" · ");
   const keys = (
     <>
-      <Pills>
-        <PlayPill state={moving ? "pause" : "play"} disabled={onMac === 0} onClick={() => (mine ? owned.toggle() : play(0))} />
-        <ShufflePill disabled={onMac < 2} onClick={() => owned.shuffleList(r.songs)} />
-      </Pills>
+      <ActionRow form="head" halves>
+        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : play(0))} disabled={onMac === 0} />
+        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={onMac < 2} onClick={() => owned.shuffleList(r.songs)}>Shuffle</Button>
+      </ActionRow>
       <button type="button" className={d.moreKey} aria-label="More for this album" title="More" onClick={(e) => rm.open(e, recordMenu(a, { play: null, onPage: true }))}>
-        <Glyph name="more" size={15} />
+        <Glyph name="more" size={ICON.row} />
       </button>
     </>
   );
@@ -2002,7 +1996,7 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
           for breathe): the artist's other albums in your library, then yours by the artists like them */}
       {moreBy.length > 0 && (
         <section className={d.albumMore} aria-label={`More by ${a.artist}`}>
-          <Heading shout="More by" answer={a.artist} />
+          <SectionHead shout="More by" answer={a.artist} />
           <OneRow min={150}>
             {moreBy.map((x) => (
               <AlbumTile key={x.key} a={x} line={x.year ?? null} onMenu={(e, y) => rm.open(e, recordMenu(y))} />
@@ -2012,7 +2006,7 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
       )}
       {beside.length > 0 && (
         <section className={d.albumMore} aria-label="Sits beside it">
-          <Heading shout="Sits beside it" answer="in your library" />
+          <SectionHead shout="Sits beside it" answer="in your library" />
           <OneRow min={150}>
             {beside.map((x) => (
               <AlbumTile key={x.key} a={x} onMenu={(e, y) => rm.open(e, recordMenu(y))} />

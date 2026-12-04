@@ -46,6 +46,7 @@
   --pk-s-xl: 24px;
   --pk-s-xxl: 32px;
   --pk-f-display: var(--font-display), "Barlow Condensed", sans-serif;
+  --pk-f-slant: var(--font-display-italic), "Barlow Condensed", sans-serif;
   --pk-f-mono: var(--font-mono), "DM Mono", ui-monospace, monospace;
   --pk-f-answer: var(--font-serif), "Newsreader", Georgia, serif;
   --pk-f-body: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -151,6 +152,7 @@
   --pk-hero-title-to-line: 6px;
   --pk-hero-line-to-meta: 10px;
   --pk-hero-meta-to-pills: 18px;
+  --pk-hero-bottom: 24px;
   --pk-hub-row-tile: 36px;
   --pk-hub-row-glyph: 17px;
   --pk-hub-row-min-height: 50px;
@@ -240,6 +242,19 @@
   --pk-tint-neutral: #6B5A44;
   --pk-tint-neutral-glow: #EDE4D0;
   --pk-tint-neutral-text: #EDE4D0;
+}
+
+.kit,
+.follow {
+  --pk-system-pick: var(--pk-fill-selected);
+  --pk-system-on-pick: var(--pk-text-on-fill);
+}
+@supports (color: AccentColor) and (color: -apple-system-alternate-selected-text) {
+  .kit,
+  .follow {
+    --pk-system-pick: AccentColor;
+    --pk-system-on-pick: -apple-system-alternate-selected-text;
+  }
 }
 
 .heroTitle {

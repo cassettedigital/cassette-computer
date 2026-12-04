@@ -3,9 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * The player screens' build: the computer app's own server, nothing else. Cassette's website builds the same
- * screens with these same settings when it builds the app (its next.config.ts, DESKTOP_BUILD=1); this copy has
- * only that half.
+ * The player screens' build: the computer app's own server, nothing else. This is the only place the app's build
+ * settings live: Cassette's Mac, Windows and Linux apps are all built from this copy, never from the website.
  *
  * Built as a self-contained Node server (`standalone`) that the app's window starts on this computer's own
  * port. Every /api call goes to the cloud (www.cassette.digital) through /api/cloud-proxy, signed with this

@@ -9,7 +9,7 @@
  * first; one you don't have opens as the website's page, which looks much the same at a glance.
  */
 
-import { Grid, Pills } from "@discovery/cassette-kit";
+import { Grid, ActionRow } from "@discovery/cassette-kit";
 import { Skeleton, SkeletonPage, SkeletonRows } from "@/app/_taste/Skeleton";
 import d from "./desk.module.css";
 
@@ -25,10 +25,10 @@ export function RecordSkeleton({ kind }: { kind: "album" | "artist" }) {
           {album && <Skeleton w="32%" h={20} style={{ marginTop: 10 }} />}
           <Skeleton w="44%" h={13} style={{ marginTop: 14 }} />
           <div className={d.heroKeys} style={{ marginTop: 18 }}>
-            <Pills>
+            <ActionRow form="head" halves>
               <Skeleton shape="pill" />
               <Skeleton shape="pill" />
-            </Pills>
+            </ActionRow>
           </div>
         </div>
       </div>

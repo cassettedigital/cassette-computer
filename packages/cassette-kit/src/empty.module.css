@@ -1,0 +1,104 @@
+/*
+ * Empty's Invite and the reading shapes it is built from (Empty.tsx; into the kit in design wave 5 stop 3b, so the
+ * website and the Mac and Windows windows draw one shape, the founder's "one component everywhere"). Every size a
+ * role, every gap a step or a rhythm. The website reads the taste roles at the reading size; the account panes and
+ * the windows (compact) the kit's body role, where a sentence was mono before (W2: the label letters hold no sentence).
+ */
+
+/* ReadingColumn: the reading measure on the frame's left edge, a section apart from what sits above it, at the reading
+   role */
+.column {
+  display: grid;
+  justify-items: start;
+  max-width: var(--layout-measure);
+  padding-top: var(--rhythm-section);
+  font: var(--t-reading);
+}
+
+/* AdviceList: each piece a name that runs in, in the condensed capitals (the founder's "Names run in.", 2026-11-26: the
+   guides' run-in list and the empty states' advice are one part), then a sentence or two, a step quieter */
+.advice {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.advice li {
+  max-width: var(--layout-measure);
+  font: var(--t-reading);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.advice b {
+  margin-right: var(--space-4);
+  font: var(--t-button);
+  letter-spacing: var(--t-button-track);
+  text-transform: uppercase;
+  color: var(--ink-e);
+}
+/* a lead that is a sentence of its own: the reading face, bold, its own capitals (AdviceList, RUN_IN_NAME_MAX) */
+.advice[data-lead="sentence"] b {
+  margin-right: 0;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* NextStepCard: the one tinted box, at the column's width, the "around" gap above it (the reading rules' Card) */
+.card {
+  justify-self: stretch;
+  margin-top: var(--space-32);
+  padding: var(--rhythm-shelf);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--ink-e) 6%, transparent);
+}
+/* its sentence and its one action on a line, the action in the full ink, the sentence a step quieter */
+.cardLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-12) var(--space-16);
+  margin: 0;
+  font: var(--t-reading);
+  color: var(--ink-e);
+}
+.cardWords {
+  color: var(--ink-2);
+}
+
+@container taste (width < 760px) {
+  .card {
+    margin-top: var(--space-24);
+  }
+}
+
+/* ── the account panes and the windows: the same shape at the compact density, under the page's own head ── */
+:global(:where([data-density="compact"])) .column {
+  padding-top: 0;
+  font: var(--pk-t-body);
+}
+:global(:where([data-density="compact"])) .advice {
+  gap: var(--space-12);
+}
+:global(:where([data-density="compact"])) .advice li {
+  font: var(--pk-t-body);
+  color: var(--pk-text-secondary);
+}
+:global(:where([data-density="compact"])) .advice b {
+  color: var(--pk-text-primary);
+}
+:global(:where([data-density="compact"])) .card {
+  margin-top: var(--space-24);
+  padding: var(--space-16) var(--space-20);
+  border-radius: var(--pk-r-card);
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+}
+:global(:where([data-density="compact"])) .cardLine {
+  font: var(--pk-t-body);
+  color: var(--pk-text-primary);
+}
+:global(:where([data-density="compact"])) .cardWords {
+  color: var(--pk-text-secondary);
+}

@@ -8,7 +8,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Field, Input, Key, Note } from "@discovery/cassette-kit";
+import { Field, Input, Note, Button } from "@discovery/cassette-kit";
 import { SettingForm } from "@/app/settings/_parts/parts";
 
 export function DisplayNameForm({ currentName }: { currentName: string }) {
@@ -52,9 +52,9 @@ export function DisplayNameForm({ currentName }: { currentName: string }) {
       onSubmit={submit}
       keys={
         <>
-          <Key type="submit" tone="fill" disabled={pending || name.trim() === currentName.trim()}>
+          <Button look="fill" type="submit" disabled={pending || name.trim() === currentName.trim()} states={["Save name", "Saving…"]}>
             {pending ? "Saving…" : "Save name"}
-          </Key>
+          </Button>
           {status === "saved" && <Note tone="success" as="span">Saved.</Note>}
           {status === "error" && <Note tone="danger" as="span">{error}</Note>}
         </>

@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * The album opener's play button, wired to the page frame's player: one line, "Preview album" (the
+ * The album opener's play key (the kit's PlayKey, design wave 4), wired to the page frame's player: one line, "Preview album" (the
  * same words as the artist page's records panel; the shared PlayButton no longer names a song under
  * it). It plays the start song and then the rest of the record in running order (wrapping round, so
  * starting on the last track still plays the record), and while a song from this record is docked it
  * says Playing or Paused and pauses or resumes. The start song is still said to a screen reader.
  */
 
-import { PlayButton } from "./PlayButton";
+import { PlayKey } from "@discovery/cassette-kit/play-key";
 import type { Playable } from "./play";
 import { usePlayer } from "./player";
 
@@ -34,7 +34,6 @@ export function HearIt({
   const start = playables[startIndex];
   if (!start) return null;
   const mine = !!track && playables.some((x) => x.trackId === track.trackId);
-  const live = mine && status === "playing";
   const small = mine && track ? track.title : start.title;
   const aria = !mine
     ? `Preview album${record ? `, ${record}` : ""}, starting with ${start.title}`
@@ -42,13 +41,13 @@ export function HearIt({
       ? `Resume ${small}`
       : `Pause ${small}`;
   return (
-    <PlayButton
+    <PlayKey
+      job="action"
       state={mine ? status : "idle"}
       verb={verb}
       short={short}
-      aria-pressed={live}
-      aria-label={aria}
-      onClick={() => (mine ? toggle() : playList(playables, startIndex, { wrap: true }))}
+      label={aria}
+      onPress={() => (mine ? toggle() : playList(playables, startIndex, { wrap: true }))}
     />
   );
 }

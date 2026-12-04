@@ -88,7 +88,7 @@ function ImportNote({ s, onTuck, onOpen }: { s: ImportStatus; onTuck: () => void
           {src ? <HubPicture src={src} alt="" /> : <span className={d.importReels} data-run={s.busy || undefined} aria-hidden="true" />}
           {!s.busy && (
             <span className={d.importDone} aria-hidden="true">
-              <Glyph name="check" size={12} />
+              <Glyph name="check" size={14} />
             </span>
           )}
         </span>
@@ -101,7 +101,7 @@ function ImportNote({ s, onTuck, onOpen }: { s: ImportStatus; onTuck: () => void
       </button>
       {s.busy && (
         <button type="button" className={d.importTuck} onClick={onTuck} aria-label="Hide this. It keeps going, and Devices in the sidebar shows it." title="Hide">
-          <Glyph name="close" size={12} />
+          <Glyph name="close" size={14} />
         </button>
       )}
       <span className={d.importBar} data-run={(s.busy && pct === null) || undefined} aria-hidden="true">

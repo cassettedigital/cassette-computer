@@ -1,0 +1,14 @@
+/* StationArt's own box, where its host gives it none (StationArt.tsx): `size` square (or its host's width, if less), the app icon's shape, on the
+   sleeve with the cover's shadow, its initials in the display type when it has no picture */
+.own {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(var(--art-size), 100%);
+  aspect-ratio: 1;
+  border-radius: var(--r-station);
+  background: var(--sleeve);
+  box-shadow: var(--cover-shadow);
+  color: var(--ink-e);
+}

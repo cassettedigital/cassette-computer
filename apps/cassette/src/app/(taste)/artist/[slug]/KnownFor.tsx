@@ -11,7 +11,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Measure } from "@/app/_taste/Measure";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
@@ -22,8 +22,8 @@ export function KnownFor({ rows }: { rows: KnownRow[] }) {
   return (
     <section className={s.ownSec} aria-labelledby="known-title">
       <div className={k.wrap}>
-        <SectionHead id="known-title" size="small">
-          Known for.
+        <SectionHead id="known-title">
+          Known for
         </SectionHead>
         <ol className={s.known} data-reveal style={{ "--rows": Math.ceil(rows.length / 2) } as CSSProperties}>
           {rows.map((row, i) => (

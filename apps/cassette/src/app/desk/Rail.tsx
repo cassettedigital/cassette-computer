@@ -30,7 +30,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
-import { Glyph, Pills, PlayPill, Rows, SavePill, Segmented, ShufflePill, TrackRow, useContextMenu, type MenuItem } from "@discovery/cassette-kit";
+import { Glyph, Rows, Segmented, TrackRow, useMenu, type MenuEntry, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer } from "@/app/(taste)/_kit/player";
 import { Art, PlaylistArt, albumCovers, trackCovers } from "./Art";
@@ -64,7 +64,7 @@ function Offline() {
   const { head, rest } = offlineWords(mac?.name);
   return (
     <p className={d.offline} role="status">
-      <Glyph name="laptop" size={16} />
+      <Glyph name="laptop" size={19} />
       <span>
         <strong>{head}</strong>
         {rest && ` ${rest}`}
@@ -80,9 +80,9 @@ function Offline() {
 function SongRows({ songs, label, numbered, artistOf }: { songs: OwnedTrack[]; label: string; numbered?: boolean; artistOf?: string }) {
   const owned = useOwned();
   const songsMenu = useSongsMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const picks = useSongPicks(songs);
-  const menu = (i: number): MenuItem[] =>
+  const menu = (i: number): MenuEntry[] =>
     songsMenu(picks.take(i), {
       play: [
         { label: "Play", onSelect: () => owned.playList(songs, i), disabled: !songs[i].subsonicTrackId },
@@ -213,10 +213,10 @@ function RecordLook({ a }: { a: DeskAlbum }) {
         facts={facts}
         onDragArt={(e) => dragRecord(e, a)}
         pills={
-          <Pills>
-            <PlayPill state={moving ? "pause" : "play"} disabled={!!songs && here.length === 0} onClick={play} />
-            <ShufflePill disabled={here.length < 2} onClick={() => owned.shuffleList(here)} />
-          </Pills>
+          <ActionRow halves>
+            <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={play} disabled={!!songs && here.length === 0} />
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => owned.shuffleList(here)}>Shuffle</Button>
+          </ActionRow>
         }
       />
       {songs && songs.length > 0 && <SongRows songs={songs} label={a.title} numbered artistOf={a.artist} />}
@@ -263,10 +263,10 @@ function PlaylistLook({ id }: { id: string }) {
         by={p.description ?? undefined}
         facts={[songWord(songs?.length ?? p.songs), minutes ? `${minutes} min` : null].filter(Boolean).join(" · ")}
         pills={
-          <Pills>
-            <PlayPill state="play" disabled={!!songs && here.length === 0} onClick={() => songs && (owned.playList(songs, 0), playlistPlayed(id))} />
-            <ShufflePill disabled={here.length < 2} onClick={() => (owned.shuffleList(here), playlistPlayed(id))} />
-          </Pills>
+          <ActionRow halves>
+            <PlayKey job="action" state="idle" onPress={() => songs && (owned.playList(songs, 0), playlistPlayed(id))} disabled={!!songs && here.length === 0} />
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => (owned.shuffleList(here), playlistPlayed(id))}>Shuffle</Button>
+          </ActionRow>
         }
       />
       {songs && songs.length > 0 && <SongRows songs={songs} label={p.name} />}
@@ -292,10 +292,10 @@ function MixLook({ id }: { id: string }) {
         by={m.subtitle ?? "made for you"}
         facts={mixFacts(m)}
         pills={
-          <Pills>
-            <PlayPill state="play" onClick={() => owned.playList(m.songs, 0)} />
-            <ShufflePill disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)} />
-          </Pills>
+          <ActionRow halves>
+            <PlayKey job="action" state="idle" onPress={() => owned.playList(m.songs, 0)} />
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)}>Shuffle</Button>
+          </ActionRow>
         }
       />
       <SongRows songs={m.songs} label={m.title} />
@@ -321,7 +321,7 @@ function StationLook({ slug }: { slug: string }) {
   const heard = on ? radio.nowPlaying?.track : null;
   const page = useStationPage(slug, heard ? `${heard.artist}\u0000${heard.title}` : null);
   const song = useRadioSong();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const s = stations.find((x) => x.slug === slug);
   const tint = useTint(s?.image ?? null);
   if (!s) return <p className={d.quiet}>That station isn't on the dial any more.</p>;
@@ -341,10 +341,10 @@ function StationLook({ slug }: { slug: string }) {
         // tuned in, the radio's own line (it keeps itself fresh); else, or until it has one, the page's
         live={(on ? radio.nowPlaying : null) ?? page?.live ?? null}
         keys={
-          <Pills>
-            <PlayPill state={on ? "stop" : "play"} word={on ? "Stop" : "Tune in"} onClick={tune.onClick} />
-            <SavePill saved={save.isSaved(s.slug)} onClick={() => save.toggle(s.slug)} />
-          </Pills>
+          <ActionRow halves>
+            <PlayKey job="action" state={on ? "playing" : "idle"} live verb="Tune in" onPress={tune.onClick} />
+            <Button give="keep" look="line" aria-pressed={save.isSaved(s.slug)} icon={<Glyph name={save.isSaved(s.slug) ? "check" : "plus"} size={17} />} states={["Save", "Saved"]} onClick={() => save.toggle(s.slug)}>{save.isSaved(s.slug) ? "Saved" : "Save"}</Button>
+          </ActionRow>
         }
         picture={(src, px, opts) => <Art src={src} sizes={`${px}px`} size={px < 100 ? px : undefined} priority={opts?.priority} />}
         songHit={(x) => ({ onClick: () => song.open(x), onContextMenu: (e) => cm.open(e, song.menu(x)), label: song.hint(x) })}
@@ -359,7 +359,7 @@ function StationLook({ slug }: { slug: string }) {
 /* ── the look's menu: everything you can do with what's shown, at the top (open its page, edit,
       delete, add to a playlist) ── */
 
-function useLookMenu(look: Look | null, record: DeskAlbum | null): MenuItem[] | null {
+function useLookMenu(look: Look | null, record: DeskAlbum | null): MenuEntry[] | null {
   const router = useRouter();
   const { playlists } = useDesk();
   const aside = useAside();
@@ -405,7 +405,7 @@ export function Rail() {
   const record = look?.kind === "record" ? (shelf.find((x) => x.key === look.key) ?? null) : null;
   const tint = useTint(record ? tintCover(record) : null);
   const menu = useLookMenu(look, record);
-  const cm = useContextMenu();
+  const cm = useMenu();
   const preview = usePlayer();
   return (
     <aside className={d.aside} style={tint} aria-label="Side view" data-video={preview.track ? "" : undefined}>
@@ -424,7 +424,7 @@ export function Rail() {
           {/* putting the side view away is the player bar's key alone (the founder, 2026-10-27: one, not two) */}
           {aside.tab === "look" && menu && (
             <button type="button" className={d.topKey} aria-label="More" title="More" onClick={(e) => cm.open(e, menu)}>
-              <Glyph name="more" size={16} />
+              <Glyph name="more" size={19} />
             </button>
           )}
         </span>

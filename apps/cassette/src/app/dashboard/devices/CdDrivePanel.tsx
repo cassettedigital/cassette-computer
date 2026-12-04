@@ -1859,7 +1859,7 @@ export function CompareConfirm({
           )}
           {hasDetail && (
             <details className={styles.matchDetails}>
-              <summary className={styles.matchSummary}>How we matched this</summary>
+              <summary className={styles.matchSummary}>How Cassette matched this</summary>
               <div className={styles.matchBody}>
                 Matched to {c.album}
                 {c.date ? ` (${c.date.slice(0, 4)})` : ""}.

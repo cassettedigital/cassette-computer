@@ -10,10 +10,10 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { AlbumCover } from "@/app/components/AlbumCover";
-import { CoverArt, CoverCaption, CoverMark } from "@/app/_taste/Cover";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { KitProvider, RecordTile, SectionHead, tokens as kit } from "@discovery/cassette-kit";
+import { SiteLink } from "@/app/_taste/kit-link";
+import { Sleeve } from "@/app/_taste/Sleeve";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
 import type { AlbumPage, MoreByItem } from "./types";
@@ -22,14 +22,9 @@ import a from "./album.module.css";
 /** The covers' size for both rows of the band (More by, Albums like): its column, a few columns to the page. */
 export const BAND_COVER = { size: 160, sizes: "(max-width: 760px) 120px, 170px" };
 
-function Tile({ m }: { m: MoreByItem }) {
-  return (
-    <>
-      <CoverArt>{m.cover ? <AlbumCover bare imageUrl={m.cover} title="" {...BAND_COVER} /> : <span className={a.mbNoArt}>{m.title}</span>}</CoverArt>
-      <CoverMark on={m.current} />
-      <CoverCaption title={m.title} meta={m.year} />
-    </>
-  );
+/** A record's art in the band: its cover at the band's size, else its name typeset in its sleeve. */
+function Art({ m }: { m: MoreByItem }) {
+  return m.cover ? <AlbumCover bare imageUrl={m.cover} title="" {...BAND_COVER} /> : <Sleeve src={null} title={m.title} />;
 }
 
 export function MoreBy({ p }: { p: AlbumPage }) {
@@ -59,7 +54,7 @@ export function MoreBy({ p }: { p: AlbumPage }) {
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list || list.scrollWidth <= list.clientWidth + 1) return;
-    const cur = list.querySelector<HTMLElement>("[data-current]");
+    const cur = list.querySelector<HTMLElement>("[data-here]");
     if (!cur) return;
     const pad = parseFloat(getComputedStyle(list).paddingLeft) || 0;
     if (cur.offsetLeft + cur.offsetWidth > list.clientWidth) list.scrollLeft = cur.offsetLeft - pad;
@@ -68,24 +63,16 @@ export function MoreBy({ p }: { p: AlbumPage }) {
   return (
     <section className={a.section} aria-labelledby="more-by-head">
       <div className={k.wrap}>
-        <SectionHead id="more-by-head" size="small">
+        <SectionHead id="more-by-head">
           More by {p.artist}
         </SectionHead>
-        <ol ref={listRef} className={a.mb} data-fade={edge ?? undefined}>
-          {p.moreBy.map((m) => (
-            <li key={m.slug} data-current={m.current || undefined}>
-              {m.current ? (
-                <span className={a.mbTile} aria-current="page">
-                  <Tile m={m} />
-                </span>
-              ) : (
-                <Link className={a.mbTile} href={albumHref(m.slug)}>
-                  <Tile m={m} />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
+        <KitProvider link={SiteLink}>
+          <ol ref={listRef} className={`${a.mb} ${kit.kit} ${kit.follow}`} data-fade={edge ?? undefined}>
+            {p.moreBy.map((m) => (
+              <RecordTile key={m.slug} art={<Art m={m} />} title={m.title} line={m.year ?? undefined} href={m.current ? undefined : albumHref(m.slug)} here={m.current} shelf />
+            ))}
+          </ol>
+        </KitProvider>
       </div>
     </section>
   );

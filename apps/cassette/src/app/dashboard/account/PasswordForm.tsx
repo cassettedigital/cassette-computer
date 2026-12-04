@@ -7,7 +7,7 @@
  */
 
 import { useId, useState } from "react";
-import { Field, Input, Key, Note } from "@discovery/cassette-kit";
+import { Field, Input, Note, Button } from "@discovery/cassette-kit";
 import { SettingForm } from "@/app/settings/_parts/parts";
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
@@ -49,9 +49,9 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     <SettingForm
       onSubmit={handleSubmit}
       keys={
-        <Key type="submit" tone="fill" disabled={loading}>
+        <Button look="fill" type="submit" disabled={loading} states={[hasPassword ? "Change password" : "Add password", "Saving…"]}>
           {loading ? "Saving…" : hasPassword ? "Change password" : "Add password"}
-        </Key>
+        </Button>
       }
     >
       {error && <Note tone="danger">{error}</Note>}

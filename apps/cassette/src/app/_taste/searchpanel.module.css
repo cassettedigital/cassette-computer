@@ -289,11 +289,11 @@
     font-size: 24px;
   }
   /* the preview key goes round, its glyph alone */
-  .top .topPlay {
-    width: var(--control-h);
+  .top .topPlay > button {
+    width: var(--key-action);
     padding: 0;
   }
-  .top .topPlay > span {
+  .top .topPlay > button > span {
     display: none;
   }
 }

@@ -208,10 +208,12 @@
   box-decoration-break: clone;
   transition: background-color 0.2s;
 }
+/* the key line of a headline (the editor's phrase): emphasis, the italic condensed capitals of the FROM RADIO RAHEEM
+   band (C-emphasis), in the headline's own ink and size; never a coloured capital (C-accent) */
 .accent {
-  font-style: normal;
-  color: var(--accent-ink, var(--accent-c));
-  transition: color 0.2s;
+  font-family: var(--f-slant);
+  font-style: italic;
+  font-weight: 800;
 }
 .cardQuote {
   margin: 0;

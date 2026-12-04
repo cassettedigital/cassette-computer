@@ -63,7 +63,7 @@ export function ConnectClient({ cloudBase, start }: { cloudBase: string; /** the
         title="Open Cassette."
         line="This page signs in the Cassette app on your computer."
         keys={[
-          <a key="get" href="/apps#mac" className={buttonClass("outlined")} data-give="keep">
+          <a key="get" href="/apps#mac" className={buttonClass("line")} data-give="keep">
             Get the app
           </a>,
         ]}
@@ -83,7 +83,7 @@ export function ConnectClient({ cloudBase, start }: { cloudBase: string; /** the
       line="Finish in your browser, then Cassette opens signed in."
       notice={error ? { say: error } : undefined}
       keys={[
-        <Button key="go" look="filled" give="keep" onClick={signIn} disabled={waiting || inApp === null} aria-busy={waiting || undefined}>
+        <Button key="go" look="fill" give="keep" onClick={signIn} disabled={waiting || inApp === null} aria-busy={waiting || undefined} states={["Sign in", "Waiting for your browser…"]}>
           {waiting ? "Waiting for your browser…" : "Sign in"}
         </Button>,
       ]}

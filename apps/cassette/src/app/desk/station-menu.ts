@@ -9,7 +9,7 @@
  */
 
 import { useRouter } from "next/navigation";
-import type { MenuItem } from "@discovery/cassette-kit";
+import type { MenuEntry } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { useDesk } from "./DeskShell";
@@ -30,7 +30,7 @@ const siteOf = (href: string): string => {
 };
 
 /** The menu for one station, by slug. */
-export function useStationMenu(): (slug: string) => MenuItem[] {
+export function useStationMenu(): (slug: string) => MenuEntry[] {
   const router = useRouter();
   const radio = useRadio();
   const online = useOnline();
@@ -40,13 +40,13 @@ export function useStationMenu(): (slug: string) => MenuItem[] {
   return (slug: string) => {
     const s = stations.find((x) => x.slug === slug);
     const on = radio.isCurrent(slug) && radio.status !== "idle";
-    const places: MenuItem[] = [];
+    const places: MenuEntry[] = [];
     if (s?.homepage) places.push({ label: `Go to ${siteOf(s.homepage)}`, onSelect: () => openOutside(s.homepage!) });
     if (s) places.push(...giveMenu(s, openOutside));
     return [
       { label: on ? "Stop" : "Tune in", onSelect: () => (online || on ? radio.toggle(slug) : showToast("Radio needs the internet")), disabled: !online && !on },
       { label: save.isSaved(slug) ? "Remove from your stations" : "Save", onSelect: () => save.toggle(slug) },
-      ...(places.length ? (["separator", ...places] as MenuItem[]) : []),
+      ...(places.length ? (["separator", ...places] as MenuEntry[]) : []),
       "separator",
       { label: "Open Radio", onSelect: () => router.push(`${DESK}/radio`) },
     ];

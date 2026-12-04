@@ -16,12 +16,13 @@ import { DriveComponent } from "@/app/dashboard/devices/CdDrivePanel";
 import { DISC_STATES, discLook, discSongs, type DiscState } from "./look";
 import { ANCHOR_EDGE, ANCHORS, LABEL, NAMES, stand, type Anchor, type NameId } from "./disc.states";
 import { DiscView, type DiscActs } from "./DiscView";
+import { paneWidth } from "../shell-widths";
 import d from "../desk.module.css";
 import s from "./states.module.css";
 
-/** The disc page's column in a window `w` wide, the side view docked (desk.module.css .app: the sidebar is
-    clamp(204px, 17vw, 248px), the side view clamp(300px, 26vw, 380px)). */
-export const paneWidth = (w: number) => Math.round(w - Math.min(248, Math.max(204, 0.17 * w)) - Math.min(380, Math.max(300, 0.26 * w)));
+/** The disc page's column in a window `w` wide, as the window draws it (shell-widths.ts: under 1180 the rail folds to
+    its icons, under 980 the side view floats over the page; #1293). */
+export { paneWidth };
 
 const NOTHING = () => {};
 const NO_RESULTS = async () => [];

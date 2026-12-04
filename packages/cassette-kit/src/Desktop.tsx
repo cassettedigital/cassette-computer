@@ -13,10 +13,7 @@
  *                 new place (a line shows where it'll land); with `dragOut` a press that slides off at once
  *                 drags the picked rows out (onto a playlist; the host follows the pointer); with
  *                 `onDelete` the Delete key takes the picked rows out.
- *   ContextMenu   useContextMenu(): the right-click menu, at the pointer, kept inside the window,
- *                 arrows and Escape, closes on any click away or scroll; a few of its lines can wait
- *                 on an answer and change in place when it comes; a line can open a submenu beside it
- *                 (pointing at it, a click, or the right arrow), as a Mac's own menus do
+ *   (the right-click menu is the Menu part's useMenu, Menu.tsx: the system's own inside the apps, D16)
  *   ShelfSection  a shelf's heading with paddles at its end (a mouse has no swipe), disabled at the ends;
  *                 whole tiles only, as many as the width holds, a paddle press a page of them
  *                 (with `flip`, a shelf of versions of itself: a paddle turns to the next version, one row of each)
@@ -31,274 +28,14 @@
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { Glyph } from "./Glyph";
-import { TransportGlyph } from "./Glyph";
+import { Glyph, ICON } from "./Glyph";
+import { useMenu, type MenuEntry } from "./Menu";
 import { NOTHING_PICKED, pick, pickForMenu, pickHow, type Picked } from "./select";
-import { PlayOver } from "./PlayOver";
+import { PlayKey } from "./PlayKey";
 import { useKitLink } from "./KitProvider";
-import { Heading, Waveform } from "./Parts";
+import { Waveform } from "./Parts";
+import { SectionHead } from "./SectionHead";
 import s from "./kit.module.css";
-
-/* ── the right-click menu ── */
-
-/** A menu's line: an action, a quiet caption that isn't one (an account's address at its head), or a rule.
-    Or lines still being asked about (a song's Copy Link while the cloud says whether it can be sent):
-    `until` shows at once, and the answer's lines take their place when `later` settles, menu open.
-    Or a line that opens a submenu of its own lines beside it ("Add to playlist" and every playlist, the
-    founder 2026-11-21: one line instead of the whole list in the menu). */
-export type MenuItem =
-  | { label: string; onSelect: () => void; disabled?: boolean }
-  | { label: string; submenu: MenuItem[]; disabled?: boolean }
-  | { caption: string }
-  | { later: Promise<MenuItem[]>; until: MenuItem[] }
-  | "separator";
-type MenuLine = Exclude<MenuItem, { later: Promise<MenuItem[]> }>;
-type SubLine = Extract<MenuItem, { submenu: MenuItem[] }>;
-const isLater = (it: MenuItem): it is Extract<MenuItem, { later: Promise<MenuItem[]> }> => typeof it === "object" && "later" in it;
-const isSub = (it: MenuLine): it is SubLine => typeof it === "object" && "submenu" in it;
-const settledLines = (list: MenuItem[]): MenuLine[] => list.flatMap((it) => (isLater(it) ? settledLines(it.until) : [it]));
-/** the lines one level of a menu moves through with the arrows (not its submenu's) */
-const linesOf = (el: HTMLElement | null, level: string) => Array.from(el?.querySelectorAll<HTMLElement>(`[data-level="${level}"]:not([disabled])`) ?? []);
-
-export function useContextMenu() {
-  const [at, setAt] = useState<{ x: number; y: number; items: MenuItem[]; n: number } | null>(null);
-  const open = useCallback((e: MouseEvent, items: MenuItem[]) => {
-    e.preventDefault();
-    // a fresh menu each time, so an answer meant for the last one never lands in this one
-    setAt((was) => ({ x: e.clientX, y: e.clientY, items, n: (was?.n ?? 0) + 1 }));
-  }, []);
-  const close = useCallback(() => setAt(null), []);
-  const menu = at ? <ContextMenu key={at.n} x={at.x} y={at.y} items={at.items} onClose={close} /> : null;
-  return { open, menu };
-}
-
-function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: x, top: y });
-  // the answers that have come in, by the place of the line that asked
-  const [settled, setSettled] = useState<ReadonlyMap<number, MenuItem[]>>(() => new Map());
-  useEffect(() => {
-    let open = true;
-    items.forEach((it, i) => {
-      if (isLater(it)) it.later.then((got) => open && setSettled((m) => new Map(m).set(i, got)), () => {});
-    });
-    return () => {
-      open = false;
-    };
-  }, [items]);
-  const lines = settledLines(items.flatMap((it, i) => (isLater(it) ? (settled.get(i) ?? it.until) : [it])));
-  // the line whose submenu is open. Pointing at another line closes it after a moment, so the pointer can
-  // cross a line or two on its way into the submenu without losing it; pointing into it keeps it.
-  const [sub, setSub] = useState<number | null>(null);
-  // opened from the keys (the right arrow, Enter): its first line takes them as it's drawn
-  const [subKeys, setSubKeys] = useState(false);
-  const leaving = useRef<number | undefined>(undefined);
-  const point = (i: number | null) => {
-    window.clearTimeout(leaving.current);
-    setSubKeys(false);
-    if (i !== null) setSub(i);
-    else leaving.current = window.setTimeout(() => setSub(null), 260);
-  };
-  useEffect(() => () => window.clearTimeout(leaving.current), []);
-  // kept inside the window: flip left or up when it would run off the edge (again if an answer grows it)
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setPos({
-      left: x + r.width > window.innerWidth - 8 ? Math.max(8, x - r.width) : x,
-      top: y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height) : y,
-    });
-  }, [x, y, lines.length]);
-  useLayoutEffect(() => {
-    linesOf(ref.current, "top")[0]?.focus();
-  }, [x, y]);
-  useEffect(() => {
-    const away = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
-    const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    // a long submenu scrolls on its own; any other scroll closes the menu
-    const scrolled = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener("pointerdown", away, true);
-    window.addEventListener("scroll", scrolled, true);
-    window.addEventListener("blur", onClose);
-    window.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away, true);
-      window.removeEventListener("scroll", scrolled, true);
-      window.removeEventListener("blur", onClose);
-      window.removeEventListener("keydown", key);
-    };
-  }, [onClose]);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const list = linesOf(ref.current, "top");
-    const i = list.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setSub(null);
-      list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
-    }
-  };
-  return (
-    <div ref={ref} role="menu" className={s.cmenu} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
-      <MenuLines
-        lines={lines}
-        level="top"
-        onClose={onClose}
-        openSub={sub}
-        point={point}
-        renderSub={(it, i) => (
-          <Submenu
-            items={it.submenu}
-            takeKeys={subKeys}
-            onClose={onClose}
-            onStay={() => point(i)}
-            onBack={() => {
-              setSub(null);
-              linesOf(ref.current, "top").find((el) => el.dataset.line === String(i))?.focus();
-            }}
-          />
-        )}
-        openWithKey={(i) => {
-          window.clearTimeout(leaving.current);
-          setSubKeys(true);
-          setSub(i);
-        }}
-      />
-    </div>
-  );
-}
-
-/** One level of a menu's lines. A line with a submenu holds it beside itself while it's open. */
-function MenuLines({
-  lines,
-  level,
-  onClose,
-  openSub = null,
-  point,
-  renderSub,
-  openWithKey,
-}: {
-  lines: MenuLine[];
-  level: "top" | "sub";
-  onClose: () => void;
-  openSub?: number | null;
-  point?: (i: number | null) => void;
-  renderSub?: (it: SubLine, i: number) => ReactNode;
-  openWithKey?: (i: number) => void;
-}) {
-  return (
-    <>
-      {lines.map((it, i) =>
-        it === "separator" ? (
-          <hr key={`sep-${i}`} className={s.cmenuSep} />
-        ) : "caption" in it ? (
-          <p key={`cap-${i}`} className={s.cmenuCaption}>
-            {it.caption}
-          </p>
-        ) : isSub(it) ? (
-          <div key={`sub-${i}-${it.label}`} className={s.cmenuHas} onMouseEnter={() => !it.disabled && point?.(i)} onMouseLeave={() => point?.(null)}>
-            <button
-              type="button"
-              role="menuitem"
-              aria-haspopup="menu"
-              aria-expanded={openSub === i}
-              data-level={level}
-              data-line={i}
-              data-open={openSub === i || undefined}
-              className={`${s.cmenuItem} ${s.cmenuOpener}`}
-              disabled={it.disabled}
-              onClick={() => openWithKey?.(i)}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openWithKey?.(i);
-                }
-              }}
-            >
-              <span>{it.label}</span>
-              <Glyph name="chevronRight" size={12} />
-            </button>
-            {openSub === i && renderSub?.(it, i)}
-          </div>
-        ) : (
-          <button
-            // two playlists can share a name
-            key={`${i}-${it.label}`}
-            type="button"
-            role="menuitem"
-            data-level={level}
-            className={s.cmenuItem}
-            disabled={it.disabled}
-            onMouseEnter={() => point?.(null)}
-            onClick={() => {
-              onClose();
-              it.onSelect();
-            }}
-          >
-            {it.label}
-          </button>
-        ),
-      )}
-    </>
-  );
-}
-
-/**
- * A submenu, beside the line that opened it: to its right, or to its left when the window's edge is near,
- * and lifted when it would run off the bottom; a long one scrolls. The arrows move in it; the left arrow
- * (or Escape) goes back to the line it came from.
- */
-function Submenu({ items, takeKeys, onClose, onStay, onBack }: { items: MenuItem[]; takeKeys: boolean; onClose: () => void; onStay: () => void; onBack: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (takeKeys) linesOf(ref.current, "sub")[0]?.focus();
-  }, [takeKeys]);
-  const [place, setPlace] = useState<{ flip: boolean; lift: number }>({ flip: false, lift: 0 });
-  const lines = settledLines(items);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const flip = r.right > window.innerWidth - 8;
-    const lift = Math.max(0, r.bottom - (window.innerHeight - 8));
-    setPlace({ flip, lift: Math.min(lift, Math.max(0, r.top - 8)) });
-  }, [lines.length]);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const list = linesOf(ref.current, "sub");
-    const i = list.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      e.stopPropagation();
-      list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
-    } else if (e.key === "ArrowLeft" || e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      onBack();
-    }
-  };
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      className={`${s.cmenu} ${s.cmenuSub}`}
-      data-flip={place.flip || undefined}
-      style={{ marginTop: -place.lift }}
-      onMouseEnter={onStay}
-      onKeyDown={onKey}
-    >
-      <MenuLines lines={lines} level="sub" onClose={onClose} />
-    </div>
-  );
-}
-
-/* ── the song table ── */
 
 export type SongRow = {
   key: string;
@@ -331,7 +68,7 @@ export function SongTable({
   rows: SongRow[];
   onPlay: (index: number) => void;
   /** the right-click menu: the row clicked, and every row picked (it among them) */
-  menu?: (index: number, picked: number[]) => MenuItem[];
+  menu?: (index: number, picked: number[]) => MenuEntry[];
   showAlbum?: boolean;
   /** off where every song is one artist's (their own page) */
   showArtist?: boolean;
@@ -355,7 +92,7 @@ export function SongTable({
   const at = picked.anchor;
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
-  const cm = useContextMenu();
+  const cm = useMenu();
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
   const focusRow = (i: number) => body.current?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.focus();
@@ -522,7 +259,7 @@ export function SongTable({
                         onPlay(i);
                       }}
                     >
-                      <PlayOver bare size={14} align="center" />
+                      <PlayKey job="number" align="center" />
                     </button>
                   )}
                 </>
@@ -682,23 +419,27 @@ export function ShelfSection({
   return (
     <section className={s.shelfSection} data-flip={flip ? "" : undefined}>
       <div className={s.shelfHead}>
-        {head ?? <Heading shout={shout} answer={answer} href={href} />}
+        {head ?? <SectionHead shout={shout} answer={answer} href={href} />}
         {flip ? (
           <span className={s.paddles}>
             <button type="button" className={s.paddle} aria-label={flip.backLabel} onClick={flip.back}>
-              <Glyph name="chevronRight" size={13} className={s.paddleBack} />
+              <span className={s.paddleBack}>
+                <Glyph name="chevronRight" size={ICON.small} />
+              </span>
             </button>
             <button type="button" className={s.paddle} aria-label={flip.nextLabel} onClick={flip.next}>
-              <Glyph name="chevronRight" size={13} />
+              <Glyph name="chevronRight" size={ICON.small} />
             </button>
           </span>
         ) : !still && (
           <span className={s.paddles}>
             <button type="button" className={s.paddle} aria-label={`Back through ${shout}`} disabled={ends.start} onClick={() => page(-1)}>
-              <Glyph name="chevronRight" size={13} className={s.paddleBack} />
+              <span className={s.paddleBack}>
+                <Glyph name="chevronRight" size={ICON.small} />
+              </span>
             </button>
             <button type="button" className={s.paddle} aria-label={`More ${shout}`} disabled={ends.end} onClick={() => page(1)}>
-              <Glyph name="chevronRight" size={13} />
+              <Glyph name="chevronRight" size={ICON.small} />
             </button>
           </span>
         )}
@@ -785,7 +526,7 @@ export function QuickCard({
         ) : (
           onPlay && (
             <button type="button" className={s.qPlay} aria-label={playLabel ?? `Play ${title}`} onClick={onPlay}>
-              <TransportGlyph name="play" size={14} />
+              <Glyph name="play" size={14} />
             </button>
           )
         )}
@@ -811,7 +552,7 @@ export function Volume({ value, onChange, label = "Volume" }: { value: number; o
         aria-pressed={v === 0}
         onClick={() => onChange(v > 0 ? 0 : before.current)}
       >
-        <Glyph name={v > 0 ? "volumeLow" : "volumeMute"} size={13} />
+        <Glyph name={v > 0 ? "volumeLow" : "volumeMute"} size={16} />
       </button>
       <input
         type="range"
@@ -825,7 +566,7 @@ export function Volume({ value, onChange, label = "Volume" }: { value: number; o
         onKeyDown={(e) => e.stopPropagation()}
         style={{ "--v": `${v * 100}%` } as CSSProperties}
       />
-      <Glyph name="volumeHigh" size={13} />
+      <Glyph name="volumeHigh" size={ICON.small} />
     </span>
   );
 }

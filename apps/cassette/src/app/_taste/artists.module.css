@@ -23,18 +23,11 @@
   width: 56px;
   height: 56px;
   overflow: hidden;
+  border-radius: 50%; /* always a circle (ArtistPicture, D46) */
   background: var(--sleeve);
   transition: translate 0.35s var(--spring);
 }
-.face[data-kind="photo"] {
-  border-radius: 50%;
-}
-.face[data-kind="cover"] {
-  border-radius: var(--r-cover);
-}
-.face img {
-  object-fit: cover;
-}
+
 .link:hover .face,
 .link:focus-visible .face {
   translate: 0 var(--cover-lift);

@@ -6,10 +6,10 @@
  * The player kit's key.
  */
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
-import { Key } from "@discovery/cassette-kit";
+import { Button } from "@discovery/cassette-kit";
 
 export function UnhideButton({ groupKey }: { groupKey: string }) {
   const router = useRouter();
@@ -33,10 +33,19 @@ export function UnhideButton({ groupKey }: { groupKey: string }) {
     }
   }
 
+  const glyph = <RotateCcw size={14} strokeWidth={2.25} aria-hidden="true" />;
+  // every state as its children are, the glyph with its words, so the key holds the widest
+  const states = ["Unhide", "Unhiding…", "Try again"].map((words) => (
+    <Fragment key={words}>
+      {glyph}
+      {words}
+    </Fragment>
+  ));
+
   return (
-    <Key tone={failed ? "danger" : "line"} onClick={unhide} disabled={busy}>
-      <RotateCcw size={14} strokeWidth={2.25} aria-hidden="true" />
+    <Button look={failed ? "line" : "line"} tone={failed ? "danger" : undefined} onClick={unhide} disabled={busy} states={states}>
+      {glyph}
       {busy ? "Unhiding…" : failed ? "Try again" : "Unhide"}
-    </Key>
+    </Button>
   );
 }

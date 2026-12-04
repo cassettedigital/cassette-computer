@@ -30,7 +30,7 @@
  *                  there or couldn't load: one big line, a quiet line, its keys
  */
 
-import { isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { isValidElement, useEffect, useId, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { Glyph } from "./Glyph";
 import { useKitLink } from "./KitProvider";
 import s from "./kit.module.css";
@@ -185,31 +185,6 @@ export function Tag({ tone = "plain", title, children }: { tone?: Tone; title?: 
 
 /* ── keys and fields ── */
 
-type KeyTone = "fill" | "line" | "plain" | "danger";
-
-export function Key({
-  tone = "line",
-  href,
-  children,
-  className,
-  ...rest
-}: { tone?: KeyTone; href?: string; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const Link = useKitLink();
-  const cls = className ? `${s.key} ${className}` : s.key;
-  if (href) {
-    return (
-      <Link href={href} className={cls} data-tone={tone} title={rest.title} aria-label={rest["aria-label"]}>
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <button type="button" className={cls} data-tone={tone} {...rest}>
-      {children}
-    </button>
-  );
-}
-
 /** A label over its control. `grow` lets it take a share of a row of fields. */
 export function Field({ label, htmlFor, grow, children }: { label: string; htmlFor?: string; grow?: boolean; children: ReactNode }) {
   return (
@@ -222,7 +197,9 @@ export function Field({ label, htmlFor, grow, children }: { label: string; htmlF
   );
 }
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+/** A one-line field. It still takes a class for Setup's code entry, which styles the field itself (its tracking and
+    sunken ground): a code entry's job, with Field's family (wave 5); no other caller gives it one. */
+export function Input({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "style">) {
   return <input className={className ? `${s.input} ${className}` : s.input} {...rest} />;
 }
 
@@ -246,13 +223,15 @@ const longest = (node: ReactNode): number =>
         : longest(node.props.children)
       : 0;
 
-export function Select({ tone, size = "regular", className, style, children, ...rest }: { tone?: Tone; size?: "regular" | "small" } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "size">) {
+export function Select({ tone, size = "regular", children, ...rest }: { tone?: Tone; size?: "regular" | "small" } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "size" | "className" | "style">) {
   return (
-    <span className={className ? `${s.selectBox} ${className}` : s.selectBox} data-size={size} data-tone={tone}>
-      <select className={s.select} style={{ "--chars": longest(children), ...style } as CSSProperties} {...rest}>
+    <span className={s.selectBox} data-size={size} data-tone={tone}>
+      <select className={s.select} style={{ "--chars": longest(children) } as CSSProperties} {...rest}>
         {children}
       </select>
-      <Glyph name="chevronRight" size={size === "small" ? 10 : 11} className={s.selectChev} />
+      <span className={s.selectChev}>
+        <Glyph name="chevronRight" size={size === "small" ? 12 : 13} />
+      </span>
     </span>
   );
 }
@@ -271,6 +250,19 @@ export function Check({ checked, onChange, children }: { checked: boolean; onCha
 }
 
 /* ── the dialog ── */
+
+/**
+ * Holds an open dialog's top where the browser centred it, so a line that comes and goes under its keys (an error,
+ * "Sending…") grows it downward and moves nothing above it (E-eyeline; the note box's one row, 2026-11-27). Centred by
+ * its margins, a dialog would rise by half of whatever it gains.
+ */
+function holdTop(el: HTMLDialogElement) {
+  el.style.removeProperty("margin-top");
+  el.style.removeProperty("margin-bottom");
+  const top = el.getBoundingClientRect().top;
+  el.style.setProperty("margin-top", `${Math.max(0, Math.round(top))}px`);
+  el.style.setProperty("margin-bottom", "auto");
+}
 
 export function Dialog({
   open,
@@ -294,8 +286,17 @@ export function Dialog({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
-    else if (!open && el.open) el.close();
+    if (open && !el.open) {
+      el.showModal();
+      holdTop(el);
+    } else if (!open && el.open) el.close();
+  }, [open]);
+  // a new window size centres it afresh, then holds that top
+  useEffect(() => {
+    if (!open) return;
+    const again = () => ref.current?.open && holdTop(ref.current);
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
   }, [open]);
   return (
     <dialog
@@ -349,20 +350,3 @@ export function Code({ children }: { children: ReactNode }) {
 
 /* ── what a page says ── */
 
-export function Note({ tone, as: El = "p", children }: { tone?: Tone; as?: "p" | "span"; children: ReactNode }) {
-  return (
-    <El className={s.note} data-tone={tone}>
-      {children}
-    </El>
-  );
-}
-
-export function Notice({ head, line, children }: { head: string; line?: string; children?: ReactNode }) {
-  return (
-    <div className={s.notice}>
-      <p className={s.noticeHead}>{head}</p>
-      {line && <p className={s.noticeLine}>{line}</p>}
-      {children && <div className={s.noticeKeys}>{children}</div>}
-    </div>
-  );
-}

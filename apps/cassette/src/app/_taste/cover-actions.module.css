@@ -1,0 +1,207 @@
+/* A record's actions over its cover (CoverActions.tsx): the whole overlay, laid over the host's top square (the
+   cover). Pointed at or focused, a shade comes up in the cover's foot and the keys grow in where they sit, on the
+   system's spring (tokens.json motion: "a disc or key growing in where it sits"), the same as the play disc and the
+   corner key beside them, so nothing on a cover slides while something else scales.
+
+   The square carries no padding: WebKit (Safari, the desktop app's web view) sizes a padded, absolutely placed
+   aspect-ratio box short by its padding, which left the shade and the keys inside a smaller square than the cover.
+   The keys keep their room from the cover's edge on their own row instead. */
+.over {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: none;
+  aspect-ratio: 1;
+  overflow: hidden;
+  overflow: clip;
+  border-radius: var(--r-cover, 2px);
+  pointer-events: none;
+  container: cover-foot / inline-size;
+}
+/* the foot's shade: a little of the dark under the keys, so they sit on the cover rather than on top of it */
+.over::before {
+  content: "";
+  position: absolute;
+  inset: 42% 0 0;
+  background: linear-gradient(to top, var(--over-shade), var(--over-shade-soft) 55%, var(--over-shade-none));
+  opacity: 0;
+  transition: opacity var(--motion-spring) var(--curve-move);
+}
+.keys {
+  position: absolute;
+  inset: auto var(--space-8) var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+/* the keys and Buy's wrap (its menu inside) take the pointer; the square around them lets it through to the cover */
+.keys > * {
+  pointer-events: auto;
+}
+/* the keys themselves grow in (Save, and Buy inside its menu's wrap): never their wrap, which would cut the glass off
+   from the cover it blurs while it fades */
+.keys > button,
+.keys > * > button {
+  opacity: 0;
+  scale: var(--motion-spring-from);
+  transition:
+    opacity var(--motion-quick) var(--curve-move),
+    scale var(--motion-spring) var(--curve-spring),
+    background-color var(--motion-quick) var(--curve-move);
+}
+/* the keys at a cover's size, from the scale's own steps (the frame's density stays the page's): the row key's
+   height, and the condensed caps a group's label is set in */
+.over[data-look="glass"] .keys {
+  --key-action: var(--key-row);
+  --key-letters: var(--t-group-label);
+  --key-track: var(--t-group-label-track);
+  --key-pad: var(--space-16);
+  --key-gap: var(--space-8);
+}
+/* a partner's own keys (a station's playlist page, the pitch's picture of it): its --own-key-* settings, set by the
+   page they sit on, become the kit key's own, at a cover's size. Save may wear a look of its own beside Buy (KEXP's
+   gold-ringed play key): --own-save-fill, -ink, -line, else Buy's. */
+.over[data-look="fill"] .keys {
+  --fill: var(--own-key-fill);
+  --fill-hover: var(--own-key-fill-hover, var(--own-key-fill));
+  --on-fill: var(--own-key-ink);
+  --fill-line: var(--own-key-line, transparent);
+  --fill-shadow: var(--own-key-shadow, none);
+  --key-letters: var(--own-key-font);
+  --key-track: var(--own-key-track);
+  --r-pill: var(--own-key-r);
+  --key-action: var(--key-row);
+  --key-pad: var(--space-16);
+  --key-gap: var(--space-8);
+}
+.over[data-look="fill"] .save {
+  --fill: var(--own-save-fill, var(--own-key-fill));
+  --fill-hover: var(--own-save-fill, var(--own-key-fill));
+  --fill-shadow: var(--own-save-shadow, var(--own-key-shadow, none));
+  --on-fill: var(--own-save-ink, var(--own-key-ink));
+  --fill-line: var(--own-save-line, var(--own-key-line, transparent));
+}
+/* its ring as thick as the station's own (KEXP's play key: 2px), --own-save-ring */
+.over[data-look="fill"] .save > button {
+  border-width: var(--own-save-ring, var(--control-line, 1.5px));
+}
+/* Save's own wrap only carries its settings; the key inside lays out as the keys' own */
+.save {
+  display: contents;
+}
+/* Buy alone (a partner's page, whose own favourites and support keys stay theirs): room for its chevron at any
+   cover's size, so it always says it opens */
+.over[data-alone] {
+  container-name: none;
+}
+/* a light that passes over a partner's Buy as it's pointed at or open (--own-key-sheen; none on Cassette's) */
+.over[data-look="fill"] .keys button[aria-haspopup="menu"] {
+  position: relative;
+  overflow: hidden;
+}
+.over[data-look="fill"] .keys button[aria-haspopup="menu"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, var(--own-key-sheen, transparent) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat;
+  pointer-events: none;
+  transition: background-position var(--motion-glide) var(--curve-glide);
+}
+.over[data-look="fill"] .keys button[aria-haspopup="menu"]:is(:hover, [aria-expanded="true"])::after {
+  background-position: -30% 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .over {
+    display: block;
+  }
+  :is(:hover, :focus-within, :has([aria-expanded="true"])) > .over::before,
+  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"])) .over::before {
+    opacity: 1;
+  }
+  :is(:hover, :focus-within, :has([aria-expanded="true"])) > .over :is(.keys > button, .keys > * > button),
+  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"])) .over :is(.keys > button, .keys > * > button) {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* raised for good (a pitch's pinned cover), on a touch screen too */
+.over[data-shown] {
+  display: block;
+}
+.over[data-shown]::before {
+  opacity: 1;
+}
+.over[data-shown] :is(.keys > button, .keys > * > button) {
+  opacity: 1;
+  scale: 1;
+}
+/* Buy's stores open: this cover over its neighbours, where a browser has no top layer for the stores to open in */
+:has([aria-expanded="true"]) > .over {
+  z-index: var(--layer-raised);
+}
+
+/* The row form (CoverActions `form` "row"): the same two keys at the end of a song row, in the row's own room, which
+   the row keeps whether they show or not, so nothing in it moves. They grow in on the same spring as a cover's while
+   the row (`data-row-host`) is pointed at, holds the focus or has Buy's stores open; at the row key's height, in the
+   condensed caps a group's label is set in, as a cover's are. */
+/* a row's keys are both outlined, a step quieter than a page's filled Buy (the founder, 2026-11-27: a filled Buy on
+   each song "feels kinda in-your-face", an outline "a bit more secondary"). A list of one-line songs (the album page's)
+   sets --row-key, a smaller key, so the pair has room inside its row. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  --key-action: var(--row-key, var(--key-row));
+  --key-letters: var(--t-group-label);
+  --key-track: var(--t-group-label-track);
+  --key-pad: var(--row-key-pad, var(--space-16));
+  --key-gap: var(--space-8);
+}
+.row > button,
+.row > * > button {
+  opacity: 0;
+  scale: var(--motion-spring-from);
+  transition:
+    opacity var(--motion-quick) var(--curve-move),
+    scale var(--motion-spring) var(--curve-spring),
+    background-color var(--motion-quick) var(--curve-move),
+    border-color var(--motion-quick) var(--curve-move);
+}
+/* raised while the row is pointed at, holds the keyboard's focus (not a click's: a row clicked to play keeps the focus,
+   and its keys would stay up after the pointer has gone), or has Buy open */
+:global([data-row-host]):is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .row > button,
+:global([data-row-host]):is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .row > * > button,
+.row[data-shown] > button,
+.row[data-shown] > * > button {
+  opacity: 1;
+  scale: 1;
+}
+/* a touch screen points at nothing: Save stays in sight, quiet beside the row's other always-there keys (no ring
+   until it's saved), and Buy waits on the record's page, as a cover's does */
+@media (hover: none) {
+  .row:not([data-shown]) {
+    --control-line-alpha: 0%;
+  }
+  .row:not([data-shown]) > :first-child:not(button) {
+    display: none;
+  }
+  .row > button {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* a phone's width with a mouse (a narrow window) keeps a touch screen's row: Save in sight, Buy on the record's page,
+   so a song's title has the row's width (the album page's tracklist, 2026-11-29) */
+@container taste (width < 560px) {
+  .row:not([data-shown]) {
+    --control-line-alpha: 0%;
+  }
+  .row:not([data-shown]) > :first-child:not(button) {
+    display: none;
+  }
+  .row > button {
+    opacity: 1;
+    scale: 1;
+  }
+}

@@ -267,6 +267,8 @@
 /* Preview and Follow: the shared ActionRow, one line at every width */
 .acts {
   margin-top: 24px;
+  /* the row inside takes its width from here (it contains its own) */
+  width: 100%;
 }
 /* a claimed artist's own links, under the buttons: the label type, the way-out arrow */
 .links {
@@ -520,6 +522,8 @@
    two at their whole names */
 .viewActs {
   max-width: 440px;
+  /* the row inside takes its width from here (it contains its own) */
+  width: 100%;
 }
 /* the way into the record's reviews, a plain arrow line under its quote (the founder, 2026-11-06: Buy took
    the button's place) */

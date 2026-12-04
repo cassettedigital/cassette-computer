@@ -8,13 +8,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ActionRow } from "@/app/_taste/ActionRow";
 import { CoverArt } from "@/app/_taste/Cover";
 import { Quote } from "@/app/_taste/Quote";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import { albumHref } from "@/app/_taste/links";
 import type { ReviewLine } from "@/lib/discovery/review-line-pick";
 import p from "./toppick.module.css";
+import { ActionRow } from "@discovery/cassette-kit";
 
 export function TopPick({
   id,
@@ -58,7 +58,7 @@ export function TopPick({
           {meta ? <span> · {meta}</span> : null}
         </p>
         {line ? <Quote size="inline" quote={line.quote} by={{ outlet: line.publication, url: line.url, icon: null }} /> : null}
-        <ActionRow className={p.actions}>{actions}</ActionRow>
+        <div className={p.actions}><ActionRow>{actions}</ActionRow></div>
       </div>
     </section>
   );

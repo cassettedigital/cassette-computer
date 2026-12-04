@@ -15,6 +15,10 @@
  * cover, a preview, another host) and the fallback when the ladder cannot answer (over its daily cap,
  * a picture it could not make), so a page never loses a picture to the ladder. Once both have failed,
  * nothing is drawn and `onError` tells the caller, which owns the empty state.
+ *
+ * `still` is for a picture that moves (a GIF account picture, drawn where it is featured): its first frame, which
+ * the browser shows instead to anyone whose device asks for less motion. A plain <picture> with one source does it,
+ * so it needs no script and follows the setting if it changes.
  */
 
 import { useCallback, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type SyntheticEvent } from "react";
@@ -39,6 +43,8 @@ export type PictureProps = ImgProps & {
   fill?: boolean;
   /** Above the fold: load at once, first. */
   priority?: boolean;
+  /** A moving picture's still, shown instead when the device asks for less motion. */
+  still?: ImageRef | null;
   onError?: () => void;
 };
 
@@ -69,7 +75,7 @@ function widerSizes(sizes: string, aspect: number): string {
     .join(", ");
 }
 
-export function Picture({ image, original, frame, fit = "cover", sizes, square, rung, fill, priority, onError, onLoad, style, loading, decoding, ...img }: PictureProps) {
+export function Picture({ image, original, frame, fit = "cover", sizes, square, rung, fill, priority, still, onError, onLoad, style, loading, decoding, ...img }: PictureProps) {
   const sources: Array<"ladder" | "original"> = [];
   if (image) sources.push("ladder");
   if (original) sources.push("original");
@@ -124,7 +130,7 @@ export function Picture({ image, original, frame, fit = "cover", sizes, square, 
   }
 
   // src goes last, after the browser has been told how to choose, so it never fetches the plain one first.
-  return (
+  const drawn = (
     <img
       key={source}
       ref={settle}
@@ -140,4 +146,14 @@ export function Picture({ image, original, frame, fit = "cover", sizes, square, 
       src={src}
     />
   );
+  if (!still || source !== "ladder" || !srcSet) return drawn;
+  // the <picture> lays out as if it weren't there, so the <img> sits in its frame exactly as without it
+  return (
+    <picture style={CONTENTS}>
+      <source media="(prefers-reduced-motion: reduce)" srcSet={imageSrcSet(still)} sizes={pick} />
+      {drawn}
+    </picture>
+  );
 }
+
+const CONTENTS: CSSProperties = { display: "contents" };

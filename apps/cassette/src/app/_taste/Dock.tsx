@@ -44,9 +44,9 @@ import {
   type Ref,
   type RefObject,
 } from "react";
-import { Icon } from "./Icon";
 import { ladderSrc } from "@/lib/images/picture";
 import s from "./dock.module.css";
+import { Glyph, ICON } from "@discovery/cassette-kit";
 
 type Big = { big: boolean; expand: () => void; expandKey: RefObject<HTMLButtonElement | null> };
 const BigCtx = createContext<Big | null>(null);
@@ -167,7 +167,7 @@ export function Dock({
           >
             <span className={s.trap} tabIndex={big ? 0 : -1} hidden={!big} onFocus={toVideo} />
             <button ref={shut} type="button" className={s.shut} hidden={!big} onClick={collapse}>
-              <Icon name="collapse" size={16} />
+              <Glyph name="collapse" size={ICON.small} />
               Collapse
             </button>
             <div className={s.frame} style={backdrop}>
@@ -215,7 +215,7 @@ export function DockKey({
   big = false,
   disabled = false,
 }: {
-  glyph: "play" | "pause" | "prev" | "next" | "close";
+  glyph: "play" | "pause" | "previous" | "next" | "close";
   label: string;
   onClick: () => void;
   big?: boolean;
@@ -223,7 +223,7 @@ export function DockKey({
 }) {
   return (
     <button type="button" className={big ? s.play : undefined} aria-label={label} onClick={onClick} disabled={disabled}>
-      <Icon name={glyph} />
+      <Glyph name={glyph} />
     </button>
   );
 }
@@ -242,7 +242,7 @@ export function DockCue({ videoId, title, onPlay }: { videoId: string; title: st
         <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" onError={() => setFail(true)} />
       )}
       <span className={s.cueDisc} aria-hidden="true">
-        <Icon name="play" size={28} />
+        <Glyph name="play" size={28} />
       </span>
     </button>
   );
@@ -296,7 +296,7 @@ export function DockUpNext({
       <p className={s.nextTitle}>{title}</p>
       <div className={s.nextKeys}>
         <button type="button" className={`${s.nextPlay} ${s.nextPlay}`} onClick={onPlay}>
-          <Icon name="play" size={14} />
+          <Glyph name="play" size={14} />
           Play now
         </button>
         <button type="button" className={`${s.nextStop} ${s.nextStop}`} onClick={onStop}>
@@ -320,7 +320,7 @@ export function DockExpand() {
   if (!v) throw new Error("DockExpand outside a Dock");
   return (
     <button ref={v.expandKey} type="button" aria-label="Enlarge the video" aria-haspopup="dialog" aria-expanded={v.big} onClick={v.expand}>
-      <Icon name="expand" />
+      <Glyph name="expand" />
     </button>
   );
 }

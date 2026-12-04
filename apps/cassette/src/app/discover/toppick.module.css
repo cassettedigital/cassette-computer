@@ -76,4 +76,6 @@
    one-line ActionRow */
 .actions {
   margin-top: 6px;
+  /* the row inside takes its width from here (it contains its own) */
+  width: 100%;
 }

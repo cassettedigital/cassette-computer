@@ -1,0 +1,31 @@
+/* A toast (Notice.tsx): a passing word at the window's foot, bottom centre over the player bar (the desk's --bar), the
+   kit's raised surface on a pill, an error's edge in the orange. It rises into place; nothing travels under reduced
+   motion (the motion tokens are 0 there). */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bar, 0px) + var(--space-16));
+  z-index: var(--layer-toast);
+  translate: -50% 0;
+  max-width: min(440px, calc(100vw - var(--space-32)));
+  padding: var(--space-12) var(--space-20);
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-surface-elevated);
+  box-shadow:
+    0 0 0 1px var(--pk-hairline),
+    0 12px 32px color-mix(in srgb, var(--pk-surface-base) 55%, transparent);
+  color: var(--pk-text-primary);
+  font: var(--pk-t-metadata);
+  text-align: center;
+  animation: toast-in var(--motion-quick) var(--curve-move);
+}
+.toast[data-tone="danger"] {
+  box-shadow:
+    0 0 0 1px var(--cs-orange),
+    0 12px 32px color-mix(in srgb, var(--pk-surface-base) 55%, transparent);
+}
+@keyframes toast-in {
+  from {
+    translate: -50% var(--space-8);
+  }
+}

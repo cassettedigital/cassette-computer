@@ -161,3 +161,5 @@ export const deskArtist = (slug: string) => `${DESK}/artist/${slug}`;
 export const deskArtistOf = (a: { artist: string; artistSlug: string | null }) =>
   a.artistSlug ? deskArtist(a.artistSlug) : `${DESK}/artist/k-${toBase64Url(a.artist)}`;
 export const deskPlaylist = (id: string) => `${DESK}/playlists/${id}`;
+/** The albums on the Mac: the window's Albums. */
+export const deskAlbums = `${DESK}/albums`;

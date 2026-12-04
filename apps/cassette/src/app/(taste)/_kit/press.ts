@@ -37,20 +37,11 @@ import {
 import { normTitle, urlNamesRecord, urlPathWords } from "./records";
 import type { PressEntry, PressRowData, PressSet, RecordFacts, RecordKind, StripItem } from "./types";
 
-/** The album page's empty state, as The Feature renders it (Spine.tsx:211). */
-export const STILL_WRITING = "We’re still writing this one up.";
-
 /** Whether the research found nothing to document for this record (BUG-62): its last enrichment run was
  *  skipped as album_not_documented. No write-up is coming, so the page must not promise one. A rerun of the
  *  skipped records (--retry-skipped) replaces the mark when it does find something. */
 export function isUndocumented(ai: { status?: unknown; reason?: unknown } | null | undefined): boolean {
   return !!ai && ai.status === "skipped" && ai.reason === "album_not_documented";
-}
-
-/** The line under "Press." when there is no press: "still writing" for a record not yet written up, nothing
- *  at all (null: no section) for one the research found nothing on. */
-export function pressEmptyLine(undocumented: boolean): string | null {
-  return undocumented ? null : STILL_WRITING;
 }
 
 type Raw = Record<string, unknown>;

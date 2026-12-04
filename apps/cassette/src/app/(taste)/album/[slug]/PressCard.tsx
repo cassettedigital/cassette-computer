@@ -12,8 +12,8 @@
  *
  * Emphasis (the founder, 2026-10-21: "The review formatting lost quite a bit of its character and
  * emphasis"; the highlighter is to be reserved "only for the strongest of sentiments"): a headline the
- * editor stored as "stroke" on a rave takes the highlighter (shape.ts strokeOf); "accent" colours its
- * phrase; every other headline prints plain.
+ * editor stored as "stroke" on a rave takes the highlighter (shape.ts strokeOf); "accent" sets its
+ * phrase in emphasis, the italic condensed capitals (C-emphasis, design wave 5); every other headline prints plain.
  */
 
 import type { CSSProperties } from "react";

@@ -13,9 +13,8 @@
  */
 
 import { Button } from "@/app/_taste/Button";
-import { Icon } from "@/app/_taste/Icon";
-import { Say } from "@/app/_taste/Say";
 import { useRadio } from "@/app/components/radio/RadioProvider";
+import { Say, Glyph } from "@discovery/cassette-kit";
 
 export function SaveStationKey({ station }: { station: { slug: string; name: string } }) {
   const { saved, toggleSaved } = useRadio();
@@ -32,12 +31,13 @@ export function SaveStationKey({ station }: { station: { slug: string; name: str
     // the bookmark beside the word, filled once saved (never swapped for a check); in a row short of
     // room the word goes and the bookmark stays (ActionRow's "word" step, as Follow gives up its word for its plus)
     <Button
-      look="outlined"
+      look="line"
       data-give="word"
-      icon={<Icon name="bookmark" filled={isSaved} size={14} />}
+      icon={<Glyph name="bookmark" filled={isSaved} size={14} />}
       aria-pressed={isSaved}
       aria-label={isSaved ? `Saved ${station.name}` : `Save ${station.name}`}
       onClick={() => void toggle()}
+      states={[<Say key="save" whole="Save" />, <Say key="saved" whole="Saved" />]}
     >
       <Say whole={isSaved ? "Saved" : "Save"} />
     </Button>

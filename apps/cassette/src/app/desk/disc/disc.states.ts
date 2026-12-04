@@ -173,7 +173,7 @@ export const SENT_BY: Record<DiscState, string> = {
 
 /**
  * Not on this page: the empty drive. No drive, no disc, just ejected and reconnecting draw the drive with nothing in
- * it (disc.tsx NoDisc, the founder's 11-07 look), held as it is by the open call on empty states (empty.styles).
+ * it (disc.tsx NoDisc, the founder's 11-07 look), left as it is by C-empty-jobs (empty states placed by their job, 11-26).
  */
 export const ELSEWHERE = ["no drive (idle, drivePresent false)", "no disc (idle, discPresent false)", "just ejected", "the hub out of reach"];
 

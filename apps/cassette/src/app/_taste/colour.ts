@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { IMAGE_RUNGS } from "@discovery/cassette-kit/images";
+import { SYSTEM } from "@discovery/cassette-kit/scales";
 import { mediaUrl } from "@/lib/image-url";
 import { ladderSrc } from "@/lib/images/picture";
 
@@ -154,6 +155,21 @@ function onCream(accent: string, min: number): string {
   return out;
 }
 
+
+/**
+ * The room behind a record (the kit's wash, tokens.json: the iPhone Now Playing's CoverTintMath.room): the cover's colour
+ * at one steady strength, its hue with enough saturation to read as that colour, at a middle lightness both papers'
+ * glass sits over. A grey cover takes the warm neutral room; an unreadable one, the neutral's. `base` is coverColor's.
+ */
+export function roomOf(base: string | null | undefined): string {
+  const R = SYSTEM.wash.room;
+  // a cover that can't be read stands in with the warm neutral (the iPhone's CoverTint.neutral), so its room is the same
+  const from = !isHex(base) || base.toLowerCase() === READ_FAILED ? R.neutral : base;
+  const [h, s] = hexToHsl(from);
+  if (s < R.greyBelow) return hslToHex(R.greyHue, R.greySaturation, R.lightness);
+  return hslToHex(h, Math.min(Math.max(s, R.saturationMin), R.saturationMax), R.lightness);
+}
+
 /** A record's colour (an accentOf result) as a page sets it, --accent-c and --accent-ink, each in a
  *  version for both papers (light-dark(), read where a part uses it). */
 export function accentVars(accent: string): CSSProperties {
@@ -218,6 +234,83 @@ async function extract(url: string): Promise<string> {
   return hslToHex(h, s, l);
 }
 
+const tinies = new Map<string, Promise<string | null>>();
+
+/**
+ * The wash's light (the kit's wash.light: the iPhone Now Playing's AmbientBackdropCache.tiny): the cover drawn at 32px on
+ * its long side and blurred by 8px at that size with its edges held (CIGaussianBlur over clampedToExtent there; three box
+ * passes here, a Gaussian to the eye), as a picture the light stretches past its host. Drawn once per cover; null when
+ * the cover can't be read, and the wash is then its room and glass alone, as the phone's is.
+ */
+export function coverTiny(url: string | null | undefined): Promise<string | null> {
+  if (!url) return Promise.resolve(null);
+  let p = tinies.get(url);
+  if (!p) {
+    p = makeTiny(url).catch(() => null);
+    tinies.set(url, p);
+  }
+  return p;
+}
+
+async function makeTiny(url: string): Promise<string | null> {
+  const L = SYSTEM.wash.light;
+  const small = coverAt(url, 120);
+  const img = await readable(small).catch((e) => (small === mediaUrl(url) ? Promise.reject(e) : readable(mediaUrl(url))));
+  const long = Math.max(img.naturalWidth, img.naturalHeight) || 1;
+  const w = Math.max(1, Math.round((L.downsample * img.naturalWidth) / long));
+  const h = Math.max(1, Math.round((L.downsample * img.naturalHeight) / long));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+  const frame = ctx.getImageData(0, 0, w, h);
+  // three box passes of radius `blur` each way: a Gaussian of about that radius, every read past an edge held at the edge
+  const r = Math.round(L.blur);
+  const px = frame.data;
+  const tmp = new Float32Array(px.length);
+  const pass = (from: ArrayLike<number>, to: Float32Array | Uint8ClampedArray, across: boolean) => {
+    const n = across ? w : h;
+    const lines = across ? h : w;
+    for (let line = 0; line < lines; line++) {
+      for (let c = 0; c < 4; c++) {
+        const at = (i: number) => {
+          const k = Math.min(n - 1, Math.max(0, i));
+          return ((across ? line * w + k : k * w + line) * 4) + c;
+        };
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += from[at(i)];
+        for (let i = 0; i < n; i++) {
+          to[at(i)] = sum / (2 * r + 1);
+          sum += from[at(i + r + 1)] - from[at(i - r)];
+        }
+      }
+    }
+  };
+  for (let k = 0; k < 3; k++) {
+    pass(px, tmp, true);
+    pass(tmp, px, false);
+  }
+  ctx.putImageData(frame, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+/** A cover's light for the wash (coverTiny): null until it's made, or when it can't be. */
+export function useCoverTiny(src: string | null | undefined): string | null {
+  const [tiny, setTiny] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void coverTiny(src).then((t) => {
+      if (live) setTiny(t);
+    });
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return tiny;
+}
+
 /** One cover's accent (the album page). The paper's ink until the read lands (D12: first paint is ink). */
 export function useCoverAccent(src: string | null | undefined): string {
   const [accent, setAccent] = useState(NO_COLOUR);
@@ -236,6 +329,28 @@ export function useCoverAccent(src: string | null | undefined): string {
     };
   }, [src]);
   return accent;
+}
+
+/**
+ * A record's wash and accent from one read of its cover: the room behind it (roomOf) and its accent (accentOf). The room
+ * starts as the unread cover's (the warm neutral) and takes the record's colour once it's read.
+ */
+export function useCoverWash(src: string | null | undefined): { room: string; accent: string } {
+  const [read, setRead] = useState<{ room: string; accent: string }>(() => ({ room: roomOf(null), accent: NO_COLOUR }));
+  useEffect(() => {
+    if (!src) {
+      setRead({ room: roomOf(null), accent: NO_COLOUR });
+      return;
+    }
+    let live = true;
+    void coverColor(src).then((c) => {
+      if (live) setRead({ room: roomOf(c), accent: accentOf(c) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return read;
 }
 
 /**

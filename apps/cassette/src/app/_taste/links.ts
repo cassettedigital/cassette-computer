@@ -19,5 +19,7 @@ export const ALBUM_SECTION = { songs: "songs", press: "press", pressAll: "press-
 export type AlbumSection = (typeof ALBUM_SECTION)[keyof typeof ALBUM_SECTION];
 
 export const artistHref = (slug: string): string => `${TASTE}/artist/${slug}`;
+/** Our search for a song we can't name yet, by the words the station gave it (a station's Just played, Saved for later). */
+export const searchFor = (p: { artist: string; title: string }): string => `/search?q=${encodeURIComponent(`${p.artist} ${p.title}`.trim().slice(0, 80))}`;
 export const albumHref = (slug: string, section?: AlbumSection): string =>
   `${TASTE}/album/${slug}${section ? `#${section}` : ""}`;

@@ -1,0 +1,56 @@
+/* A fold (Fold.tsx, D15): /apps' questions, on the scales. Its colours are the paper's it sits on: the website's stock,
+   or, in a compact frame, the player kit's first (the website paper's names can reach in from around it). */
+.fold {
+  --f-ink: var(--ink-e, var(--pk-text-primary));
+  --f-quiet: var(--ink-2, var(--pk-text-secondary));
+  margin: 0;
+}
+:global([data-density="compact"]) .fold {
+  --f-ink: var(--pk-text-primary, var(--ink-e));
+  --f-quiet: var(--pk-text-secondary, var(--ink-2));
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-16) 0;
+  list-style: none;
+  cursor: pointer;
+  font: var(--t-item, var(--pk-t-body));
+  color: var(--f-ink);
+}
+.line::-webkit-details-marker {
+  display: none;
+}
+.line > svg {
+  flex: none;
+  color: var(--f-quiet);
+  transition: rotate var(--motion-move) var(--curve-move);
+}
+.fold[open] > .line > svg {
+  rotate: 180deg;
+}
+.line:hover > span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--f-ink) 35%, transparent);
+}
+.line:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 2px var(--f-ink));
+  border-radius: var(--r-small, var(--pk-r-small));
+}
+.body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  max-width: 40em;
+  padding: 0 0 var(--space-24);
+}
+.body p {
+  margin: 0;
+  font: var(--t-body, var(--pk-t-body));
+  color: var(--f-quiet);
+}

@@ -14,7 +14,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Field, Input, Key, Note } from "@discovery/cassette-kit";
+import { Field, Input, Note, Button } from "@discovery/cassette-kit";
 import { SettingForm } from "@/app/settings/_parts/parts";
 
 export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
@@ -75,21 +75,18 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       onSubmit={phase === "idle" ? start : confirm}
       keys={
         <>
-          <Key type="submit" tone="fill" disabled={loading}>
+          <Button look="fill" type="submit" disabled={loading} states={["Send confirmation code", "Confirm email change", "Working…"]}>
             {loading ? "Working…" : phase === "idle" ? "Send confirmation code" : "Confirm email change"}
-          </Key>
+          </Button>
           {phase === "code" && (
-            <Key
-              tone="plain"
-              onClick={() => {
+            <Button look="word" onClick={() => {
                 setPhase("idle");
                 setCode("");
                 setError("");
                 setInfo("");
-              }}
-            >
+              }}>
               Use a different email
-            </Key>
+            </Button>
           )}
         </>
       }

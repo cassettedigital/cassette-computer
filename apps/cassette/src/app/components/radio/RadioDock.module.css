@@ -22,6 +22,10 @@
   color: var(--ink-e);
   font-family: var(--f-mono);
 }
+/* its width, published for the Feedback key in the same corner, which sits to its left (FeedbackCorner.module.css) */
+:global(html):has(.dock) {
+  --corner-dock-w: 320px;
+}
 /* Inside the dashboard the transport row owns the bottom 72px; lift clear of it.
    The shell stamps html[data-transport] (DashboardShell). */
 :global(html[data-transport="transport"]) .dock {

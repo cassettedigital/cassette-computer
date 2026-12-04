@@ -9,7 +9,7 @@
 
 .corner {
   position: fixed;
-  left: 20px;
+  right: 20px;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: var(--cs-z-nav); /* above the page, under the players (320+), menus and the note box itself */
   display: inline-flex;
@@ -52,7 +52,7 @@
 /* a phone: the glyph alone, a round key */
 @media (max-width: 600px) {
   .corner {
-    left: 16px;
+    right: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     width: 38px;
     padding: 0;
@@ -66,9 +66,42 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* the radio dock spans a phone's width at the bottom (RadioDock.module.css): sit above it */
+  /* the album page's preview bar runs along the bottom: sit above it */
+  :global(html:has([data-preview-bar])) .corner {
+    bottom: calc(48px + 16px + env(safe-area-inset-bottom, 0px));
+  }
+  /* the radio dock spans a phone's width at the bottom (RadioDock.module.css): sit above it. After the bar's rule,
+     so the taller lift wins when both show. */
   :global(html[data-radio="open"]) .corner {
     bottom: calc(220px + var(--cs-space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  /* the song video and the Studio editor's format bar span a phone's width at the bottom: the key steps out while
+     they show (Feedback stays in the site's menu) */
+  :global(html:has([data-corner-dock="song"])) .corner,
+  :global(html:has([data-phone-bar])) .corner {
+    display: none;
+  }
+}
+
+/* What else lives in the bottom right, so the key never sits over a player. */
+/* the player's panel, or the radio's, down the right of a wide window (the page's root, #top, wears data-rail while
+   it is open, taste.module.css): beside it, over the page */
+:global(html:has(#top[data-rail])) .corner {
+  right: calc(var(--hold-rail) + 20px);
+}
+:global(html:has(#top[data-rail="radio"])) .corner {
+  right: calc(var(--hold-aside) + 20px);
+}
+@media (min-width: 601px) {
+  /* a floating corner dock (the radio on a window too narrow for its rail, the song video): to its left, at its
+     foot. Each dock publishes its own width as --corner-dock-w (RadioDock.module.css,
+     YouTubeFullSongPlayer.module.css), so the key follows it if it changes. */
+  :global(html:has([data-corner-dock])) .corner {
+    right: calc(20px + var(--corner-dock-w, 0px) + var(--cs-space-3));
+  }
+  /* the album page's preview bar along the bottom: above it */
+  :global(html:has([data-preview-bar])) .corner {
+    bottom: calc(48px + 20px + env(safe-area-inset-bottom, 0px));
   }
 }
 

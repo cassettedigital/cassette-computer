@@ -13,8 +13,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "./Icon";
 import s from "./share.module.css";
+import { Glyph, ICON } from "@discovery/cassette-kit";
 
 type Answer =
   | { ok: true; url: string; title: string; text: string }
@@ -138,7 +138,7 @@ export function ShareSong({
         title={hasVideo ? undefined : "No video to share yet"}
         onClick={share}
       >
-        <Icon name="share" size={16} />
+        <Glyph name="share" size={ICON.small} />
       </button>
       {state.kind === "copied" && (
         <span className={s.bubble} role="status">

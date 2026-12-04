@@ -2,7 +2,7 @@
 
 /**
  * Discover's shelves, every one of them on the shared parts: the section head the album and artist pages use
- * (_taste/SectionHead), its last word a menu when the shelf holds several versions of itself (_taste/Menu's "word"
+ * (the kit's SectionHead), its last word a menu when the shelf holds several versions of itself (_taste/Menu's "word"
  * trigger, the artist page's "Artists like The Strokes, for *the downtown minimalist purists*"), and the player kit's
  * shelf, tiles and paddles (@discovery/cassette-kit ShelfSection, Tile). A shelf of versions takes the kit shelf's
  * `flip`: its paddles turn to the next version, and a computer shows one whole row of each. The head's word takes the
@@ -24,14 +24,13 @@
 
 import Link from "next/link";
 import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
-import { KitProvider, ShelfSection, Tile, tokens as kit, type KitLinkProps } from "@discovery/cassette-kit";
+import { KitProvider, ShelfSection, RecordTile, tokens as kit, type KitLinkProps, Menu, MenuRadio } from "@discovery/cassette-kit";
 import { IMAGE_RUNGS } from "@discovery/cassette-kit/images";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import { useHearRecord } from "@/app/_taste/hear-record";
 import { albumHref } from "@/app/_taste/links";
-import { Menu, MenuRadio } from "@/app/_taste/Menu";
-import { PlayButton } from "@/app/_taste/PlayButton";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { PlayKey } from "@discovery/cassette-kit/play-key";
+import { SectionHead } from "@discovery/cassette-kit";
 import { usePlayerMaybe, type PlayerState } from "@/app/_taste/player";
 import { ladderSrc } from "@/lib/images/picture";
 import type { LanePlayable, LaneRecord } from "@/lib/discover/lane-playable";
@@ -108,13 +107,11 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   const runKey =
     player && songs.length > 0 ? (
       <span className={o.key}>
-        <PlayButton
-          round
+        <PlayKey
+          job="shelf"
           state={mine ? player.status : "idle"}
-          verb="Preview"
-          aria-pressed={mine && player.status === "playing"}
-          aria-label={!mine ? `Preview ${label}, a song from each record` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
-          onClick={() => (mine ? player.toggle() : playRun(player, laneKey, label, songs))}
+          label={!mine ? `Preview ${label}, a song from each record` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
+          onPress={() => (mine ? player.toggle() : playRun(player, laneKey, label, songs))}
         />
       </span>
     ) : undefined;
@@ -149,7 +146,6 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   const head =
     n > 1 && v.word ? (
       <SectionHead
-        size="small"
         inline
         after={
           <span className={o.word}>
@@ -167,7 +163,7 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
         {v.lead}
       </SectionHead>
     ) : (
-      <SectionHead size="small" trail={runKey}>
+      <SectionHead trail={runKey}>
         {label}
       </SectionHead>
     );
@@ -198,7 +194,7 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
           const yours = owned(r.slug);
           if (yours)
             return (
-              <Tile
+              <RecordTile
                 key={r.id}
                 disc="corner"
                 art={<Sleeve src={r.cover} title={r.title} sizes="(max-width: 560px) 45vw, 200px" />}
@@ -214,7 +210,7 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
               />
             );
           return (
-            <Tile
+            <RecordTile
               key={r.id}
               art={<Sleeve src={r.cover} title={r.title} sizes="(max-width: 560px) 45vw, 200px" />}
               title={r.title}

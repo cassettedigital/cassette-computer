@@ -3,6 +3,7 @@
  * Type-only imports, so the pure rules (rules.ts) and their tests can share it.
  */
 
+import type { CoverTrack } from "@/app/_taste/CoverActions";
 import type { BuyOption } from "@/app/(taste)/album/[slug]/types";
 import type { GalleryImage } from "@/app/components/ArtistGallery";
 import type { Playable } from "@/app/_taste/play";
@@ -52,7 +53,8 @@ export type RecordItem = {
   buy: { options: BuyOption[]; pick: string | null; apple: boolean } | null;
 };
 
-export type SongItem = { play: Playable; year: string | null };
+/** `own`: the row's Buy (its record's stores) and Save (the song), CoverActions' row form */
+export type SongItem = { play: Playable; year: string | null; own?: CoverTrack };
 export type KnownRow = {
   id: string;
   label: string;

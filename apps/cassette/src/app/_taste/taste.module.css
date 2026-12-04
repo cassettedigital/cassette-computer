@@ -80,8 +80,8 @@
      and tiles; --r-cover for covers. A control is --control-h tall, its outline --control-line at
      --control-line-alpha of the ink. */
 
-  /* F7 the cover's one shadow and one hover lift */
-  --cover-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.72);
+  /* F7 the cover's one shadow (tokens.json shadow.cover, the same on the phones) and one hover lift */
+  --cover-shadow: var(--shadow-cover) var(--shadow-cover-dark);
   --cover-lift: -3px;
 
   /* P1 the one focus ring (--ring, a box-shadow; --ring-line, the same as an outline where a part's
@@ -189,7 +189,7 @@
   --grain-paper: var(--grain);
   --surface: var(--bg) var(--grain);
   --accent-c: var(--record-ink);
-  --cover-shadow: 0 22px 44px -20px light-dark(rgba(52, 34, 16, 0.5), rgba(0, 0, 0, 0.72));
+  --cover-shadow: var(--shadow-cover) light-dark(var(--shadow-cover-light), var(--shadow-cover-dark));
 }
 @media (prefers-color-scheme: dark) {
   :where(:root:not([data-paper="light"])) .follows:not([data-paper="light"]) {
@@ -211,13 +211,13 @@
   transition: padding-right 0.45s var(--ease);
 }
 .root[data-rail] {
-  --rail-w: clamp(400px, 34vw, 480px);
+  --rail-w: var(--hold-rail); /* tokens.json hold.rail: 480 at 1440, never under 400 */
   padding-right: var(--rail-w);
 }
 /* the radio's rail holds no video: it is the Mac app's side column, as wide as the app draws it (desk.module.css
    --aside), not the preview player's 400 (_taste/radio/RadioRail.tsx) */
 .root[data-rail="radio"] {
-  --rail-w: clamp(300px, 26vw, 380px);
+  --rail-w: var(--hold-aside); /* tokens.json hold.aside: the window's side column */
 }
 .root[data-topdock] .body {
   padding-top: calc(var(--mast-room) + var(--top-dock-h));

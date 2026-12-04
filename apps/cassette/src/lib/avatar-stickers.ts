@@ -27,14 +27,99 @@ export const AVATAR_STICKER_PACKS: { id: AvatarStickerPack; label: string }[] = 
 /** The curated row shown before ALL is opened — a spread across the three packs. */
 export const FEATURED_STICKER_IDS: readonly string[] = [
   "bright-01",
-  "bright-03",
   "bright-05",
   "tech-01",
-  "tech-03",
   "tech-10",
   "warm-06",
-  "warm-16",
 ];
+
+/** Each sticker's name, said under the avatar when it's worn (the founder, 2026-11-25: "give every avatar a name"). */
+const STICKER_NAMES: Record<string, string> = {
+  "bright-01": "Thumbs up",
+  "bright-02": "Globe",
+  "bright-03": "Jet",
+  "bright-04": "Comet",
+  "bright-05": "Star",
+  "bright-06": "Grid",
+  "bright-07": "Swirl",
+  "bright-08": "Figure eight",
+  "bright-09": "Galaxy",
+  "bright-10": "Sneaker",
+  "bright-11": "Peace",
+  "bright-12": "Cube",
+  "bright-13": "Game pad",
+  "bright-14": "Spark",
+  "bright-15": "Warp ring",
+  "bright-16": "Lips",
+  "bright-17": "Halo",
+  "bright-18": "Lollipop",
+  "bright-19": "Handheld",
+  "bright-20": "Wire globe",
+  "bright-21": "Twinkle",
+  "bright-22": "Crystal",
+  "bright-23": "Skateboard",
+  "bright-24": "Flying saucer",
+  "bright-25": "Coil",
+  "tech-01": "CD",
+  "tech-02": "Peeled CD",
+  "tech-03": "Bolt",
+  "tech-04": "Floppy",
+  "tech-05": "Burst",
+  "tech-06": "Beacon",
+  "tech-07": "Hover disc",
+  "tech-08": "Wormhole",
+  "tech-09": "Beam",
+  "tech-10": "Planet",
+  "tech-11": "Net",
+  "tech-12": "Spring",
+  "tech-13": "Glider",
+  "tech-14": "Pop star",
+  "tech-15": "Computer",
+  "tech-16": "Tiles",
+  "tech-17": "Disc stack",
+  "tech-18": "Drone",
+  "tech-19": "Gem",
+  "tech-20": "Click",
+  "tech-21": "Hourglass",
+  "tech-22": "Mesh ball",
+  "tech-23": "Compass",
+  "tech-24": "Ice star",
+  "tech-25": "Cursor",
+  "tech-26": "Atom",
+  "warm-01": "Vortex",
+  "warm-02": "Links",
+  "warm-03": "Shooting star",
+  "warm-04": "Arch",
+  "warm-05": "Curl",
+  "warm-06": "Eyes",
+  "warm-07": "Canopy",
+  "warm-08": "No entry",
+  "warm-09": "Zap",
+  "warm-10": "Ribbon",
+  "warm-11": "Dish",
+  "warm-12": "Donut",
+  "warm-13": "Sputnik",
+  "warm-14": "Arches",
+  "warm-15": "Plus",
+  "warm-16": "Kite",
+  "warm-17": "Rope",
+  "warm-18": "Arrow",
+  "warm-19": "Fold",
+  "warm-20": "Yo-yo",
+  "warm-21": "Bowl",
+  "warm-22": "Drape",
+  "warm-23": "Globes",
+  "warm-24": "Knot",
+  "warm-25": "Eye",
+  "warm-26": "Starburst",
+};
+
+/** A sticker's name from its id or its URL, or null for anything that isn't one of ours. */
+export function stickerName(idOrUrl: string | null | undefined): string | null {
+  if (!idOrUrl) return null;
+  const id = idOrUrl.includes("/") ? idOrUrl.split("/").pop()!.replace(/\.\w+$/, "") : idOrUrl;
+  return STICKER_NAMES[id] ?? null;
+}
 
 const BY_ID = new Map(AVATAR_STICKERS.map((s) => [s.id, s]));
 
@@ -58,8 +143,23 @@ export function isStickerUrl(url: string | null | undefined): boolean {
   return Boolean(url && url.includes("/avatars/stickers/"));
 }
 
-/** A random sticker's URL — the once-at-signup default avatar. */
-export function randomStickerUrl(): string {
-  const pick = AVATAR_STICKERS[Math.floor(Math.random() * AVATAR_STICKERS.length)]!;
-  return pick.url;
+/** True when a users.image URL is a letter sticker the person drew in the picker (saved through the avatar
+ *  upload as `avatars/<user>/letter-<id>`, see lib/avatar-letters). */
+export function isLetterUrl(url: string | null | undefined): boolean {
+  return Boolean(url && /\/avatars\/[^/]+\/letter-[^/]+$/.test(url));
 }
+
+/** True when a users.image URL is a head the person made or picked in the picker (`avatars/<user>/head-<id>`,
+ *  see lib/avatar-heads). */
+export function isHeadUrl(url: string | null | undefined): boolean {
+  return Boolean(url && /\/avatars\/[^/]+\/head-[^/]+$/.test(url));
+}
+
+/** The face a new account was given at sign-up (lib/avatar-heads/new-face.ts stores it under avatars/faces/). */
+export function isDefaultFaceUrl(url: string | null | undefined): boolean {
+  return Boolean(url) && /\/avatars\/faces\/[\w-]+\.webp$/.test(url!);
+}
+
+// No sticker is handed out any more: a new account gets a face of its own (lib/avatar-heads/new-face.ts), or no picture
+// if one can't be made in time (the founder, 2026-11-28: "get rid of these stickers"). Accounts already wearing a
+// sticker keep it until they pick something else.

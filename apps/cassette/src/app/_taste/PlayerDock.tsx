@@ -11,6 +11,11 @@
  * and across pages. Between songs on a shared song's visit it names the next song beside the video, with a
  * countdown (DockUpNext). On a wide window a shared song arrives here before anything plays (the Cue,
  * set by the album page's Arrival): the rail opens on it, and its Play turns it into the player in place.
+ *
+ * The playing song carries the same Buy and Save as a song row, in sight before its share key, in the rail and along
+ * the top of a narrower window (the founder, 2026-11-27: "ensure we have buy on the right rail", then "add buy to the
+ * top player on narrow windows too"): Buy sells the song first, then its whole record, whose stores are asked for a
+ * moment after the song starts (CoverActions, BuyMenu). A phone's bar has no room for them; its rows carry Save.
  */
 
 import Link from "next/link";
@@ -22,12 +27,35 @@ import { accentVars } from "./colour";
 import { usePlayer, useCue, useFrameHooks, useRailHost } from "./player";
 import type { Playable } from "./play";
 import { ShareSong } from "./ShareSong";
-import { PlayOver } from "@discovery/cassette-kit/play-over";
+import { CoverActions } from "./CoverActions";
+import { useSavedTracks } from "./saved-tracks";
+import { songBuy } from "@/lib/song-buy";
 import { YouTubeFrame } from "./YouTubeFrame";
 import { YOUTUBE_TEMP_PLAYLIST_MAX, youtubeTempPlaylistUrl } from "@/lib/preview/youtube-playlist-link";
 import { ladderSrc } from "@/lib/images/picture";
 import { inPanelFrame, type PanelSays } from "@/lib/app-surface";
 import s from "./dock.module.css";
+import { PlayKey } from "@discovery/cassette-kit";
+
+/** The playing song's Buy and Save, in the rail and the top bar: the song first, then its record (its stores asked for on Buy's warm). */
+function SongOwn({ track }: { track: Playable }) {
+  const saved = useSavedTracks([track.trackId]);
+  return (
+    <span className={s.own}>
+      <CoverActions
+        form="row"
+        shown
+        track={{
+          id: track.trackId,
+          title: track.title,
+          buy: songBuy({ artist: track.artist, title: track.title, apple: true }),
+          record: track.albumSlug ? { slug: track.albumSlug, title: track.album ?? track.title } : null,
+        }}
+        saved={!!saved?.has(track.trackId)}
+      />
+    </span>
+  );
+}
 
 /** Wide enough for the rail: at 1100 the page keeps 700 beside a 400 rail. In the account window's side panel
  *  (lib/app-surface PANEL_FRAME) the page is drawn with a 400 strip on its left that the window keeps out of
@@ -89,7 +117,7 @@ function QueueSong({ x, n, play, live }: { x: Playable; n: number; play: boolean
     <>
       <span className={s.queueN} data-over={play || undefined}>
         {live === undefined ? String(n).padStart(2, "0") : <Bars live={live} />}
-        {play && <PlayOver bare size={16} />}
+        {play && <PlayKey job="number" />}
       </span>
       <span className={s.queueCover} style={x.cover ? { backgroundImage: `url("${ladderSrc(x.cover, 120)}")` } : undefined} aria-hidden="true" />
       <span className={s.queueText}>
@@ -298,7 +326,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
       keys={
         upNext ? undefined : (
           <>
-            <DockKey glyph="prev" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
+            <DockKey glyph="previous" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
             <DockKey big glyph={status === "playing" ? "pause" : "play"} label={status === "playing" ? "Pause" : "Play"} onClick={toggle} />
             {queue.length > 0 && <DockKey glyph="next" label={`Next: ${queue[0].title}`} onClick={next} />}
           </>
@@ -307,6 +335,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
       actions={
         <>
           {/* the song's link needs its record; a song found by its title alone may not have one */}
+          {!upNext && <SongOwn key={track.trackId} track={track} />}
           {!upNext && track.albumSlug && <ShareSong albumSlug={track.albumSlug} trackId={track.trackId} title={track.title} hasVideo />}
           <DockExpand />
         </>

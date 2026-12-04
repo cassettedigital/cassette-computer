@@ -27,34 +27,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { accentVars, useCoverAccent } from "@/app/_taste/colour";
+import { accentVars, useCoverTiny, useCoverWash } from "@/app/_taste/colour";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer, usePlayerTime, useFrameHooks } from "@/app/(taste)/_kit/player";
 import { YouTubeFrame } from "@/app/(taste)/_kit/YouTubeFrame";
 import { ladderSrc } from "@/lib/images/picture";
-import {
-  Ambient,
-  Glyph,
-  Heading,
-  PlayerArt,
-  PlayerTitle,
-  PlayerTransport,
-  QueueModes,
-  Pills,
-  PlayPill,
-  Rows,
-  Scrubber,
-  Segmented,
-  ShufflePill,
-  StationLine,
-  TrackRow,
-  TransportGlyph,
-  useContextMenu,
-  Volume,
-  WordArt,
-  type PlayState,
-  type TilePlay,
-} from "@discovery/cassette-kit";
+import { Ambient, Glyph, PlayerArt, PlayerTitle, PlayerTransport, QueueModes, Rows, Scrubber, Segmented, StationLine, TrackRow, useMenu, Volume, WordArt, type PlayState, type TilePlay, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { Art, albumCovers, trackCovers } from "./Art";
 import { PreviewSlot, useAside, useDesk, useLeaveRoom } from "./DeskShell";
 import { useOwned, useOwnedTime } from "./owned";
@@ -74,11 +52,12 @@ const mmss = (s: number | null | undefined) =>
     so one record wears one colour wherever it shows. */
 export const tintCover = (a: Pick<DeskAlbum, "catalogCoverSmall" | "overrideCover">) => a.catalogCoverSmall ?? a.overrideCover;
 
-/** The record's colour as the kit's tint, and as the taste pages' accent, each in a version for both papers. */
+/** The record's colour as the kit's tint, and as the taste pages' accent, each in a version for both papers, and the
+ *  room its wash stands on (the kit's wash: the iPhone Now Playing's room, --wash-room). */
 export function useTint(src: string | null | undefined): CSSProperties {
-  const accent = useCoverAccent(src ?? null);
+  const { accent, room } = useCoverWash(src ?? null);
   const paper = accentVars(accent) as Record<string, string>;
-  return { ...paper, "--pk-tint-text": paper["--accent-ink"], "--pk-tint-glow": accent } as CSSProperties;
+  return { ...paper, "--pk-tint-text": paper["--accent-ink"], "--pk-tint-glow": accent, "--wash-room": room } as CSSProperties;
 }
 
 /** Start a record on the Mac by its key, optionally on a named song. */
@@ -179,7 +158,7 @@ export function UpNext({ cap }: { cap?: number }) {
   const keep = useKeepPlaying();
   const songMenu = useSongMenu();
   const songsMenu = useSongsMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   // a click selects a song here as in every list (the queue's own order, Shift and Command for several);
   // only the play symbol on its number jumps to it
   const picks = useSongPicks(queue);
@@ -193,7 +172,7 @@ export function UpNext({ cap }: { cap?: number }) {
   return (
     <section className={d.upnext} aria-labelledby="upnext-head">
       <div className={d.upnextHead}>
-        <Heading id="upnext-head" shout="Up next" answer={ahead[0]?.album ?? track.album} />
+        <SectionHead id="upnext-head" shout="Up next" answer={ahead[0]?.album ?? track.album} />
         <OwnedModes />
       </div>
       <Rows label="Up next">
@@ -220,7 +199,7 @@ export function UpNext({ cap }: { cap?: number }) {
       {pick.length > 0 && keep.heading && (
         <>
           <div className={d.upnextHead}>
-            <Heading id="then-head" shout={keep.heading.shout} answer={keep.heading.answer} />
+            <SectionHead id="then-head" shout={keep.heading.shout} answer={keep.heading.answer} />
             {keep.kind === "album" && (
               <button type="button" className={d.swapKey} onClick={keep.swap} title="Another record like it">
                 Swap
@@ -481,7 +460,7 @@ export function PlayerBar() {
   // a right click on the song gives the menu it has everywhere (Shelves useSongMenu)
   const songMenu = useSongMenu();
   const radioSong = useRadioSong();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const song = face?.song ?? null;
   const heard = face?.radioSong ?? null;
   return (
@@ -511,19 +490,19 @@ export function PlayerBar() {
             <span className={d.barMode} />
             {mac ? (
               <button type="button" className={d.barMode} aria-pressed={owned.shuffle} aria-label="Shuffle" title={owned.shuffle ? "Shuffle: on" : "Shuffle: off"} onClick={owned.toggleShuffle}>
-                <Glyph name="shuffle" size={15} />
+                <Glyph name="shuffle" size={ICON.row} />
               </button>
             ) : (
               <span className={d.barMode} />
             )}
             <button type="button" className={d.topKey} aria-label={face?.previousLabel ?? "Previous"} disabled={!face?.onPrevious} onClick={face?.onPrevious}>
-              <TransportGlyph name="previous" size={18} />
+              <Glyph name="previous" size={ICON.row} />
             </button>
             <button type="button" className={d.miniPlay} aria-label={face?.state === "pause" ? "Pause" : face?.state === "stop" ? "Stop" : "Play"} disabled={!face} onClick={face?.onToggle}>
-              <TransportGlyph name={face?.state ?? "play"} size={18} />
+              <Glyph name={face?.state ?? "play"} size={ICON.row} />
             </button>
             <button type="button" className={d.topKey} aria-label={face?.nextLabel ?? "Next"} disabled={!face?.onNext} onClick={face?.onNext}>
-              <TransportGlyph name="next" size={18} />
+              <Glyph name="next" size={ICON.row} />
             </button>
             {mac ? (
               <button
@@ -534,7 +513,7 @@ export function PlayerBar() {
                 title={owned.repeat === "off" ? "Repeat: off" : owned.repeat === "all" ? "Repeat: all" : "Repeat: this song"}
                 onClick={owned.cycleRepeat}
               >
-                <Glyph name={owned.repeat === "one" ? "repeatOne" : "repeat"} size={15} />
+                <Glyph name={owned.repeat === "one" ? "repeatOne" : "repeat"} size={ICON.row} />
               </button>
             ) : (
               <span className={d.barMode} />
@@ -549,7 +528,7 @@ export function PlayerBar() {
                 title={keepLabel}
                 onClick={keep.toggle}
               >
-                <Glyph name="keepPlaying" size={15} />
+                <Glyph name="keepPlaying" size={ICON.row} />
               </button>
             ) : (
               <span className={d.barMode} />
@@ -563,17 +542,17 @@ export function PlayerBar() {
           <div className={d.barEndKeys}>
           {face?.offline && (
             <span className={d.barWarn} title={offlineWords(desk.mac?.name).head}>
-              <Glyph name="laptop" size={15} />
+              <Glyph name="laptop" size={ICON.row} />
             </span>
           )}
           <button type="button" className={d.topKey} aria-label="Up next" title="Up next" aria-pressed={queueOn} onClick={() => aside.showQueue(!queueOn)}>
-            <Glyph name="list" size={16} />
+            <Glyph name="list" size={19} />
           </button>
           <Link href={`${DESK}/devices`} className={d.topKey} aria-label="Devices" title="Devices">
-            <Glyph name="airplay" size={16} />
+            <Glyph name="airplay" size={19} />
           </Link>
           <Link href={`${DESK}/playing`} className={d.topKey} aria-label="Fill the window" title="Fill the window">
-            <Glyph name="expand" size={15} />
+            <Glyph name="expand" size={ICON.row} />
           </Link>
           <button
             type="button"
@@ -653,7 +632,7 @@ export function Booth({ floating }: { floating?: boolean }) {
           <span className={d.boothFrom}>from YouTube</span>
           <span className={d.asideKeys}>
             <button type="button" className={d.topKey} aria-label="Close the preview" title="Close the preview" onClick={stop}>
-              <Glyph name="close" size={14} />
+              <Glyph name="close" size={17} />
             </button>
           </span>
         </div>
@@ -680,21 +659,17 @@ export function Booth({ floating }: { floating?: boolean }) {
           </div>
           {/* play on the left, as everywhere; on the right, the way back to your own copy when you have
               it, else the next preview (the rest are the side view's Up next) */}
-          <Pills>
-            <PlayPill state={moving ? "pause" : "play"} onClick={toggle} />
+          <ActionRow halves>
+            <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={toggle} />
             {onMac ? (
-              <ShufflePill
-                word="Play your copy"
-                glyph={<Glyph name="laptop" size={14} />}
-                onClick={() => {
+              <Button give="keep" look="line" icon={<Glyph name="laptop" size={17} />} onClick={() => {
                   stop();
                   void st.start(onMac.key, track.title);
-                }}
-              />
+                }}>Play your copy</Button>
             ) : (
-              <ShufflePill word="Next" glyph={<TransportGlyph name="next" size={14} />} disabled={!queue.length} onClick={next} />
+              <Button give="keep" look="line" icon={<Glyph name="next" size={14} />} disabled={!queue.length} onClick={next}>Next</Button>
             )}
-          </Pills>
+          </ActionRow>
         </div>
       </div>
     </section>
@@ -708,7 +683,7 @@ export function PreviewUpNext() {
   if (!track) return null;
   return (
     <section className={d.upnext} aria-labelledby="preview-next">
-      <Heading id="preview-next" shout="Up next" answer={queue[0]?.album ?? track.album ?? undefined} />
+      <SectionHead id="preview-next" shout="Up next" answer={queue[0]?.album ?? track.album ?? undefined} />
       <Rows label="Previews up next">
         <TrackRow number={1} art={track.cover ? <Art src={track.cover} sizes="48px" size={48} /> : undefined} title={track.title} line={track.artist} playing live={status === "playing"} onSelect={() => {}} onPlay={toggle} />
         {queue.map((x, i) => (
@@ -736,21 +711,23 @@ export function Room() {
   const face = useFace();
   const leaveRoom = useLeaveRoom();
   const tint = useTint(face?.tintSrc);
+  // the wash's light: the same cover the record's colour is read from, drawn tiny (the kit's one wash, Ambient)
+  const light = useCoverTiny(face?.tintSrc);
   const songMenu = useSongMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   if (!face) return null;
   const song = face.song ?? null;
   const onMenu = song ? (e: ReactMouseEvent) => cm.open(e, songMenu(song)) : undefined;
   return (
     <div className={d.room} style={tint} data-playing={face.playing || undefined}>
-      <Ambient art={face.glow ? <Art src={face.glow} sizes="64px" size={64} /> : null} playing={face.playing} />
+      <Ambient light={light} playing={face.playing} />
       <div className={d.roomStage} onContextMenu={onMenu}>
         <Sleeve face={face} />
       </div>
       <div className={d.roomSide}>
         <div className={d.deckTop}>
           <button type="button" className={d.topKey} aria-label="Back" title="Back (Esc)" onClick={leaveRoom}>
-            <Glyph name="collapse" size={15} />
+            <Glyph name="collapse" size={ICON.row} />
           </button>
         </div>
         {face.station ? <StationLine mark={face.station.mark} text={face.station.text} /> : face.note && <StationLine mark={null} text={face.note} />}

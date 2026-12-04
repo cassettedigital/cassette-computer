@@ -17,12 +17,10 @@
  * the house menu every page button uses (Buy's). On the shared outlined Button, as Preview beside it.
  */
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/app/_taste/Button";
-import { Icon } from "@/app/_taste/Icon";
-import { Menu, MenuItem } from "@/app/_taste/Menu";
-import { Say } from "@/app/_taste/Say";
+import { Say, Glyph, ICON, KeyStates, Menu, MenuItem } from "@discovery/cassette-kit";
 
 type Level = "none" | "saved" | "following";
 type Standing = { level: Level; owned: boolean };
@@ -97,10 +95,23 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
         label={`${name}: ${word.toLowerCase()}`}
         buttonLabel={`${word} ${name}`}
         title={
-          <>
-            <Icon name="check" size={14} />
-            {word}
-          </>
+          // the key's words before it was saved, held with its words now, so it keeps its size either way (the
+          // founder, 2026-12-04); the menu's chevron is the menu's own
+          <KeyStates
+            now={
+              <>
+                <Glyph name="check" size={14} />
+                {word}
+              </>
+            }
+            held={[
+              <Fragment key="before">
+                {/* a key's glyph is sized by the key (1.25em of its letters), whatever it is drawn at */}
+                <Glyph name="plus" size={ICON.small} />
+                {st.level === "saved" ? "Save" : "Follow"}
+              </Fragment>,
+            ]}
+          />
         }
       >
         {st.level === "saved" ? (
@@ -119,13 +130,12 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
   const word = st.owned ? "Follow" : "Save";
   return (
     <Button
-      look="outlined"
+      look="line"
       give="word"
-      icon={<Icon name="plus" size={14} />}
+      icon={<Glyph name="plus" size={14} />}
       aria-label={`${word} ${name}`}
-      aria-hidden={known ? undefined : true}
-      tabIndex={known ? undefined : -1}
-      style={known ? undefined : { visibility: "hidden" }}
+      holds={!known}
+      states={[<Say key="now" whole={word} />, <Say key="after" whole={st.owned ? "Following" : "Saved"} />]}
       onClick={st.owned ? follow : save}
     >
       <Say whole={word} />

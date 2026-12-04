@@ -128,8 +128,8 @@ BUILT_FROM="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 if [[ "$PUBLISH" == true ]]; then
   node "$EXPORT_DIR/source-gate.mjs" --version "$APP_VERSION" --commit "$BUILT_FROM" --repo-dir "$REPO_ROOT" || exit 1
 fi
-# Desktop builds use a separate distDir (next.config.ts) so they never clobber a
-# running `next dev` that owns the default .next.
+# The screens build into their own distDir (the public copy's next.config.ts), so they never
+# clobber a running `next dev` that owns the default .next.
 DISTDIR=".next-desktop"
 STANDALONE="$WEB_DIR/$DISTDIR/standalone"
 APP_OUT="$DESKTOP_DIR/src-tauri/target/release/bundle/macos/Cassette.app"

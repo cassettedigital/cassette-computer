@@ -8,11 +8,11 @@
  */
 
 import { useState } from "react";
-import { Icon } from "@/app/_taste/Icon";
 import { OutletMark } from "@/app/_taste/Quote";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage, SourceItem } from "./types";
 import a from "./album.module.css";
+import { Glyph } from "@discovery/cassette-kit";
 
 function Mark({ s }: { s: SourceItem }) {
   return <OutletMark icon={s.icon} name={s.outlet} size={20} />;
@@ -36,7 +36,9 @@ export function Sources({ p }: { p: AlbumPage }) {
           <span>
             {n} {n === 1 ? "source" : "sources"}
           </span>
-          <Icon name="chevron" size={12} className={a.chev} />
+          <span className={a.chev}>
+            <Glyph name="chevron" size={12} />
+          </span>
         </button>
         {open && (
           <ul id="source-list" className={a.srcList}>

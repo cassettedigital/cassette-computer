@@ -500,53 +500,7 @@
   box-shadow: 0 0 0 2px var(--pk-text-primary);
 }
 
-/* ── the heading (CassetteHeading): shout + answer on one line, 28 above, 12 below ── */
-.heading {
-  margin: var(--pk-heading-top) 0 var(--pk-heading-bottom);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--pk-text-primary);
-}
-.shout {
-  font: var(--pk-t-shout);
-  letter-spacing: var(--pk-k-shout);
-  text-transform: uppercase;
-}
-.answer {
-  font: var(--pk-t-answer);
-  letter-spacing: var(--pk-k-answer);
-  color: var(--pk-accent-answer);
-}
-.heading[data-tone="quiet"] .answer {
-  color: var(--pk-text-secondary);
-}
-.headLink {
-  display: inline-flex;
-  align-items: baseline;
-  max-width: 100%;
-  color: inherit;
-  text-decoration: none;
-}
-.headLink > span {
-  white-space: pre;
-}
-.headChev {
-  display: inline-grid;
-  place-items: center;
-  margin-left: 6px;
-  translate: 0 1px;
-  color: var(--pk-text-primary);
-  transition: translate 0.2s;
-}
-.headLink:hover .headChev {
-  translate: 3px 1px;
-}
-.headLink:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
+/* ── the heading is SectionHead (heads.module.css), one part on every surface (design wave 5) ── */
 
 /* ── tiles (AlbumCollectionCell & co): 150pt, the disc 8pt in from the art's corner ── */
 .shelf,
@@ -673,8 +627,20 @@
   overflow: hidden;
   font: var(--pk-t-row-title);
   color: var(--pk-text-primary);
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--hold-caption-grid);
   -webkit-box-orient: vertical;
+}
+/* R2-shelf.caption (the founder, 11-24: "Shelves cut, grids full"): a sideways shelf cuts a name to one line; a grid
+   takes two, then cuts, so no long name grows a row by more than two lines ("I don't ever want to be in a situation
+   where one long album name expands an entire row in a grid by more than two lines"). A plain tile holds two lines'
+   room in a grid; a record's holds none (below) */
+.shelf .tileTitle {
+  -webkit-line-clamp: var(--hold-caption-shelf);
+}
+/* a plain tile in a grid (an artist, a playlist) holds two lines of the row title; a record's holds none (RecordTile, the
+   founder, 2026-11-29: name and artist sit together) */
+.grid .tile:not([data-record]) .tileTitle {
+  min-height: calc(var(--hold-caption-grid) * 1.05em); /* two lines of the row title, its line 1.05 (tokens.json hold.caption) */
 }
 .tileLine {
   margin-top: 2px;
@@ -858,15 +824,26 @@ button.tileLink {
     outline: 2px solid var(--pk-text-primary);
     outline-offset: 2px;
   }
-  /* both wait for the pointer, and rise a touch into place (the same motion for both) */
+  /* both wait for the pointer and grow in where they sit, on the system's spring: the one way every key over a cover
+     comes in (the play disc, "more", and the website's Buy and Save, CoverActions), so nothing on a cover slides while
+     something else scales (the founder, 2026-11-25). A playing disc also moves from its corner to the middle and back */
   .tileDisc > button,
   .tileMore {
     opacity: 0;
-    translate: 0 4px;
+    scale: var(--motion-spring-from);
     transition:
-      opacity 0.18s,
-      translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
-      background-color 0.15s;
+      opacity var(--motion-quick) var(--curve-move),
+      scale var(--motion-spring) var(--curve-spring),
+      background-color var(--motion-quick) var(--curve-move);
+  }
+  .tileDisc > .disc {
+    transition:
+      opacity var(--motion-quick) var(--curve-move),
+      scale var(--motion-spring) var(--curve-spring),
+      top var(--motion-move) var(--curve-move),
+      left var(--motion-move) var(--curve-move),
+      width var(--motion-move) var(--curve-move),
+      height var(--motion-move) var(--curve-move);
   }
   .tile:hover .tileDisc > button,
   .tile:focus-within .tileDisc > button,
@@ -875,26 +852,6 @@ button.tileLink {
   .tile:hover .tileMore,
   .tile:focus-within .tileMore {
     opacity: 1;
-    translate: 0 0;
-  }
-  /* the disc grows in where it sits rather than rising, and a playing one moves from its corner to the
-     middle and back */
-  .tileDisc > .disc {
-    translate: none;
-    scale: 0.86;
-    transition:
-      opacity 0.18s,
-      scale 0.25s cubic-bezier(0.34, 1.45, 0.64, 1),
-      top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .tile:hover .tileDisc > .disc,
-  .tile:focus-within .tileDisc > .disc,
-  .tile[data-playing] .tileDisc > .disc,
-  .tileDisc > .disc[data-busy] {
-    translate: none;
     scale: 1;
   }
 }
@@ -908,6 +865,12 @@ button.tileLink {
 /* ── track rows (PlayableTableCell): 76pt, no lines between ── */
 .rows {
   display: grid;
+}
+/* short rows (Rows `short`): the window's song table's height, 52, and a cover a step smaller */
+.rows[data-short] .row[data-art] {
+  --pk-track-row-art: 40px;
+  min-height: 52px;
+  padding-block: var(--space-4);
 }
 .row {
   display: grid;
@@ -1101,6 +1064,9 @@ button.row:is(:hover, :focus-visible) :is(.rowNum, .rowLen)[data-over] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  /* the row reaches its side room past the column's edge, so the mark and the words line up with the heading
+     above them; only the pointed and selected background shows past it (design wave 5, stop 2) */
+  margin-inline-start: calc(-1 * var(--pk-station-row-side));
   border-radius: var(--pk-r-control);
   transition: background-color 0.15s;
 }
@@ -1278,7 +1244,7 @@ a.hub:focus-visible {
 
 /* ── the hero (GenericDetailTableHeader): side by side on a computer, stacked when narrow ── */
 .hero {
-  --hero-line: 17px; /* the coming line's one line (the meta face's line height) */
+  --hero-line: var(--hold-line); /* the coming line's one line, its room held (tokens.json hold.line: the meta face's line) */
   position: relative;
   display: grid;
   grid-template-columns: var(--pk-hero-cover) minmax(0, 1fr);
@@ -1342,8 +1308,9 @@ a.hub:focus-visible {
 /* the words beside the cover (the founder's "grows up", 2026-11-24, audit round 2): the column is the cover's
    own height, the pills sit on its foot and the artist and facts just above them, the same place on every record.
    The name sits on the artist and takes the change: extra lines climb, and past its room it steps down to the
-   section heading's size, then is cut (Hero's useFitName), whole on hover and read out in full. A page with a
-   coming line holds one line's room on the cover's top edge in every state, so a note never moves anything. */
+   section heading's size (Hero's useFitName); past that it wraps for every line and the head grows, never cut on its
+   own page (the founder, 2026-11-27). A page with a coming line holds one line's room on the cover's top edge in every
+   state, so a note never moves anything. */
 .heroText {
   position: relative;
   z-index: 1;
@@ -1403,10 +1370,16 @@ a.hub:focus-visible {
   font: var(--pk-t-shout);
   letter-spacing: var(--pk-k-shout);
 }
-.heroTitle[data-cut] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--pk-name-lines);
+/* past the floor, every line (the founder, 2026-11-27: "we should always print it in full"): the name is never cut on
+   its own page. The words' column stops holding to the cover's height, so the head grows, by at least a row gap so the
+   pills clearly leave the cover's foot; the cover meets the column's top (the title never rises above the cover) */
+.heroTitle[data-grow] {
+  flex: none;
+  overflow: visible;
+}
+.heroText:has(> .heroTitle[data-grow]) {
+  height: auto;
+  min-height: calc(var(--pk-hero-cover) + var(--hold-grow-by)); /* a row gap at least (tokens.json hold.growBy) */
 }
 .heroAnswer,
 .heroMeta {
@@ -1479,10 +1452,15 @@ a.hub:focus-visible {
     flex-direction: column;
     justify-content: flex-end;
     width: 100%;
-    height: calc(3 * 1.05 * 36px);
+    height: calc(var(--hold-stacked-lines) * 1.05 * 36px); /* three lines of the name (tokens.json hold.stackedLines) */
   }
-  .hero[data-line] .heroTitle[data-cut] {
-    display: -webkit-box;
+  /* the cover on top: a planned head's three-line zone grows for a name past its floor, and the column has no cover's
+     height to clear */
+  .hero[data-line] .heroTitle[data-grow] {
+    height: auto;
+  }
+  .heroText:has(> .heroTitle[data-grow]) {
+    min-height: 0;
   }
   .heroPills > * {
     margin-inline: auto;
@@ -1490,53 +1468,53 @@ a.hub:focus-visible {
 }
 
 /* ── the ambient backdrop (AmbientCoverBackdrop): the cover 1.4x, centred 42% down, under two scrims ── */
+/* ── the one wash behind a record (Ambient; tokens.json wash, every number a --wash-* token): the room, the cover's light
+      stretched past the host, the glass of the frame's sunken paper. No saturation, no tint, no shadow, no breathing ── */
 .ambient {
+  /* the light's centre: down from a picture above the words, or across from a cover at the card's start */
+  --wash-x: 50%;
+  --wash-y: var(--wash-light-centre);
+  --wash-angle: 180deg;
   position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--pk-surface-sunken);
+  border-radius: inherit;
+  clip-path: inset(0 round var(--wash-radius, 0px));
+  background: var(--wash-room, var(--pk-surface-sunken));
   pointer-events: none;
+  transition: background-color var(--wash-change) var(--curve-glide);
 }
-.ambientArt {
+.ambient[data-ramp="across"] {
+  --wash-x: var(--wash-light-centre);
+  --wash-y: 50%;
+  --wash-angle: 90deg;
+}
+.ambientLight {
   position: absolute;
-  left: 50%;
-  top: 42%;
-  width: 140%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  opacity: 0.38;
-  filter: blur(48px) saturate(1.2);
-  transition: opacity 0.9s ease;
-}
-.ambient[data-playing] .ambientArt {
-  opacity: 0.5;
-}
-.ambientArt img {
-  width: 100%;
-  height: 100%;
+  left: calc(var(--wash-x) - var(--wash-light-scale) * 50%);
+  top: calc(var(--wash-y) - var(--wash-light-scale) * 50%);
+  width: calc(var(--wash-light-scale) * 100%);
+  height: calc(var(--wash-light-scale) * 100%);
+  max-width: none;
   object-fit: cover;
+  opacity: var(--wash-light-paused);
+  transition: opacity var(--wash-lift) var(--curve-glide);
 }
-/* contained: for a panel beside other surfaces (the desktop's deck). The light stays inside the panel,
-   fading out well before any edge, so it never meets the next surface in a seam. */
-.ambient[data-contained] {
-  background: transparent;
+.ambient[data-playing] .ambientLight {
+  opacity: var(--wash-light-playing);
 }
-.ambient[data-contained] .ambientArt {
-  top: 30%;
-  width: 120%;
-  filter: blur(56px) saturate(1.25);
-  mask-image: radial-gradient(closest-side, #000 25%, transparent 100%);
-}
-.ambient[data-contained] .ambientScrim {
-  display: none;
-}
-.ambientScrim {
+.ambientGlass {
+  --glass: var(--wash-paper, var(--pk-surface-sunken));
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 50% 36%, transparent 80px, color-mix(in srgb, var(--pk-surface-sunken) 68%, transparent) 520px),
-    linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--pk-surface-sunken) 85%, transparent));
+  background: linear-gradient(
+    var(--wash-angle),
+    color-mix(in srgb, var(--glass) var(--wash-glass-0), transparent) var(--wash-glass-0-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-1), transparent) var(--wash-glass-1-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-2), transparent) var(--wash-glass-2-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-3), transparent) var(--wash-glass-3-at)
+  );
 }
 
 /* ── a station with no picture (phoneWordArt) ── */
@@ -1589,6 +1567,10 @@ a.hub:focus-visible {
   position: fixed;
   z-index: 1000;
   display: grid;
+  /* its own width wherever it opens: left to shrink, it measured narrow beside the window's right edge, moved over
+     too little, then grew to the edge and cut its caption short (a phone's Buy on a right-hand cover, 2026-11-25) */
+  width: max-content;
+  max-width: calc(100vw - var(--space-16));
   min-width: 200px;
   padding: 5px;
   border-radius: var(--pk-r-control);
@@ -2033,7 +2015,9 @@ a.hub:focus-visible {
   outline: 2px solid var(--pk-text-primary);
   outline-offset: 2px;
 }
+/* a glyph turned to point back (its wrapper turns, the glyph takes no class) */
 .paddleBack {
+  display: inline-flex;
   rotate: 180deg;
 }
 @media (hover: none) {
@@ -2721,6 +2705,7 @@ a.qBody .qTitle:hover {
   cursor: pointer;
 }
 .selectChev {
+  display: flex;
   position: absolute;
   top: 50%;
   right: 13px;
@@ -2949,3 +2934,223 @@ a.qBody .qTitle:hover {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* ───────── RecordTile: the Tile's record form (Parts.tsx; design wave 5 stop 3d), one look in the website's grids and
+   the windows'. The cover's own tokens (taste: its shadow, its lift, its 2px corner, the sleeve's paper) and the type
+   roles, which the website's frames and the windows' shell both carry ───────── */
+.tile[data-record] .tileArt {
+  border-radius: var(--r-cover);
+  background: var(--sleeve);
+  box-shadow: var(--cover-shadow);
+}
+/* the name and its line sit together on every shelf and in every grid: a name takes the lines it needs (two at most in a
+   grid, R2-shelf.caption: "Shelves cut, grids full"; one in a sideways shelf) and holds no empty one for a longer
+   neighbour (the founder, 2026-11-29, of "Albums like" on a phone: "way far apart, leaving that extra line of padding") */
+.tile[data-record] .tileTitle {
+  margin-top: var(--space-12);
+  font: var(--t-name);
+  color: var(--ink-e);
+}
+.shelf .tile[data-record] .tileTitle,
+.tile[data-record][data-shelf] .tileTitle {
+  -webkit-line-clamp: var(--hold-caption-shelf);
+}
+/* the name role's compact step (the founder's B, 2026-11-28: "Let's go with B, compact size"): in the compact frames
+   (the account panes, the Mac and Windows windows), and in a one-line shelf under 560 */
+:global(:where([data-density="compact"])) .tile[data-record] .tileTitle {
+  font: var(--t-name-compact);
+}
+@container taste (width < 560px) {
+  .shelf .tile[data-record] .tileTitle,
+  .tile[data-record][data-shelf] .tileTitle {
+    font: var(--t-name-compact);
+  }
+}
+/* the record you are on, on its own page's band: a short bar in its colour under the cover (CoverMark's); a tile that
+   holds the mark's room without it keeps its name level with its neighbours */
+.tileMark {
+  display: block;
+  height: 3px; /* the bar's own weight, the cover's corner under it */
+  margin-top: var(--space-8);
+  border-radius: var(--r-cover);
+  background: transparent;
+}
+.tileMark[data-on] {
+  background: var(--accent-c);
+}
+.tile[data-record] .tileMark + .tileTitle {
+  margin-top: var(--space-8);
+}
+.tile[data-record] .tileLine {
+  margin-top: var(--space-4);
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+/* why this record is here, when the page says (a vibe search's pick) */
+.tileNote {
+  margin-top: var(--space-4);
+  font: var(--t-caption);
+  color: var(--ink-2);
+}
+/* the record's own actions (the website's Buy and Save, CoverActions) over the cover's square: the part draws itself
+   in it, and the square rides the cover's lift */
+.tileOverAt {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+/* a pointer: the cover lifts, CoverArt's one hover lift, and every key over it rides up with it, growing in where it
+   sits. The tile is what's pointed at, keys included, so moving onto a key never drops the cover */
+@media (hover: hover) and (pointer: fine) {
+  .tile[data-record] :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
+    transition: translate var(--motion-spring) var(--curve-spring);
+  }
+  .tile[data-record]:is(:hover, :focus-within) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
+    translate: 0 var(--cover-lift);
+  }
+}
+
+/* ── the now-playing card (CardFrame): the record's wash behind it all, the cover at its start, the name and the artist in
+      the record's ink, a quiet line while it plays, and one key on the card's right, centred on its height (the
+      founder's Beside, 2026-11-29). Every size a role or the frame's own; nothing fades ── */
+.nowCard {
+  --now-cover: 184px;
+  --now-track: 3px; /* the progress line's weight */
+  --wash-radius: var(--pk-r-card);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--now-cover) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-24);
+  padding: var(--space-16) var(--space-24) var(--space-16) var(--space-16);
+  border-radius: var(--pk-r-card);
+  overflow: hidden;
+  color: var(--pk-text-primary);
+  /* the glass's lit edge, brightest along its top (the card glass's rim, 2026-11-02), in the paper's own light */
+  box-shadow:
+    inset 0 1px 0 light-dark(color-mix(in srgb, var(--pk-surface-raised) 80%, transparent), color-mix(in srgb, var(--pk-text-primary) 7%, transparent)),
+    inset 0 0 0 1px light-dark(color-mix(in srgb, var(--pk-surface-raised) 30%, transparent), color-mix(in srgb, var(--pk-text-primary) 4%, transparent));
+}
+/* Deep dive's bigger cover gives way in a narrow window, down to Resume's, so the hero name keeps two lines' room beside
+   the key on the right (at 985 the 248 cover left "For Emma, Forever Ago" a word to a line) */
+.nowCard[data-size="big"] {
+  --now-cover: min(248px, max(184px, 36%));
+}
+.nowCard > :not(.ambient) {
+  position: relative;
+  z-index: 1;
+}
+.nowCover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pk-r-artwork-tile);
+  box-shadow: var(--cover-shadow);
+  animation: nowSettle var(--motion-spring) var(--curve-spring) both;
+}
+.nowCover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the words: one block (the name, the artist and the progress line's room, held in every state) centred on the card's
+   height, the disc's line, so nothing moves between paused and playing and a long name grows the block both ways from
+   that centre (the navigator, round 1129: one alignment for the words and the disc) */
+.nowWords {
+  position: relative;
+  display: grid;
+  align-self: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding-bottom: calc(var(--space-8) + var(--now-track));
+}
+/* the name is never cut (E-record-head's rule for a record's name): it wraps and the words grow up the card */
+.nowName {
+  min-width: 0; /* the words' room, so a word past it shows (CardFrame steps the name down) and breaks at the floor */
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: inherit;
+  text-decoration: none;
+}
+.nowCard[data-size="big"] .nowName {
+  font: var(--pk-t-hero-name);
+  letter-spacing: var(--pk-k-hero-name, -0.23px);
+}
+/* a name whose block would pass the cover's top or foot, or whose word would pass the words' room, steps down a role at
+   a time (CardFrame measures it) to the section heading's size, its floor (E-record-head): Resume 36, 30, 22; Deep dive
+   46, 36, 30, 22. At the floor a word may break; the name is never cut */
+.nowCard[data-step="1"] .nowName {
+  font: var(--pk-t-hero-title);
+  letter-spacing: var(--pk-k-hero-title);
+}
+.nowCard[data-step="2"] .nowName {
+  font: var(--pk-t-section-title);
+  letter-spacing: var(--pk-k-section-title);
+}
+.nowCard[data-size="big"][data-step="1"] .nowName {
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+}
+.nowCard[data-size="big"][data-step="2"] .nowName {
+  font: var(--pk-t-hero-title);
+  letter-spacing: var(--pk-k-hero-title);
+}
+.nowCard[data-size="big"][data-step="3"] .nowName {
+  font: var(--pk-t-section-title);
+  letter-spacing: var(--pk-k-section-title);
+}
+.nowCard[data-floor] .nowName {
+  overflow-wrap: break-word;
+}
+.nowBy {
+  font: var(--pk-t-answer-player);
+  letter-spacing: var(--pk-k-answer-player, -0.23px);
+  color: var(--now-ink, var(--pk-tint-text, var(--pk-tint-neutral-text)));
+}
+/* while it plays: the quiet line of how far in, across the words' width, in the room the block holds for it under the
+   artist, so the name and the artist never move when it appears (E-eyeline) */
+.nowTrack {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: block;
+  height: var(--now-track);
+  border-radius: var(--pk-r-pill);
+  background: color-mix(in srgb, var(--pk-text-primary) 14%, transparent);
+  overflow: hidden;
+}
+.nowPlayed {
+  display: block;
+  width: calc(var(--now-at) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--now-ink, var(--pk-tint-text, var(--pk-tint-neutral-text)));
+}
+/* the one key: on the card's right, centred on its height, at every width */
+.nowKey {
+  display: flex;
+}
+
+@keyframes nowSettle {
+  from {
+    transform: translateY(var(--space-8)) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nowCover {
+    animation: none;
+  }
+}
+

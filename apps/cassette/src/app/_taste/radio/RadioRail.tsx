@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { forwardRef, useEffect, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from "react";
-import { Glyph, KitProvider, Pills, PlayPill, SavePill, tokens as kit, useContextMenu, type KitLinkProps, type MenuItem } from "@discovery/cassette-kit";
+import { Glyph, KitProvider, tokens as kit, useMenu, type KitLinkProps, type MenuEntry, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
 import { useRailWide } from "@/app/_taste/PlayerDock";
 import { usePlayerMaybe } from "@/app/_taste/player";
 import { accentVars, useCoverAccent } from "@/app/_taste/colour";
@@ -52,7 +52,7 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
   const page = useStationPage(on ? station!.slug : null, heard ? `${heard.artist}\u0000${heard.title}` : null);
   // the station's colour from its mark, as the desk tints its side view (desk/Player useTint)
   const accent = useCoverAccent(on ? station!.image : null);
-  const cm = useContextMenu();
+  const cm = useMenu();
 
   useEffect(() => {
     setRadioInRail(on);
@@ -82,7 +82,7 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
       router.push(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   };
-  const menu: MenuItem[] = [
+  const menu: MenuEntry[] = [
     { label: `Go to ${station.name}'s page`, onSelect: () => router.push(`/radio/${station.slug}`) },
     ...(station.homepage ? [{ label: `${station.name}'s website`, onSelect: () => outside(station.homepage!) }] : []),
     ...giveMenu(station, outside),
@@ -102,10 +102,10 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
           </p>
           <span className={r.keys}>
             <button type="button" className={r.key} aria-label="More" title="More" onClick={(e) => cm.open(e, menu)}>
-              <Glyph name="more" size={16} />
+              <Glyph name="more" size={19} />
             </button>
             <button type="button" className={r.key} aria-label="Stop the radio" title="Stop the radio" onClick={radio.stop}>
-              <Glyph name="close" size={16} />
+              <Glyph name="close" size={19} />
             </button>
           </span>
           {cm.menu}
@@ -119,14 +119,14 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
             titleHref={`/radio/${station.slug}`}
             keys={
               <>
-                <Pills>
+                <ActionRow halves>
                   {status === "error" ? (
-                    <PlayPill state="play" word="Try again" onClick={() => radio.play(station.slug)} />
+                    <PlayKey job="action" state="idle" verb="Try again" onPress={() => radio.play(station.slug)} />
                   ) : (
-                    <PlayPill state="stop" word={status === "connecting" ? "Tuning in" : "Stop"} onClick={radio.stop} />
+                    <PlayKey job="action" state={status === "connecting" ? "loading" : "playing"} live onPress={radio.stop} />
                   )}
-                  <SavePill saved={saved} onClick={() => void save()} />
-                </Pills>
+                  <Button give="keep" look="line" aria-pressed={saved} icon={<Glyph name={saved ? "check" : "plus"} size={17} />} states={["Save", "Saved"]} onClick={() => void save()}>{saved ? "Saved" : "Save"}</Button>
+                </ActionRow>
                 {status === "error" && <p className={r.note}>{station.name} isn&apos;t answering right now.</p>}
               </>
             }

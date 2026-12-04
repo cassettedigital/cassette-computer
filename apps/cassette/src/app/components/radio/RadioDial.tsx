@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Heading, PlayDisc, StationRow, WordArt, useKitLink, type TilePlay } from "@discovery/cassette-kit";
+import { fromGlyph, PlayKey, StationRow, WordArt, useKitLink, type TilePlay, SectionHead } from "@discovery/cassette-kit";
 import { Art } from "@/app/desk/Art";
 import { dailyTurn } from "@/lib/radio/daily-turn";
 import type { DialStation, RadioNowPlaying } from "@/lib/radio/types";
@@ -214,7 +214,7 @@ function OnAirCard({
         </button>
       )}
       <span className={r.onAirPlay}>
-        <PlayDisc {...disc} />
+        <PlayKey job="card" {...fromGlyph(disc.state)} label={disc.label} busy={disc.busy} onPress={disc.onClick} />
       </span>
     </li>
   );
@@ -244,7 +244,7 @@ export function RadioDial({ stations, saved, disc, look, menuFor, pinsTop }: Rad
   return (
     <>
       <section aria-labelledby="on-air-head">
-        <Heading id="on-air-head" shout="On now" />
+        <SectionHead id="on-air-head" shout="On now" />
         <ol className={r.onAirGrid}>
           {onAir.map((s) => (
             <OnAirCard key={s.slug} s={s} look={look(s.slug)} disc={disc(s)} onMenu={menuFor?.(s.slug)} settled={turns.settled(s.slug)} onReady={turns.markReady} />

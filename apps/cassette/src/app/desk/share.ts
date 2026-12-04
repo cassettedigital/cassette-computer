@@ -12,7 +12,7 @@
  * One link per song per window: copying it twice, or copying then sharing, hands out the same link.
  */
 
-import type { MenuItem } from "@discovery/cassette-kit";
+import type { MenuEntry } from "@discovery/cassette-kit";
 import { PUBLIC_SITE_URL as SITE } from "@/lib/urls";
 import type { OwnedTrack } from "./types";
 
@@ -172,8 +172,8 @@ export function shareSong(t: Song, say: Say) {
  * Not yet asked: on at once (as the phone leaves Share on while it doesn't know), and they change in
  * place if the answer, asked now, says no.
  */
-export function shareLines(t: Song, say: Say): MenuItem[] {
-  const lines = (a: Answer | null): MenuItem[] => {
+export function shareLines(t: Song, say: Say): MenuEntry[] {
+  const lines = (a: Answer | null): MenuEntry[] => {
     const off = a?.ok === false;
     return [
       { label: "Copy Link", onSelect: () => copySongLink(t, say), disabled: off },

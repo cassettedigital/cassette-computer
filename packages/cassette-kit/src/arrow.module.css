@@ -1,0 +1,48 @@
+/*
+ * The arrow link (P2; into the kit in design wave 5 stop 3b, so the website and the windows draw one): the link letters
+ * in capitals, underlined by its own line, its arrow's gap opening on the spring when pointed at. The website reads the
+ * taste link role (typewriter caps); the account panes and the windows (compact) the kit's pill role, as the window's
+ * ways back always read. The website's ArrowLink and ArrowButton take this class (arrow-class.ts), and so does the
+ * kit's NextStepCard.
+ */
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font: var(--t-link);
+  letter-spacing: var(--t-link-track);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    gap var(--motion-spring) var(--curve-spring),
+    color var(--motion-quick) var(--curve-move);
+}
+/* its line is the border; a column's own link underline (the reading column's) never adds a second */
+.arrow.arrow.arrow {
+  text-decoration: none;
+}
+/* the arrow at the letters' own size, whatever size it was drawn at */
+.arrow > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.arrow:has(> svg):hover {
+  gap: calc(var(--space-8) + var(--space-4));
+}
+.arrow:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 2px var(--pk-text-primary));
+}
+
+/* the panes and the windows: the kit's pill letters in the window's full ink */
+:global(:where([data-density="compact"])) .arrow {
+  font: var(--pk-t-pill);
+  letter-spacing: var(--pk-k-pill);
+  color: var(--pk-text-primary);
+}

@@ -84,7 +84,7 @@
   height: auto;
   object-fit: contain;
   border-radius: var(--r-cover);
-  box-shadow: var(--cover-shadow, 0 22px 44px -20px light-dark(rgba(52, 34, 16, 0.5), rgba(0, 0, 0, 0.72)));
+  box-shadow: var(--cover-shadow, var(--shadow-cover) light-dark(var(--shadow-cover-light), var(--shadow-cover-dark)));
 }
 @media (width < 760px) {
   .photo {

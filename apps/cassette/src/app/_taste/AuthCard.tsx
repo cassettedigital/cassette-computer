@@ -30,13 +30,11 @@
  */
 
 import { Fragment, useId, type FormEvent, type InputHTMLAttributes, type ReactElement } from "react";
-import { BUDGET, Tip } from "@discovery/cassette-kit";
+import { BUDGET, Tip, ActionRow, Chip, FilterBar } from "@discovery/cassette-kit";
 import type { AppDevice } from "@/lib/opened-by-app";
-import { ActionRow } from "./ActionRow";
 import { ArtistRows, type ArtistRow } from "./ArtistRows";
 import { DISCLOSURES, type DisclosureId, type DisclosurePart } from "@discovery/cassette-kit/words";
 import { buttonClass } from "./Button";
-import { Chip, ChipRow } from "./Chip";
 import { Field } from "./Field";
 import { TextArea } from "./TextArea";
 import { useFocus } from "./FocusFrame";
@@ -157,13 +155,13 @@ function FieldOf({ f, said }: { f: AuthField; said: string }) {
     case "choices":
       return (
         <div role="group" aria-label={f.label}>
-          <ChipRow label={f.label}>
+          <FilterBar label={f.label}>
             {f.options.map((o) => (
               <Chip key={o.id} pressed={f.picked.has(o.id)} onPress={() => f.onToggle(o.id)}>
                 {o.label}
               </Chip>
             ))}
-          </ChipRow>
+          </FilterBar>
         </div>
       );
     case "list":
@@ -171,7 +169,7 @@ function FieldOf({ f, said }: { f: AuthField; said: string }) {
         <ul className={c.list} aria-label={f.label}>
           {f.items.map((it) => (
             <li key={it.href}>
-              <a className={`${buttonClass("outlined")} ${c.item}`} href={it.href} download={it.download || undefined}>
+              <a className={`${buttonClass("line")} ${c.item}`} href={it.href} download={it.download || undefined}>
                 <span>{it.label}</span>
                 {it.detail ? <span className={c.detail}>{it.detail}</span> : null}
               </a>

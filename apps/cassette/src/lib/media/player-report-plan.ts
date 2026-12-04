@@ -57,7 +57,7 @@ export const REPORT_CODES: readonly number[] = [100, 101, 150];
 
 /** The most songs one browser reports in a day: a browser that can't play anything stops here. */
 export const BROWSER_DAY_MAX = 30;
-/** The most reports one network may send in an hour (the app's own limiter, src/lib/rate-limit.ts). */
+/** The most reports one network may send in an hour (src/lib/rate-limit.ts counts it in 10-minute windows). */
 export const PLAYER_REPORTS_PER_IP_HOUR = 30;
 /** A report is about 60 bytes; anything far bigger is not one. */
 export const MAX_REPORT_BYTES = 512;

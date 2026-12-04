@@ -1,16 +1,12 @@
 "use client";
 
 /**
- * The play controls, one per iPhone component:
+ * The player's controls, one per iPhone component (the play disc, the pills and their pair fold into PlayKey, Button
+ * and ActionRow at design wave 4):
  *
- *   PlayDisc         CassettePlayDisc: the 34pt cream disc on every cover, 44pt to hit, a drop shadow
- *   PlayPill         makePlayPill: the 48pt filled capsule, PLAY / PAUSE / STOP with its glyph
- *   ShufflePill      makeShufflePill: the clear capsule with a 1.5pt line at 35%
- *   SavePill         RadioStationVC's save pill: the same clear capsule, "+ SAVE", then "✓ SAVED" (one save
- *                    mark everywhere: a plus, then a check, never a heart)
- *   Pills            the two side by side, equal widths, 10pt apart
- *   PlayerTransport  PlayerControlView: previous, the 78pt disc, next, at a quarter, half and three
- *                    quarters of the width; previous and next are bare glyphs
+ *   PlayerTransport  PlayerControlView: previous, the big disc (PlayKey's player job), next, spread across the row
+ *                    (ActionRow's transport form, D44; its sizes provisional: never seen playing); previous and next
+ *                    are bare glyphs
  *   PlayerFoot       the foot row: AirPlay on the left, the queue on the right (a filled capsule while
  *                    the queue is showing), 32pt in from the edges; `middle` sits between them (a
  *                    computer's volume, which a phone leaves to its side buttons)
@@ -20,89 +16,13 @@
  */
 
 import type { ReactNode } from "react";
-import { Glyph, TransportGlyph } from "./Glyph";
+import { ActionRow } from "./ActionRow";
+import { Glyph, ICON } from "./Glyph";
+import { PlayKey } from "./PlayKey";
 import { useKitLink } from "./KitProvider";
 import s from "./kit.module.css";
 
 export type PlayState = "play" | "pause" | "stop";
-
-export function PlayDisc({
-  state = "play",
-  label,
-  busy,
-  onClick,
-  className,
-}: {
-  state?: PlayState;
-  label: string;
-  busy?: boolean;
-  onClick: () => void;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={className ? `${s.disc} ${className}` : s.disc}
-      aria-label={label}
-      data-state={state}
-      data-busy={busy || undefined}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      <span className={s.discFace}>
-        <TransportGlyph name={state} size={15} />
-      </span>
-    </button>
-  );
-}
-
-const PILL_WORD: Record<PlayState, string> = { play: "Play", pause: "Pause", stop: "Stop" };
-
-export function PlayPill({ state = "play", word, onClick, disabled }: { state?: PlayState; word?: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button type="button" className={s.pillPlay} onClick={onClick} disabled={disabled}>
-      <TransportGlyph name={state} size={16} />
-      <span>{word ?? PILL_WORD[state]}</span>
-    </button>
-  );
-}
-
-export function ShufflePill({ onClick, disabled, word = "Shuffle", glyph }: { onClick: () => void; disabled?: boolean; word?: string; glyph?: ReactNode }) {
-  return (
-    <button type="button" className={s.pillGhost} onClick={onClick} disabled={disabled}>
-      {glyph ?? <Glyph name="shuffle" size={14} />}
-      <span>{word}</span>
-    </button>
-  );
-}
-
-/** Save beside Play: `saved` turns the plus into a check and the word into SAVED; a second press takes it back. */
-export function SavePill({ saved, onClick, disabled }: { saved: boolean; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button type="button" className={s.pillGhost} onClick={onClick} disabled={disabled} aria-pressed={saved}>
-      <Glyph name={saved ? "check" : "plus"} size={14} />
-      <span>{saved ? "Saved" : "Save"}</span>
-    </button>
-  );
-}
-
-/** Any other pill of Play's family: `fill` for the one thing to do on the page (Rip to library), else the
-    ghost; its own glyph and word, never Play's triangle (a play is always the Play pill). */
-export function Pill({ word, glyph, onClick, disabled, fill }: { word: string; glyph?: ReactNode; onClick: () => void; disabled?: boolean; fill?: boolean }) {
-  return (
-    <button type="button" className={fill ? s.pillPlay : s.pillGhost} onClick={onClick} disabled={disabled}>
-      {glyph}
-      <span>{word}</span>
-    </button>
-  );
-}
-
-export function Pills({ children }: { children: ReactNode }) {
-  return <div className={s.pills}>{children}</div>;
-}
 
 export function PlayerTransport({
   state,
@@ -120,17 +40,21 @@ export function PlayerTransport({
   nextLabel?: string;
 }) {
   return (
-    <div className={s.transport}>
+    <ActionRow form="transport">
       <button type="button" className={s.side} aria-label={previousLabel} disabled={!onPrevious} onClick={onPrevious}>
-        <TransportGlyph name="previous" size={28} />
+        <Glyph name="previous" size={28} />
       </button>
-      <button type="button" className={s.big} aria-label={state === "play" ? "Play" : state === "pause" ? "Pause" : "Stop"} onClick={onToggle}>
-        <TransportGlyph name={state} size={30} />
-      </button>
+      <PlayKey
+        job="player"
+        state={state === "play" ? "idle" : "playing"}
+        live={state === "stop"}
+        label={state === "play" ? "Play" : state === "pause" ? "Pause" : "Stop"}
+        onPress={onToggle}
+      />
       <button type="button" className={s.side} aria-label={nextLabel} disabled={!onNext} onClick={onNext}>
-        <TransportGlyph name="next" size={28} />
+        <Glyph name="next" size={28} />
       </button>
-    </div>
+    </ActionRow>
   );
 }
 
@@ -151,7 +75,7 @@ export function PlayerFoot({
     <div className={s.foot}>
       {devicesHref ? (
         <Link href={devicesHref} className={s.footKey} aria-label="Devices">
-          <Glyph name="airplay" size={17} />
+          <Glyph name="airplay" size={ICON.control} />
         </Link>
       ) : (
         <span />
@@ -159,7 +83,7 @@ export function PlayerFoot({
       {middle && <div className={s.footMiddle}>{middle}</div>}
       {onQueue && (
         <button type="button" className={s.footKey} aria-label="Up next" aria-pressed={queueOn} onClick={onQueue}>
-          <Glyph name="list" size={17} />
+          <Glyph name="list" size={ICON.control} />
         </button>
       )}
     </div>
@@ -188,10 +112,10 @@ export function QueueModes({
   return (
     <span className={s.modes}>
       <button type="button" className={s.modeKey} data-mode="shuffle" aria-pressed={shuffle} aria-label="Shuffle" title={shuffle ? "Shuffle: on" : "Shuffle: off"} onClick={onShuffle}>
-        <Glyph name="shuffle" size={15} />
+        <Glyph name="shuffle" size={ICON.row} />
       </button>
       <button type="button" className={s.modeKey} data-mode="repeat" aria-pressed={repeat !== "off"} aria-label={repeatLabel} title={repeatLabel} onClick={onRepeat}>
-        <Glyph name={repeat === "one" ? "repeatOne" : "repeat"} size={15} />
+        <Glyph name={repeat === "one" ? "repeatOne" : "repeat"} size={ICON.row} />
       </button>
       {keepPlaying && (
         <button
@@ -204,7 +128,7 @@ export function QueueModes({
           title={keepLabel}
           onClick={keepPlaying.onToggle}
         >
-          <Glyph name="keepPlaying" size={15} />
+          <Glyph name="keepPlaying" size={ICON.row} />
         </button>
       )}
     </span>

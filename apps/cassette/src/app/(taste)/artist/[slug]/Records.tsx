@@ -24,20 +24,18 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Icon } from "@/app/_taste/Icon";
 import { useSession } from "next-auth/react";
 import { ArrowLink } from "@/app/_taste/Button";
 import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
 import type { Surface } from "@/lib/app-surface";
 import Link from "next/link";
-import { ActionRow } from "@/app/_taste/ActionRow";
 import { buttonClass } from "@/app/_taste/Button";
 import { accentVars } from "@/app/_taste/colour";
 import { CoverArt } from "@/app/_taste/Cover";
-import { PlayButton } from "@/app/_taste/PlayButton";
+import { PlayKey } from "@discovery/cassette-kit/play-key";
 import { PointingHand } from "@/app/_taste/PointingHand";
 import { Quote } from "@/app/_taste/Quote";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
@@ -46,6 +44,7 @@ import { DEFAULT_VIEW, arrange, landShow, selectionLine, showOptions, showsKinds
 import type { ArtistPayload, RecordItem, RecordLine, RecordShow, RecordSort } from "../_lib/types";
 import { ViewMenu } from "./ViewMenu";
 import s from "./artist.module.css";
+import { ActionRow, Glyph } from "@discovery/cassette-kit";
 
 const VIEW_KEY = "proto-taste.records-view";
 type View = { sort: RecordSort; show: RecordShow };
@@ -77,13 +76,13 @@ function Preview({ r }: { r: RecordItem }) {
   const { queue, start } = r.hear;
   const mine = !!track && queue.some((x) => x.trackId === track.trackId);
   return (
-    <PlayButton
+    <PlayKey
+      job="action"
       state={mine ? status : "idle"}
       verb="Preview album"
       short="Preview"
-      aria-pressed={mine && status === "playing"}
-      aria-label={!mine ? `Preview ${r.title}, from ${queue[start].title}` : status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`}
-      onClick={() => (mine ? toggle() : playList(queue, start, { wrap: true }))}
+      label={!mine ? `Preview ${r.title}, from ${queue[start].title}` : status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`}
+      onPress={() => (mine ? toggle() : playList(queue, start, { wrap: true }))}
     />
   );
 }
@@ -112,15 +111,15 @@ function Buy({ r, surface }: { r: RecordItem; surface: Surface }) {
  *  into the album stands in. */
 function Acts({ r, surface }: { r: RecordItem; surface: Surface }) {
   return (
-    <ActionRow className={s.viewActs}>
+    <div className={s.viewActs}><ActionRow>
       <Preview r={r} />
       <Buy r={r} surface={surface} />
       {!r.hear && !r.buy && (
-        <Link href={albumHref(r.slug)} className={buttonClass("outlined")} data-give="keep">
+        <Link href={albumHref(r.slug)} className={buttonClass("line")} data-give="keep">
           Open the album
         </Link>
       )}
-    </ActionRow>
+    </ActionRow></div>
   );
 }
 
@@ -359,7 +358,7 @@ export function Records({
             )
           }
         >
-          The records.
+          The records
         </SectionHead>
 
         <div className={s.recBody}>
@@ -421,7 +420,7 @@ export function Records({
                 </ol>
                 <button type="button" className={s.more} onClick={showAll}>
                   All {rows.length} {view.show === "album" ? "albums" : "records"}
-                  <Icon name="chevron" size={12} />
+                  <Glyph name="chevron" size={12} />
                 </button>
               </>
             )}

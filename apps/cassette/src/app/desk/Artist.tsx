@@ -20,7 +20,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Glyph, Grid, Heading, Key, Pills, PlayPill, Rows, ShufflePill, SongTable, TrackRow, useContextMenu, WordArt, type MenuItem } from "@discovery/cassette-kit";
+import { Glyph, Grid, Rows, SongTable, TrackRow, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { swrRead } from "@/lib/read-cache";
 import { Art, albumCovers, artistCovers, trackCovers } from "./Art";
@@ -121,7 +121,7 @@ function useMakePlaylist() {
   };
 }
 
-export function useArtistMenu(name: string | null, slug: string | null, opts: { onPage?: boolean } = {}): MenuItem[] | null {
+export function useArtistMenu(name: string | null, slug: string | null, opts: { onPage?: boolean } = {}): MenuEntry[] | null {
   const router = useRouter();
   const owned = useOwned();
   const editArtist = useEditArtist();
@@ -133,7 +133,7 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
   const follow = useArtistFollow();
   if (!name) return null;
   // an artist you own a record by you follow (board #1162): their new records come to Home; Unfollow stops only that
-  const following: MenuItem[] =
+  const following: MenuEntry[] =
     slug && keys.length
       ? [follow.follows(slug) ? { label: "Unfollow", onSelect: () => follow.set(slug, false) } : { label: "Follow", onSelect: () => follow.set(slug, true) }]
       : [];
@@ -142,8 +142,8 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
     { label: "Shuffle", onSelect: () => void owned.playRecords(keys, { shuffle: true }), disabled: !keys.length },
     ...(keys.length ? queue(() => Promise.all(keys.map((k) => owned.recordTracks(k))).then((l) => l.flat())) : []),
     "separator",
-    ...(opts.onPage ? [] : ([{ label: "Open the artist", onSelect: () => router.push(deskArtistOf({ artist: name, artistSlug: slug })) }] as MenuItem[])),
-    ...(slug ? ([{ label: "Their page in the catalog", onSelect: () => router.push(`${deskArtist(slug)}?page=1`) }] as MenuItem[]) : []),
+    ...(opts.onPage ? [] : ([{ label: "Open the artist", onSelect: () => router.push(deskArtistOf({ artist: name, artistSlug: slug })) }] as MenuEntry[])),
+    ...(slug ? ([{ label: "Their page in the catalog", onSelect: () => router.push(`${deskArtist(slug)}?page=1`) }] as MenuEntry[]) : []),
     { label: "Edit artist…", onSelect: () => editArtist(name, albums) },
     ...(songs ? adds({ songs }) : []),
     { label: "Make a playlist from them", onSelect: () => void make(name, songs ?? []), disabled: !songs?.length },
@@ -154,7 +154,7 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
           "separator",
           { label: "Hide artist…", onSelect: () => void remove.hideArtist(name, slug) },
           { label: "Delete artist…", onSelect: () => remove.deleteArtist(name, slug) },
-        ] as MenuItem[])
+        ] as MenuEntry[])
       : []),
   ];
 }
@@ -164,7 +164,7 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
 function Section({ shout, answer, href, children }: { shout: string; answer?: string; href?: string; children: ReactNode }) {
   return (
     <section className={d.artistSection}>
-      <Heading shout={shout} answer={answer} href={href} tone="quiet" />
+      <SectionHead shout={shout} answer={answer} href={href} />
       {children}
     </section>
   );
@@ -177,7 +177,7 @@ const PAGE_SONGS = 12;
 export function ArtistView({ name, slug, size }: { name: string; slug: string | null; size: "rail" | "page" }) {
   const owned = useOwned();
   const aside = useAside();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const recordMenu = useRecordMenu();
   const songsMenu = useSongsMenu();
   const make = useMakePlaylist();
@@ -207,13 +207,13 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
   const art = albums.length ? <Art src={artistCovers(albums, 600)} sizes={page ? "280px" : "380px"} priority /> : <WordArt name={name} accent="#6B5A44" />;
   const pills = (
     <div className={d.heroKeys}>
-      <Pills>
-        <PlayPill state={moving ? "pause" : "play"} disabled={!keys.length} onClick={() => (mine ? owned.toggle() : void owned.playRecords(keys))} />
-        <ShufflePill disabled={!keys.length} onClick={() => void owned.playRecords(keys, { shuffle: true })} />
-      </Pills>
+      <ActionRow form="head" halves>
+        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : void owned.playRecords(keys))} disabled={!keys.length} />
+        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={!keys.length} onClick={() => void owned.playRecords(keys, { shuffle: true })}>Shuffle</Button>
+      </ActionRow>
       {page && menu && (
         <button type="button" className={d.moreKey} aria-label={`More for ${name}`} title="More" onClick={(e) => cm.open(e, menu)}>
-          <Glyph name="more" size={15} />
+          <Glyph name="more" size={ICON.row} />
         </button>
       )}
     </div>
@@ -224,15 +224,15 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
         <strong>Make a playlist from {name}.</strong> {alike.length ? `Their songs, or theirs with ${alike.slice(0, 2).map((a) => a.name).join(" and ")}${alike.length > 2 ? " and others like them" : ""} from your library.` : "Every song of theirs in your library, to shape from there."}
       </p>
       <div className={d.artistMakeKeys}>
-        <Key onClick={() => void make(name, songs)}>
-          <Glyph name="plus" size={13} />
+        <Button look="line" onClick={() => void make(name, songs)}>
+          <Glyph name="plus" size={ICON.small} />
           Their songs
-        </Key>
+        </Button>
         {alike.length > 0 && (
-          <Key onClick={() => void make(`${name} and friends`, shuffled([...songs, ...alikeSongs]))}>
-            <Glyph name="plus" size={13} />
+          <Button look="line" onClick={() => void make(`${name} and friends`, shuffled([...songs, ...alikeSongs]))}>
+            <Glyph name="plus" size={ICON.small} />
             With artists like them
-          </Key>
+          </Button>
         )}
       </div>
     </div>
@@ -317,7 +317,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
       </Section>
       {songs && songs.length > 0 && (
         <section className={`${d.recordSongs} ${d.artistSection}`}>
-          <Heading shout="Songs" answer={!allSongs && songs.length > PAGE_SONGS ? `${PAGE_SONGS} of ${songs.length}` : undefined} tone="quiet" />
+          <SectionHead shout="Songs" answer={!allSongs && songs.length > PAGE_SONGS ? `${PAGE_SONGS} of ${songs.length}` : undefined} />
           <SongTable
             label={`Songs by ${name}`}
             showArtist={false}
@@ -341,9 +341,11 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
             dragOut={(_, picked, e) => dragSongs(e, () => picked.map((r) => songs[r]).filter((x) => !!x), { now: true })}
           />
           {!allSongs && songs.length > PAGE_SONGS && (
-            <Key className={d.allSongs} onClick={() => setAllSongs(true)}>
-              All {songs.length} songs
-            </Key>
+            <div className={d.allSongs}>
+              <Button look="line" onClick={() => setAllSongs(true)}>
+                All {songs.length} songs
+              </Button>
+            </div>
           )}
         </section>
       )}
@@ -377,7 +379,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
 function SideSongs({ songs, name, slug }: { songs: OwnedTrack[]; name: string; slug: string | null }) {
   const owned = useOwned();
   const songsMenu = useSongsMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const first = songs.slice(0, SIDE_SONGS);
   const picks = useSongPicks(first);
   return (

@@ -37,6 +37,11 @@ const PORT: u16 = 41730;
 /// down instead of respawning a child into the shutdown reap_hub is executing.
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 
+/// Linux: whether the top-bar icon came up. Without it a closed window has no way back but opening Cassette again,
+/// and nothing to quit from, so closing the window quits there instead of hiding it.
+#[cfg(target_os = "linux")]
+static TRAY_SHOWN: AtomicBool = AtomicBool::new(false);
+
 /// Rotate a log file at ~5MB so on-disk logs stay bounded but always keep the
 /// prior run's tail. Matches the native agent + Go sidecar rotation policy.
 const LOG_ROTATE_BYTES: u64 = 5 * 1024 * 1024;
@@ -52,6 +57,18 @@ fn log_dir() -> PathBuf {
     {
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
             return PathBuf::from(local).join("Cassette").join("Logs");
+        }
+    }
+    // Linux: the XDG state folder (~/.local/state/Cassette/Logs), where logs belong there; there is no
+    // ~/Library on Linux, and a folder by that name in someone's home would be ours alone.
+    #[cfg(target_os = "linux")]
+    {
+        let state = std::env::var_os("XDG_STATE_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")));
+        if let Some(state) = state {
+            return state.join("Cassette").join("Logs");
         }
     }
     let home = std::env::var_os("HOME")
@@ -437,9 +454,31 @@ fn spawn_sidecar(paths: &HubPaths) -> std::io::Result<Child> {
 }
 
 /// Start a hub child. On Windows it opens no console window and ends with the app, a crash included (win.rs).
+/// On Linux it ends with the app too: the kernel sends it SIGTERM the moment the shell is gone, however the
+/// shell ended (a crash, `kill -9`, the desktop closing it), so the hub never outlives the window and holds its
+/// ports. Children are only started from the main thread or the watchdog's, which both live as long as the app
+/// (the signal follows the starting thread, not the process).
 fn spawn_owned(cmd: &mut Command) -> std::io::Result<Child> {
     #[cfg(target_os = "windows")]
     win::no_console(cmd);
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        let shell = std::process::id() as libc::pid_t;
+        // SAFETY: between fork and exec only async-signal-safe calls (prctl, getppid, _exit).
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                // The shell may have ended before the line above: then nobody would send the signal.
+                if libc::getppid() != shell {
+                    libc::_exit(0);
+                }
+                Ok(())
+            });
+        }
+    }
     let child = cmd.spawn()?;
     #[cfg(target_os = "windows")]
     win::end_with_app(&child);
@@ -921,11 +960,22 @@ fn own_install_root() -> Option<PathBuf> {
         .map(|p| p.to_path_buf())
 }
 
+/// Linux keeps the app's parts apart from its program: the .deb puts the program in /usr/bin and the parts (Node,
+/// the hub, Navidrome) in /usr/lib/Cassette, and an AppImage splits the same way inside itself. So on Linux the
+/// app's own resource folder counts as Cassette's too, or the window would take its own server for someone else's
+/// and wait on the splash forever. Set at startup from Tauri's resource folder, before any port is checked.
+#[cfg(target_os = "linux")]
+static RESOURCE_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
 /// Whether `exe` is one of Cassette's own programs: inside this app, or inside any
 /// copy of Cassette (Cassette.app, Cassette Dev.app, an older copy in Downloads).
 /// Someone's own Navidrome, or the node behind a Vite dev server, is not (BUG-779).
 fn is_cassette_program(exe: &str, own_root: Option<&std::path::Path>) -> bool {
     if own_root.is_some_and(|root| std::path::Path::new(exe).starts_with(root)) {
+        return true;
+    }
+    #[cfg(target_os = "linux")]
+    if RESOURCE_ROOT.get().is_some_and(|res| std::path::Path::new(exe).starts_with(res)) {
         return true;
     }
     exe.contains(".app/Contents/")
@@ -1042,6 +1092,21 @@ mod reclaim_port_tests {
         // A renamed copy of this very app still counts, by its own folder.
         let renamed = std::path::Path::new("/Applications/Music Box.app");
         assert!(is_cassette_program("/Applications/Music Box.app/Contents/MacOS/navidrome", Some(renamed)));
+    }
+
+    /// Linux: the .deb's program is in /usr/bin and its parts in /usr/lib/Cassette; both are ours, and nothing else
+    /// in /usr is (someone's own Node or Navidrome).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn on_linux_the_apps_resource_folder_is_ours() {
+        let _ = RESOURCE_ROOT.set(PathBuf::from("/usr/lib/Cassette"));
+        let bin = std::path::Path::new("/usr/bin");
+        for exe in ["/usr/lib/Cassette/node", "/usr/lib/Cassette/navidrome", "/usr/lib/Cassette/cassette-sidecar"] {
+            assert!(is_cassette_program(exe, Some(bin)), "{exe} is ours");
+        }
+        for exe in ["/usr/lib/node_modules/.bin/node", "/usr/lib/Cassette-old/node", "/usr/local/bin/navidrome", "/usr/lib/x86_64-linux-gnu/node"] {
+            assert!(!is_cassette_program(exe, Some(bin)), "{exe} is someone else's");
+        }
     }
 
     #[test]
@@ -1173,6 +1238,39 @@ const FULLSCREEN_EXIT: Duration = Duration::from_millis(900);
 /// the way Music.app does (the founder, 2026-10-28 audit Q4). A window in full
 /// screen leaves full screen first, since a full-screen window hidden in place
 /// leaves an empty black Space behind.
+/// Linux: the window opens 1200 by 820, taller than a small screen's room once the desktop's panel and the window's
+/// own title bar take their share (a Steam Deck's whole screen is 1280 by 800). So it opens no bigger than the
+/// screen's usable area, the panels left out, and never below its minimum (900 by 600, as on the Mac); a bigger
+/// screen keeps the usual size. The Mac and Windows place their windows themselves.
+#[cfg(target_os = "linux")]
+fn fit_window_to_screen(w: &tauri::WebviewWindow) {
+    let monitor = match w.current_monitor() {
+        Ok(Some(m)) => m,
+        _ => match w.primary_monitor() {
+            Ok(Some(m)) => m,
+            _ => return,
+        },
+    };
+    let Ok(inner) = w.inner_size() else { return };
+    let area = monitor.work_area();
+    let scale = monitor.scale_factor();
+    // What the window manager adds around the page: a title bar above, a thin border at the sides. The window isn't
+    // drawn yet, so its frame can't be measured; these are generous for the common desktops.
+    let (frame_w, frame_h) = ((16.0 * scale) as u32, (48.0 * scale) as u32);
+    let room_w = area.size.width.saturating_sub(frame_w);
+    let room_h = area.size.height.saturating_sub(frame_h);
+    if inner.width <= room_w && inner.height <= room_h {
+        return;
+    }
+    let (min_w, min_h) = ((900.0 * scale) as u32, (600.0 * scale) as u32);
+    let size = tauri::PhysicalSize::new(inner.width.min(room_w).max(min_w), inner.height.min(room_h).max(min_h));
+    let _ = w.set_size(size);
+    // Centred in the usable area, the title bar's room above it.
+    let x = area.position.x + (area.size.width.saturating_sub(size.width + frame_w) / 2) as i32;
+    let y = area.position.y + (area.size.height.saturating_sub(size.height + frame_h) / 2) as i32;
+    let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
 fn hide_main_window(app: &tauri::AppHandle) {
     let Some(w) = app.get_webview_window("main") else {
         return;
@@ -1456,6 +1554,16 @@ fn warn_if_outside_applications(app: &tauri::AppHandle) {
     });
 }
 
+/// Quit and open Cassette again, from the window: the one thing to do when the
+/// music server keeps stopping (board #168, sidecar music-server.go). The whole
+/// hub is reaped first, and the new launch frees its ports (reclaim_port), naming
+/// any other program in the way (BUG-779), as quitting and reopening by hand does.
+#[tauri::command]
+fn restart_cassette(app: tauri::AppHandle) {
+    log_watchdog("restart asked for from the window (the music server keeps stopping)");
+    relaunch(&app)
+}
+
 /// Quit the whole hub and start the app again: after pairing, so spawn_server hands
 /// the new token to a fresh UI server and the window opens on the normal landing.
 /// app.restart() skips RunEvent::Exit, so reap here or the old sidecar, Navidrome
@@ -1518,7 +1626,7 @@ fn window_paper(theme: tauri::Theme) -> tauri::window::Color {
 /// and the page does the thing (apps/cassette/src/app/desk/DeskShell.tsx, useMenuBar). Space and the
 /// Cmd-arrows stay the page's own (no shortcut here): a menu shortcut fires even while typing in a
 /// field, where those keys move the cursor (BUG-603, BUG-604).
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
 fn menu_bar(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{MenuBuilder, SubmenuBuilder};
     let item = |id: &str, label: &str, accel: Option<&str>| menu_item(app, id, label, accel);
@@ -1568,12 +1676,13 @@ fn menu_bar(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .build()
 }
 
-/// Windows' menu bar, inside the window. Windows has no app menu, no Services, no Hide Others and no Show All
+/// Windows' menu bar, inside the window, and Linux's (the same shape: a menu bar in the window, no app menu).
+/// Windows has no app menu, no Services, no Hide Others and no Show All
 /// (the menu library draws those as items that do nothing there), no full-screen item, and no Window menu to
 /// bring a closed window back: the icon by the clock does that (tray_icon). Settings and Check for Updates move
 /// into File, About and the Licenses into Help, and Quit is our own item so it always ends in RunEvent::Exit,
 /// which reaps the hub.
-#[cfg(target_os = "windows")]
+#[cfg(not(target_os = "macos"))]
 fn menu_bar(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{MenuBuilder, SubmenuBuilder};
     let item = |id: &str, label: &str, accel: Option<&str>| menu_item(app, id, label, accel);
@@ -1651,7 +1760,10 @@ fn controls_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Submenu<t
 /// The icon by the clock (Windows' notification area), standing in for the Dock: Windows has no Dock, and a
 /// window closed while the music plays needs a way back and a way to quit. A click on it brings the window back;
 /// its menu does the rest. Its items carry a `tray-` prefix and are answered in on_menu_event.
-#[cfg(target_os = "windows")]
+/// Linux has it too, in the top bar's status icons (Ubuntu's own desktop shows them; a desktop that doesn't still
+/// gets the window back by opening Cassette again, the single-instance callback). There a click opens the menu,
+/// whose first item is Show Cassette.
+#[cfg(not(target_os = "macos"))]
 fn tray_icon(app: &tauri::App) -> tauri::Result<()> {
     use tauri::menu::{MenuBuilder, MenuItemBuilder};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -1683,6 +1795,13 @@ fn tray_icon(app: &tauri::App) -> tauri::Result<()> {
 pub fn run() {
     // Persist Rust panics to disk before anything else can panic.
     install_panic_hook();
+    // Linux: WebKitGTK's DMA-BUF renderer draws an empty window on some graphics drivers (NVIDIA's own among
+    // them). Off unless the person set it themselves; the window draws the same either way. Set before any
+    // thread starts, so nothing reads the environment while it changes.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
 
     tauri::Builder::default()
         // MUST be the first plugin (the plugin's contract): a second launch is
@@ -1712,6 +1831,7 @@ pub fn run() {
             add_music::add_music,
             check_for_update,
             install_update,
+            restart_cassette,
         ])
         .manage(Hub(Arc::new(Mutex::new(Vec::new()))))
         .menu(menu_bar)
@@ -1758,6 +1878,11 @@ pub fn run() {
             let _ = app.emit("cassette:menu", id);
         })
         .setup(|app| {
+            // Before anything checks a port: on Linux the app's parts live in its resource folder (RESOURCE_ROOT).
+            #[cfg(target_os = "linux")]
+            if let Ok(res) = app.path().resource_dir() {
+                let _ = RESOURCE_ROOT.set(std::fs::canonicalize(&res).unwrap_or(res));
+            }
             // Closing the window (red button / Cmd+W) hides it and the music keeps
             // playing, the way Music.app does (the founder, 2026-10-28 audit Q4). It
             // used to quit, which stopped the music. The window is never destroyed,
@@ -1770,13 +1895,28 @@ pub fn run() {
             // The window takes the Mac's appearance (no theme is pinned in tauri.conf.json), and its own
             // background, the colour behind the page before it paints, follows it now and whenever it
             // changes; the pages follow it by themselves (prefers-color-scheme).
-            #[cfg(target_os = "windows")]
+            // On Linux the icon's library comes from the system, and its loader panics when it can't load it (a
+            // desktop without one, or an AppImage whose own GLib is older than the system's indicator library, as on
+            // Ubuntu 24.04). The icon is a convenience: Cassette runs without it.
+            #[cfg(not(target_os = "macos"))]
             {
-                if let Err(e) = tray_icon(app) {
-                    eprintln!("[cassette] no icon by the clock: {e}");
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tray_icon(app))) {
+                    Ok(Ok(())) => {
+                        #[cfg(target_os = "linux")]
+                        TRAY_SHOWN.store(true, Ordering::SeqCst);
+                    }
+                    Ok(Err(e)) => eprintln!("[cassette] no icon by the clock: {e}"),
+                    Err(_) => log_watchdog("no icon in the top bar: its library wouldn't load; running without it"),
                 }
             }
             if let Some(main_window) = app.get_webview_window("main") {
+                // Linux opens the window hidden (tauri.linux.conf.json) so it can be sized to the screen before it is
+                // drawn: resizing a shown window raced GTK settling it at its configured size.
+                #[cfg(target_os = "linux")]
+                {
+                    fit_window_to_screen(&main_window);
+                    let _ = main_window.show();
+                }
                 if let Ok(theme) = main_window.theme() {
                     let _ = main_window.set_background_color(Some(window_paper(theme)));
                 }
@@ -1784,6 +1924,11 @@ pub fn run() {
                 main_window.on_window_event(move |event| match event {
                     tauri::WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close();
+                        #[cfg(target_os = "linux")]
+                        if !TRAY_SHOWN.load(Ordering::SeqCst) {
+                            app_handle.exit(0);
+                            return;
+                        }
                         hide_main_window(&app_handle);
                     }
                     tauri::WindowEvent::ThemeChanged(theme) => {

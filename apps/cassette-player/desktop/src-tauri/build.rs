@@ -15,6 +15,7 @@ fn main() {
                 "check_for_update",
                 "install_update",
                 "add_music",
+                "restart_cassette",
             ]),
         ),
     )

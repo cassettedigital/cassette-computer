@@ -12,7 +12,7 @@
  * website their pick first. The Mac's own pictures are drawn by HubPicture.
  */
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WordArt } from "@discovery/cassette-kit";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { HubPicture, isHubPicture } from "@/app/components/HubPicture";
@@ -69,12 +69,15 @@ export function Art({
   sizes,
   size,
   priority,
+  none,
 }: {
   src: Src | Src[];
   fallback?: Src;
   sizes: string;
   size?: number;
   priority?: boolean;
+  /** What stands in when there's no picture left to try (a record's name typeset in its sleeve, RecordTile); else nothing */
+  none?: ReactNode;
 }) {
   // the Mac's own covers: refetched when a cover is replaced in its folder (the shared epoch, BUG-106),
   // and skipped in a browser that can't reach the Mac (the web, away from it: each would be a failed
@@ -99,7 +102,7 @@ export function Art({
     setAt(0);
   }
   const url = list[at] ?? null;
-  if (!url) return null;
+  if (!url) return none ?? null;
   const onError = () => setAt((n) => n + 1);
   if (!isLocal(url)) return <AlbumCover key={url} bare imageUrl={url} title="" sizes={sizes} size={size} priority={priority} onError={onError} />;
   return <HubPicture src={url} priority={priority} onError={onError} />;

@@ -1,14 +1,52 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Cassette",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "backgroundColor": "#1c1914",
+        "visible": false
+      }
+    ]
+  },
   "bundle": {
-    "targets": ["appimage"],
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "category": "Music",
+    "shortDescription": "Cassette",
     "resources": {
       "resources-linux/server": "server",
       "resources-linux/node": "node",
       "resources-linux/cassette-sidecar": "cassette-sidecar",
       "resources-linux/navidrome": "navidrome",
       "resources-linux/cassette.env": "cassette.env",
-      "resources-linux/bin": "bin"
+      "resources-linux/bin": "bin",
+      "resources-linux/certs": "certs",
+      "resources-linux/Licenses": "Licenses"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libayatana-appindicator3-1",
+          "mpv",
+          "ffmpeg",
+          "flac",
+          "cd-paranoia",
+          "libcdio-utils",
+          "libchromaprint-tools"
+        ],
+        "recommends": [
+          "mpv-mpris"
+        ]
+      }
     }
   }
 }

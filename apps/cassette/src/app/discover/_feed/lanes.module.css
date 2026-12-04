@@ -158,15 +158,6 @@
 .band {
   color: var(--pk-text-primary);
 }
-.bandLink {
-  color: inherit;
-  text-decoration: none;
-}
-.bandLink:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
 /* a station's mark fills its tile; one with no art (or art that fails) is its colour and initials */
 .stationArt {
   display: grid;

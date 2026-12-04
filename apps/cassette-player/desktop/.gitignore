@@ -18,6 +18,7 @@ src-tauri/resources-win/
 # Staged Linux build inputs (UI server tree + sidecar + node + navidrome + bin/),
 # rebuilt each CI run.
 src-tauri/resources-linux/
+.bundle-linux/
 
 # Editor directories and files
 .vscode/*

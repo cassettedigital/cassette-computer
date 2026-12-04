@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Key, Note } from "@discovery/cassette-kit";
+import { Note, Button } from "@discovery/cassette-kit";
 import { askToConfirm } from "@/lib/ask";
 import { Setting, SettingList } from "@/app/settings/_parts/parts";
 import type { SignIn } from "@/lib/player-answers";
@@ -61,7 +61,7 @@ export function SignIns() {
               key={s.id}
               name={s.current ? `${s.name} (this computer)` : s.name}
               about={`${KIND[s.kind]}, ${used(s)}`}
-              end={s.current ? null : <Key onClick={() => void signOut(s)}>Sign out</Key>}
+              end={s.current ? null : <Button look="line" onClick={() => void signOut(s)}>Sign out</Button>}
             />
           ))}
         </SettingList>

@@ -9,18 +9,19 @@
 
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { Glyph, Hero, Pills, PlayPill, ShufflePill, SongTable, Tile, useContextMenu, type MenuItem } from "@discovery/cassette-kit";
+import { EmptyInvite, Glyph, Hero, SongTable, Tile, useMenu, type MenuEntry, Button, PlayKey, ActionRow, ICON } from "@discovery/cassette-kit";
 import { LiveCover } from "@/app/components/LiveCover";
 import { mixCoverUrl } from "@/lib/covers/mix";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { Art, trackCovers } from "./Art";
+import { SetArt } from "./SetArt";
 import { useAside } from "./DeskShell";
 import { useOwned } from "./owned";
 import { createPlaylist } from "./playlists";
 import { dragSongs } from "./drag";
 import { useQueueLines, useSongsMenu } from "./Shelves";
 import { deskMix, useMix, type DeskMix } from "./mixes";
-import { deskAlbum, deskArtist, deskPlaylist, type OwnedTrack } from "./types";
+import { DESK, deskAlbum, deskArtist, deskPlaylist, type OwnedTrack } from "./types";
 import { PageBar, usePageBar } from "./PageBar";
 import d from "./desk.module.css";
 
@@ -48,7 +49,7 @@ function leadRecords(songs: OwnedTrack[]): OwnedTrack[] {
   return out;
 }
 
-/** A mix's cover: its drawn cover for the day (a mood mix), else four of its records. */
+/** A mix's cover: its drawn cover for the day (a mood mix), else four of its records (SetArt, D45). */
 export function MixArt({ m, sizes, mode }: { m: DeskMix; sizes: string; mode: "visible" | "hover" }) {
   if (m.cover) {
     return (
@@ -58,14 +59,7 @@ export function MixArt({ m, sizes, mode }: { m: DeskMix; sizes: string; mode: "v
     );
   }
   const four = leadRecords(m.songs);
-  if (four.length < 4) return <Art src={four[0] ? trackCovers(four[0], 600) : null} sizes={sizes} />;
-  return (
-    <span className={d.mixQuad}>
-      {four.map((s) => (
-        <Art key={s.key} src={trackCovers(s, 300)} sizes="120px" />
-      ))}
-    </span>
-  );
+  return <SetArt records={four.map((s) => trackCovers(s, 300))} one={four[0] ? trackCovers(four[0], 600) : undefined} sizes={sizes} />;
 }
 
 /** Play, shuffle, keep it as a playlist of your own: the same in a tile's menu, the side view and the page. */
@@ -84,12 +78,12 @@ export function useMixMenu() {
       showToast((e as Error).message || "Couldn't keep that playlist", { variant: "error" });
     }
   };
-  return (m: DeskMix, opts: { onPage?: boolean } = {}): MenuItem[] => [
+  return (m: DeskMix, opts: { onPage?: boolean } = {}): MenuEntry[] => [
     { label: "Play", onSelect: () => owned.playList(m.songs, 0) },
     { label: "Shuffle", onSelect: () => owned.shuffleList(m.songs) },
     ...queue(m.songs),
     "separator",
-    ...(opts.onPage ? [] : ([{ label: "Open the playlist", onSelect: () => router.push(deskMix(m.id)) }] as MenuItem[])),
+    ...(opts.onPage ? [] : ([{ label: "Open the playlist", onSelect: () => router.push(deskMix(m.id)) }] as MenuEntry[])),
     { label: "Keep as a playlist", onSelect: () => void keep(m) },
   ];
 }
@@ -97,7 +91,7 @@ export function useMixMenu() {
 export function MixTile({ m }: { m: DeskMix }) {
   const aside = useAside();
   const owned = useOwned();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const menu = useMixMenu();
   const look = { kind: "mix" as const, id: m.id };
   return (
@@ -125,7 +119,7 @@ export function MixTile({ m }: { m: DeskMix }) {
 /** A made-for-you playlist as a page: the side view, comfortable. */
 export function MixPage({ m }: { m: DeskMix }) {
   const owned = useOwned();
-  const pm = useContextMenu();
+  const pm = useMenu();
   const menu = useMixMenu();
   const songsMenu = useSongsMenu();
   const mine = !!owned.track?.subsonicTrackId && m.songs.some((x) => x.subsonicTrackId === owned.track!.subsonicTrackId);
@@ -133,12 +127,12 @@ export function MixPage({ m }: { m: DeskMix }) {
   const bar = usePageBar<HTMLDivElement>();
   const keys = (
     <>
-      <Pills>
-        <PlayPill state={moving ? "pause" : "play"} onClick={() => (mine ? owned.toggle() : owned.playList(m.songs, 0))} />
-        <ShufflePill disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)} />
-      </Pills>
+      <ActionRow form="head" halves>
+        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : owned.playList(m.songs, 0))} />
+        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)}>Shuffle</Button>
+      </ActionRow>
       <button type="button" className={d.moreKey} aria-label={`More for ${m.title}`} onClick={(e) => pm.open(e, menu(m, { onPage: true }))}>
-        <Glyph name="more" size={15} />
+        <Glyph name="more" size={ICON.row} />
       </button>
     </>
   );
@@ -179,10 +173,20 @@ export function MixPage({ m }: { m: DeskMix }) {
   );
 }
 
+/** A made-for-you playlist that's gone (#53, Empty's Invite, design wave 5 stop 3b): the way back to the playlists,
+    where the day's made-for-you sit. Exported for the stop's pictures. */
+export function GoneMix() {
+  return (
+    <div className={d.page}>
+      <EmptyInvite head="Made fresh each day" next={{ line: "That playlist isn’t in today’s.", action: { label: "All playlists", href: `${DESK}/playlists` } }} />
+    </div>
+  );
+}
+
 /** The page's route: the playlist once the day's have loaded. */
 export function MixRoute({ id }: { id: string }) {
   const m = useMix(id);
   if (m === undefined) return null;
-  if (!m) return <p className={`${d.page} ${d.quiet}`}>That playlist isn't in today's. They're made fresh each day.</p>;
+  if (!m) return <GoneMix />;
   return <MixPage key={m.id} m={m} />;
 }

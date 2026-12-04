@@ -25,10 +25,17 @@
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
-.sleeve[data-small] .type {
+/* a thumbnail, or a circle (an artist's picture): the title in the middle, clear of the edge, a few words at most */
+.sleeve[data-small] .type,
+.sleeve[data-round] .type {
   align-items: center;
   justify-content: center;
-  padding: 0;
-  font-size: 15px;
+  padding: 12%;
+  text-align: center;
+  font-size: clamp(8px, 14cqi, 28px); /* floor: art, the title typeset on a drawn sleeve, scaled with it */
   color: var(--ink-3);
+}
+.sleeve[data-round] .type {
+  padding: 18%;
+  color: var(--ink-2);
 }

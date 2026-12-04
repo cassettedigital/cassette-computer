@@ -17,6 +17,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -30,10 +31,9 @@ import (
 	"time"
 )
 
-var supervisedNavidrome *exec.Cmd
-
-// startSupervisedNavidrome spawns Navidrome and blocks until it is healthy.
-// Fatal on failure — a supervisor with no Navidrome is useless.
+// startSupervisedNavidrome spawns Navidrome, blocks until it is healthy, then hands it to the keeper
+// (music-server.go), which starts it again whenever it stops for the rest of the hub's life. Fatal when the first
+// start fails: a supervisor with no Navidrome is useless, and the app's watchdog starts the hub again.
 func startSupervisedNavidrome() {
 	bin := os.Getenv("CASSETTE_NAVIDROME_BIN")
 	if bin == "" {
@@ -44,6 +44,81 @@ func startSupervisedNavidrome() {
 	}
 	port := envOr("ND_PORT", "4533")
 
+	cfg := defaultKeeperConfig()
+	cfg.start = func() (serverProcess, error) { return spawnNavidrome(bin) }
+	cfg.answers = pingAnswers(fmt.Sprintf("http://127.0.0.1:%s/ping", port))
+	k := newMusicKeeper(cfg)
+	keeperMu.Lock()
+	keeper = k
+	keeperMu.Unlock()
+	installSupervisorSignalHandler()
+
+	p, err := spawnNavidrome(bin)
+	if err != nil {
+		superviseFatal("supervisor: failed to start Navidrome: %v", err)
+	}
+	if !k.setProc(p) {
+		return
+	}
+	log.Printf("supervisor: Navidrome started (pid %d); waiting for /ping on :%s…", p.Pid(), port)
+
+	// The exit is seen now: the process is waited on from the start (BUG-867: this check used to read a field
+	// only a finished wait sets, so it never fired).
+	switch k.waitReady(p, 90*time.Second) {
+	case exitedEarly:
+		superviseFatal("supervisor: Navidrome exited during startup (see navidrome.log)")
+	case neverAnswered:
+		killSupervisedNavidrome()
+		superviseFatal("supervisor: Navidrome did not become healthy within 90s")
+	case stoppedMeanwhile:
+		return
+	}
+	log.Println("supervisor: Navidrome healthy.")
+	go k.run(p)
+
+	// Deliberately DO NOT open a browser here. Navidrome's own web UI (the GPL
+	// "Welcome to Cassette Player" login) must never be put in front of a user —
+	// we use Navidrome's Subsonic *engine*, never its frontend. Launch is a quiet
+	// menu-bar agent; the menu's "Open Cassette Player" goes to the hosted
+	// Cassette dashboard. The engine stays reachable for the Subsonic API (/rest)
+	// on its port; nothing in the experience navigates to its UI.
+	log.Printf("supervisor: Navidrome engine up on :%s (Subsonic API only; UI not surfaced).", port)
+}
+
+// navidromeProc is one Navidrome the hub started, waited on from the moment it starts.
+type navidromeProc struct {
+	cmd  *exec.Cmd
+	done chan struct{}
+	out  *os.File
+}
+
+func (p *navidromeProc) Done() <-chan struct{} { return p.done }
+func (p *navidromeProc) Pid() int              { return p.cmd.Process.Pid }
+
+// Stop SIGTERMs Navidrome (and its group), escalating to SIGKILL after a grace period, and returns once it has
+// exited. Only this process and what it started: nothing is ever stopped by name.
+func (p *navidromeProc) Stop() {
+	select {
+	case <-p.done:
+		return
+	default:
+	}
+	pid := p.Pid()
+	killProcessGroup(pid, syscall.SIGTERM) // negative pid → whole process group
+	select {
+	case <-p.done:
+	case <-time.After(8 * time.Second):
+		killProcessGroup(pid, syscall.SIGKILL)
+		select {
+		case <-p.done:
+		case <-time.After(5 * time.Second):
+			log.Printf("supervisor: Navidrome (pid %d) still hasn't exited", pid)
+		}
+	}
+}
+
+// spawnNavidrome starts the bundled Navidrome with the hub's settings, its output appended to navidrome.log.
+func spawnNavidrome(bin string) (*navidromeProc, error) {
 	// APPEND + size-rotate, never TRUNCATE. A crash loop must NOT wipe the failing
 	// run's Navidrome output — that output is the evidence for WHY startup died.
 	// Mirrors sidecar.log (setupDurableLog) and the native supervisor.log: rotate
@@ -95,57 +170,51 @@ func startSupervisedNavidrome() {
 	}
 	setOwnProcessGroup(cmd) // own group → clean teardown (POSIX; no-op on Windows)
 	if err := cmd.Start(); err != nil {
-		superviseFatal("supervisor: failed to start Navidrome: %v", err)
-	}
-	supervisedNavidrome = cmd
-	log.Printf("supervisor: Navidrome started (pid %d); waiting for /ping on :%s…", cmd.Process.Pid, port)
-
-	installSupervisorSignalHandler()
-
-	pingURL := fmt.Sprintf("http://127.0.0.1:%s/ping", port)
-	client := &http.Client{Timeout: 2 * time.Second}
-	ready := false
-	for i := 0; i < 90; i++ {
-		if resp, err := client.Get(pingURL); err == nil {
-			resp.Body.Close()
-			ready = true
-			break
+		if out != nil {
+			out.Close()
 		}
-		if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
-			superviseFatal("supervisor: Navidrome exited during startup (see navidrome.log)")
+		return nil, err
+	}
+	p := &navidromeProc{cmd: cmd, done: make(chan struct{}), out: out}
+	go func() {
+		err := cmd.Wait()
+		if out != nil {
+			out.Close()
 		}
-		time.Sleep(1 * time.Second)
-	}
-	if !ready {
-		killSupervisedNavidrome()
-		superviseFatal("supervisor: Navidrome did not become healthy within 90s")
-	}
-	log.Println("supervisor: Navidrome healthy.")
-
-	// Deliberately DO NOT open a browser here. Navidrome's own web UI (the GPL
-	// "Welcome to Cassette Player" login) must never be put in front of a user —
-	// we use Navidrome's Subsonic *engine*, never its frontend. Launch is a quiet
-	// menu-bar agent; the menu's "Open Cassette Player" goes to the hosted
-	// Cassette dashboard. The engine stays reachable for the Subsonic API (/rest)
-	// on its port; nothing in the experience navigates to its UI.
-	log.Printf("supervisor: Navidrome engine up on :%s (Subsonic API only; UI not surfaced).", port)
+		if err != nil {
+			log.Printf("supervisor: Navidrome (pid %d) exited: %v", cmd.Process.Pid, err)
+		} else {
+			log.Printf("supervisor: Navidrome (pid %d) exited", cmd.Process.Pid)
+		}
+		close(p.done)
+	}()
+	return p, nil
 }
 
-// killSupervisedNavidrome SIGTERMs Navidrome (and its group), escalating to
-// SIGKILL after a grace period.
+// pingAnswers asks url (the music server's /ping on this computer) whether anything answers there.
+func pingAnswers(url string) func(ctx context.Context) bool {
+	return func(ctx context.Context) bool {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return false
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return false
+		}
+		resp.Body.Close()
+		return true
+	}
+}
+
+// killSupervisedNavidrome stops Navidrome for good, for a hub that is quitting or starting over: the keeper stands
+// down first, so the stop is never taken for one to undo.
 func killSupervisedNavidrome() {
-	if supervisedNavidrome == nil || supervisedNavidrome.Process == nil {
+	k := currentKeeper()
+	if k == nil {
 		return
 	}
-	pid := supervisedNavidrome.Process.Pid
-	killProcessGroup(pid, syscall.SIGTERM) // negative pid → whole process group
-	done := make(chan struct{})
-	go func() { _, _ = supervisedNavidrome.Process.Wait(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(8 * time.Second):
-		killProcessGroup(pid, syscall.SIGKILL)
-	}
+	k.shutdown()
 	log.Println("supervisor: Navidrome stopped.")
 }
 

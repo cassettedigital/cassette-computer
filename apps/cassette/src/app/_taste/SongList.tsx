@@ -11,16 +11,25 @@
  *
  * A song whose preview isn't known yet passes `resolve` instead of `play`: the preview is looked up when
  * the row is pressed, and a song with none says so in its meta line. `end` puts a page's own keys at the
- * end of a row (save, its album), outside the play button.
+ * end of a row (its album), outside the play button.
+ *
+ * `own` gives a row the same two keys every cover has (the founder, 2026-11-26: "Now do song rows the same way"):
+ * Buy, its record's stores, and Save, the song, in CoverActions' row form just before the length, which keeps the
+ * row's edge. Pointed at, the whole row lies on the wash, as an album's tracklist does, the number gives way to the
+ * play triangle and the keys grow in on the spring, in the room between the words and the length that the row always
+ * keeps, so nothing in it moves. A touch screen keeps Save in sight. Where the caller doesn't know what the person
+ * saved (a page drawn the same for everyone), the list asks once.
  */
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { PlayOver } from "@discovery/cassette-kit/play-over";
 import { Bars } from "./Bars";
+import { CoverActions, type CoverSong, type CoverTrack } from "./CoverActions";
+import { useSavedTracks } from "./saved-tracks";
 import { Sleeve } from "./Sleeve";
 import { usePlayer } from "./player";
 import type { Playable } from "./play";
 import s from "./songs.module.css";
+import { PlayKey } from "@discovery/cassette-kit";
 
 export type SongItem = {
   key: string | number;
@@ -40,6 +49,9 @@ export type SongItem = {
   openLabel?: string;
   /** the page's own keys at the end of the row */
   end?: ReactNode;
+  /** Buy and Save at the row's end: the song it shows (or one heard on the radio we can't name yet), and whether the
+   *  person saved it, where the page knows (left out, the list asks) */
+  own?: ({ track: CoverTrack } | { song: CoverSong }) & { saved?: boolean; station?: { name: string; thanks: string | null } | null };
 };
 
 /** m:ss, or nothing (rounded as the album page's tracklist rounds). */
@@ -56,6 +68,9 @@ export function SongList({ items }: { items: SongItem[] }) {
   const [found, setFound] = useState<Map<string | number, Playable>>(() => new Map());
   const [pending, setPending] = useState<string | number | null>(null);
   const [missing, setMissing] = useState<Set<string | number>>(() => new Set());
+  // the songs whose saved state the page left to the list to ask for
+  const ask = useMemo(() => items.flatMap((x) => (x.own && "track" in x.own && x.own.saved === undefined ? [x.own.track.id] : [])), [items]);
+  const saved = useSavedTracks(ask);
 
   async function press(it: SongItem) {
     if (it.open) return it.open();
@@ -88,6 +103,13 @@ export function SongList({ items }: { items: SongItem[] }) {
         const none = missing.has(it.key);
         // the shared hover-play on its number: a press plays this row (not the one playing, whose press pauses)
         const over = !cur && !none && !it.open;
+        // the length, or the playing bars while it's the one docked: inside the row, or after the keys where it has them
+        const own = it.own;
+        const tail = cur ? (
+          <Bars live={status === "playing"} className={s.songBars} />
+        ) : (
+          <span className={s.songTime}>{pending === it.key ? "…" : time(it.seconds)}</span>
+        );
         const row = (
           <button
             type="button"
@@ -100,7 +122,7 @@ export function SongList({ items }: { items: SongItem[] }) {
           >
             <span className={s.songN}>
               {String(i + 1).padStart(2, "0")}
-              {over && <PlayOver bare size={16} />}
+              {over && <PlayKey job="number" />}
             </span>
             <span className={s.songArt}>
               <Sleeve src={it.cover} title={it.sleeve.replace(/^the\s+/i, "")} small />
@@ -109,17 +131,27 @@ export function SongList({ items }: { items: SongItem[] }) {
               <span className={s.songTitle}>{it.title}</span>
               <span className={s.songMeta}>{none ? "No preview" : it.meta}</span>
             </span>
-            {cur ? (
-              <Bars live={status === "playing"} className={s.songBars} />
-            ) : (
-              <span className={s.songTime}>{pending === it.key ? "…" : time(it.seconds)}</span>
-            )}
+            {own ? null : tail}
           </button>
         );
+        const keys = own ? (
+          <CoverActions
+            form="row"
+            {..."track" in own ? { track: own.track } : { song: own.song }}
+            saved={own.saved ?? ("track" in own && !!saved?.has(own.track.id))}
+            station={own.station ?? null}
+          />
+        ) : null;
         return (
-          <li key={it.key} className={it.end ? s.withEnd : undefined}>
+          <li key={it.key} className={keys ? `${s.withEnd} ${s.withKeys}` : it.end ? s.withEnd : undefined} data-row-host={keys ? "" : undefined}>
             {row}
-            {it.end ? <span className={s.end}>{it.end}</span> : null}
+            {it.end || keys ? (
+              <span className={s.end}>
+                {keys}
+                {keys ? <span className={s.tail}>{tail}</span> : null}
+                {it.end}
+              </span>
+            ) : null}
           </li>
         );
       })}

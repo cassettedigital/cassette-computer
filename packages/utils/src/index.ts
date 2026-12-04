@@ -9,3 +9,5 @@ export { sleep } from "./sleep";
 export { slugify } from "./slugify";
 export { extractDomain, normalizeUrl } from "./url";
 export { formatCount } from "./format";
+export { watchForPerson } from "./person";
+export type { PersonSignal } from "./person";

@@ -24,7 +24,7 @@ import type { RecordKind } from "@/app/(taste)/_kit/types";
 import { buyPick, storesFor } from "./shape";
 import type { BuyOption } from "./types";
 
-type StoreLink = { key: string; label: string; href: string };
+type StoreLink = { key: string; label: string; href: string; earns?: boolean };
 
 const money = (amount: number, currency: string) => {
   try {
@@ -78,12 +78,12 @@ export function buyOptions(opts: {
     options.push({ key: "bandcamp", group: "Digital", store: "Bandcamp", what: "From the artist", price: null, href: opts.bandcamp, external: true, sponsored: false });
   }
   const bn = can.newCopies ? link("bn") : null;
-  if (bn) options.push({ key: "bn", group: "Physical", store: "Barnes & Noble", what: "New CD or vinyl", price: null, href: bn.href, external: true, sponsored: true });
+  if (bn) options.push({ key: "bn", group: "Physical", store: "Barnes & Noble", what: "New CD or vinyl", price: null, href: bn.href, external: true, sponsored: true, earns: bn.earns });
   // an artist can ask that their record never point at Amazon (studio setting, hideAmazon)
   const amazon = can.newCopies && !opts.hideAmazon ? link("amazon") : null;
-  if (amazon) options.push({ key: "amazon", group: "Physical", store: "Amazon", what: "New CD or vinyl", price: null, href: amazon.href, external: true, sponsored: true });
+  if (amazon) options.push({ key: "amazon", group: "Physical", store: "Amazon", what: "New CD or vinyl", price: null, href: amazon.href, external: true, sponsored: true, earns: amazon.earns });
   const ebay = can.used ? link("ebay") : null;
-  if (ebay) options.push({ key: "ebay", group: "Physical", store: "eBay", what: "Used CD or vinyl", price: null, href: ebay.href, external: true, sponsored: true });
+  if (ebay) options.push({ key: "ebay", group: "Physical", store: "eBay", what: "Used CD or vinyl", price: null, href: ebay.href, external: true, sponsored: true, earns: ebay.earns });
 
   const pick = buyPick(options.map((o) => o.key));
   // physical first in the menu, then digital

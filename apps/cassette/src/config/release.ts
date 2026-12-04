@@ -70,6 +70,9 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     // Signed-in only; sends them to the Google Group that Google Play's closed test admits, then on to Play.
     downloadUrl: "/api/desktop/download/android/play",
     setupGuide: null, // its help article is /help/your-android
+    // The two places people get stuck between the group and Play: a different Google account than the phone's Play
+    // Store, and Play taking a few minutes to offer Install after they join.
+    note: "Join with the Google account your phone’s Play Store uses. After you join, Play can take a few minutes to offer Install.",
   },
   windows: {
     platform: "windows",

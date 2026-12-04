@@ -13,7 +13,7 @@
   background: rgba(10, 8, 6, 0.2);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-quick) var(--curve-move);
 }
 .over[data-bare] {
   background: none;
@@ -29,8 +29,8 @@
     inset 0 0 0 1px rgba(255, 255, 255, 0.22),
     0 4px 14px rgba(0, 0, 0, 0.32);
   color: #fff;
-  scale: 0.86;
-  transition: scale 0.25s cubic-bezier(0.34, 1.45, 0.64, 1);
+  scale: var(--motion-spring-from);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
 /* no art under it (a track number): only the play triangle, in the page's accent (the record's colour made
    readable on the paper showing, --accent-ink; a page with no record colour, its paper's own, --accent-c;
@@ -51,9 +51,9 @@
   width: auto;
   aspect-ratio: 16 / 18;
   fill: var(--accent-ink, var(--accent-c, var(--pk-tint-text, var(--ink-e, #15110e))));
-  scale: 0.86;
+  scale: var(--motion-spring-from);
   transform-origin: left center;
-  transition: scale 0.25s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
 .over[data-align="end"] .tri {
   transform-origin: right center;

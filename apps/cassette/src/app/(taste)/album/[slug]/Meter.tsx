@@ -7,7 +7,7 @@
  */
 
 import { Measure } from "@/app/_taste/Measure";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage } from "./types";
 import a from "./album.module.css";
@@ -18,9 +18,9 @@ export function Meter({ p }: { p: AlbumPage }) {
   return (
     <section className={a.section} aria-labelledby="meter-head">
       <div className={k.wrap}>
-        <SectionHead id="meter-head" size="small">
-          <em>{p.title}</em> next to {p.artist}
-          {"’"}s other albums.
+        <SectionHead id="meter-head" lead={p.title}>
+          next to {p.artist}
+          {"’"}s other albums
         </SectionHead>
         <ol className={a.meterRows} data-reveal>
           {p.meter.map((r, i) => (

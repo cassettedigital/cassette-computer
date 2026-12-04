@@ -34,7 +34,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bars } from "@/app/_taste/Bars";
-import { Icon } from "@/app/_taste/Icon";
 import { usePlayer, useCue } from "@/app/_taste/player";
 import { useRailWide } from "@/app/_taste/PlayerDock";
 import { fmtTime } from "@/app/(taste)/_kit/format";
@@ -43,6 +42,7 @@ import type { AlbumPage } from "./types";
 import r from "./arrival.module.css";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
+import { Glyph } from "@discovery/cassette-kit";
 
 export type ArrivalShare = {
   trackId: number;
@@ -171,7 +171,7 @@ export function Arrival({ p, share }: { p: AlbumPage; share: ArrivalShare }) {
           <Still videoId={playable?.videoId ?? null} cover={p.cover ?? p.coverSmall} title={song.title} />
           {playable && !current && (
             <button type="button" className={r.play} onClick={play} aria-label={`Play ${song.title}`}>
-              <Icon name="play" size={28} />
+              <Glyph name="play" size={28} />
             </button>
           )}
           {current && (

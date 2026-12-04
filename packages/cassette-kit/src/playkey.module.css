@@ -1,0 +1,51 @@
+/*
+ * The play key's sizes by job (PlayKey.tsx, design wave 4, C-play-sizes): every one a step of the scales
+ * (src/system.css), never a number of its own. The action key is the Button at the frame's action step; the discs are
+ * the kit's disc (kit.module.css) at their job's step.
+ */
+
+/* the shelf's run key (D1): the Button's round key at the named shelf step */
+.shelf {
+  --key-action: var(--key-shelf);
+}
+
+/* the action key's glyph and words: each state's pair in one cell, centred as one, so the key is as wide as its widest
+   state and the shown pair sits in the middle of it (E-eyeline: the keys beside it never move) */
+.words {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.words > * {
+  grid-area: 1 / 1;
+}
+.face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--key-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+.face > svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.held {
+  visibility: hidden;
+}
+/* live (its music playing): the glyph in the orange */
+[data-live] > .words > .face > svg {
+  color: var(--cs-orange);
+}
+
+/* the discs: the kit's disc at the job's step (row is the disc's own 34) */
+.disc[data-job="card"] {
+  --disc: var(--key-card);
+}
+.disc[data-job="row"] {
+  --disc: var(--key-row);
+}
+.disc[data-job="player"] {
+  --disc: var(--key-player);
+}

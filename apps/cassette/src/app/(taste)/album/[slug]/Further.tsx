@@ -13,10 +13,10 @@
  */
 
 import { useState } from "react";
-import Link from "next/link";
 import { AlbumCover } from "@/app/components/AlbumCover";
-import { CoverArt, CoverCaption, CoverMark } from "@/app/_taste/Cover";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { KitProvider, RecordTile, tokens as kit } from "@discovery/cassette-kit";
+import { SiteLink } from "@/app/_taste/kit-link";
+import { SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
 import type { AlbumPage } from "./types";
@@ -30,23 +30,24 @@ export function Further({ p }: { p: AlbumPage }) {
   return (
     <section className={`${a.section} ${a.further}`} aria-labelledby="further-head">
       <div className={k.wrap}>
-        <SectionHead id="further-head" size="small">
-          Albums like <em>{p.title}</em>
+        <SectionHead id="further-head" answer={p.title}>
+          Albums like
         </SectionHead>
-        <ul className={a.shelf}>
-          {shown.map((f) => (
-            <li key={f.slug}>
-              <Link className={a.mbTile} href={albumHref(f.slug)}>
-                <CoverArt>
-                  <AlbumCover bare imageUrl={f.cover} title="" {...BAND_COVER} onError={() => setGone((s) => new Set(s).add(f.slug))} />
-                </CoverArt>
-                {/* the marker's room, as in More by, so the captions of the two rows sit at one height */}
-                <CoverMark on={false} />
-                <CoverCaption title={f.title} meta={`${f.artist}${f.year ? ` · ${f.year}` : ""}`} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {/* each record holds the mark's room (here={false}), as in More by, so the names of the two rows sit at one height */}
+        <KitProvider link={SiteLink}>
+          <ul className={`${a.shelf} ${kit.kit} ${kit.follow}`}>
+            {shown.map((f) => (
+              <RecordTile
+                key={f.slug}
+                art={<AlbumCover bare imageUrl={f.cover} title="" {...BAND_COVER} onError={() => setGone((s) => new Set(s).add(f.slug))} />}
+                title={f.title}
+                line={`${f.artist}${f.year ? ` · ${f.year}` : ""}`}
+                href={albumHref(f.slug)}
+                here={false}
+              />
+            ))}
+          </ul>
+        </KitProvider>
       </div>
     </section>
   );

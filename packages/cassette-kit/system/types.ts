@@ -27,6 +27,8 @@ export type Enforcer =
   | { test: string }
   /** a measure the drawn-page probe takes (scripts/ci/design-probe.mjs) */
   | { probe: string }
+  /** a rule of the gate (scripts/ci/design-gate.mjs), which judges every picture `pnpm design shoot` takes */
+  | { gate: string }
   /** nothing holds it yet: the wave that builds it, and what will hold it then */
   | { wave: string; then: string }
   /** no machine can see it: why, and who looks */
@@ -143,3 +145,24 @@ export type Withdrawn = {
   source: Source[];
   replacedBy: string;
 };
+
+/**
+ * A rule of the reading pages (the guides, the essays, Help, the journal), from the founder's 2026-11-26 picks (board
+ * #1155): the grid, the rhythm and the section kinds a page fills. The layout call itself, reading.layout, is marked
+ * decided by design wave 5's stop 4; these hold every new case meanwhile (the gate, board #1253).
+ */
+export type ReadingRule = {
+  id: string;
+  part: "grid" | "rhythm" | "kinds" | "heads" | "quotes";
+  says: string;
+  level: Level;
+  enforcedBy: Enforcer[];
+  /** a proposed rule (READING_PROPOSAL): the rules in force it would replace, if the founder picks it */
+  replaces?: string[];
+};
+
+/** A kind of section a reading page is made of: its slots, in order, and what limits it. */
+export type ReadingKind = { kind: string; slots: string; limits: string };
+
+/** One of the reading pages' gaps, by what it separates. */
+export type ReadingGap = { gap: string; computer: number; phone: number; for: string };

@@ -24,7 +24,7 @@ import { ArtistPhotoEditButton } from "@/app/dashboard/_shell/ArtistPhotoEditBut
 import { inheritedArtistGroupKey } from "@/lib/dashboard/library-group-keys";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { toBase64Url } from "@/lib/dashboard/library-group-keys";
-import { Dialog, Field, Input, Key, tokens as kit } from "@discovery/cassette-kit";
+import { ActionRow, Button, Dialog, Field, Input, tokens as kit } from "@discovery/cassette-kit";
 import t from "@/app/_taste/taste.module.css";
 import { Art, albumCovers, artistCovers } from "./Art";
 import { useOwned } from "./owned";
@@ -219,12 +219,14 @@ function EditArtist({ name, albums, onClose, onSaved }: { name: string; albums: 
           </div>
         </div>
         <div className={d.dialogKeys}>
-          <Key tone="plain" onClick={onClose}>
-            Cancel
-          </Key>
-          <Key tone="fill" onClick={() => void save()} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </Key>
+          <ActionRow end>
+            <Button look="word" give="name" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button look="fill" give="keep" onClick={() => void save()} disabled={saving} states={["Save", "Saving…"]}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </ActionRow>
         </div>
       </Dialog>
     </div>

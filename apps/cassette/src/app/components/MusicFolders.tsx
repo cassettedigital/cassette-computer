@@ -17,7 +17,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Folder, HardDrive, Server } from "lucide-react";
-import { Key } from "@discovery/cassette-kit";
+import { Button } from "@discovery/cassette-kit";
 import {
   addReadFolder,
   fetchLibraryFolders,
@@ -182,18 +182,18 @@ export function MusicFolders({
           </span>
         </div>
         <div className={s.keys}>
-          <Key onClick={() => void check.run()} disabled={busy}>
+          <Button look="line" onClick={() => void check.run()} disabled={busy} states={["Check for new music", "Checking…"]}>
             {check.checking ? "Checking…" : "Check for new music"}
-          </Key>
+          </Button>
           {reveal && cassette.here && (
-            <Key tone="plain" onClick={() => void revealLibrary()}>
+            <Button look="word" onClick={() => void revealLibrary()}>
               {words?.reveal ?? "Show folder"}
-            </Key>
+            </Button>
           )}
           {inApp && folders && cassette.here && !move && (
-            <Key tone="plain" onClick={() => void onMove()} disabled={busy}>
+            <Button look="word" onClick={() => void onMove()} disabled={busy}>
               Move…
-            </Key>
+            </Button>
           )}
         </div>
       </div>
@@ -215,18 +215,18 @@ export function MusicFolders({
                   </span>
                 </div>
                 <div className={s.keys}>
-                  <Key tone="plain" onClick={() => void onRemove(f)} disabled={busy}>
+                  <Button look="word" onClick={() => void onRemove(f)} disabled={busy}>
                     Stop reading
-                  </Key>
+                  </Button>
                 </div>
               </div>
             ))
           )}
           {inApp && (
             <div className={s.keys}>
-              <Key onClick={() => void onAdd()} disabled={busy}>
+              <Button look="line" onClick={() => void onAdd()} disabled={busy} states={["Add a folder", "Reading…"]}>
                 {working ? "Reading…" : "Add a folder"}
-              </Key>
+              </Button>
             </div>
           )}
         </div>

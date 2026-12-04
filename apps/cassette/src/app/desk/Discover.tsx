@@ -24,14 +24,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useContextMenu } from "@discovery/cassette-kit";
+import { useMenu } from "@discovery/cassette-kit";
 import { DiscoverBody } from "@/app/discover/_feed/DiscoverBody";
 import { DiscoverOwnedProvider, type OwnedHere } from "@/app/discover/_feed/own";
 import { RadioBand } from "@/app/discover/_feed/RadioBand";
 import { SavedPane } from "@/app/discover/_feed/SavedForLater";
 import { DiscoverViewPanes, DiscoverViewProvider, ViewHeading, type DiscoverView as OpenView } from "@/app/discover/_feed/views";
 import { NOTHING_SAVED, type SavedForLater as Saved } from "@/lib/saves-types";
-import { Heading } from "@discovery/cassette-kit";
+import { PageTitle } from "@discovery/cassette-kit";
 import type { DiscoverView } from "@/app/discover/_feed/view";
 import { useDesk } from "./DeskShell";
 import { useOnline } from "./network";
@@ -48,7 +48,7 @@ export function DeskDiscover({ view, offline, initial = "discover" }: { view: Di
   const disc = useRecordDisc();
   const look = useLook();
   const recordMenu = useRecordMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const router = useRouter();
   const online = useOnline();
   // Saved for later: asked of the cloud each time the page shows, and again when the internet comes back
@@ -115,11 +115,11 @@ export function DeskDiscover({ view, offline, initial = "discover" }: { view: Di
     <DiscoverViewProvider initial={initial}>
       <div className={d.page}>
         {/* the title names the open view; the other, small beside it, switches to it */}
-        <ViewHeading heading={(label) => <Heading as="h1" shout={label} tone="quiet" />} />
+        <ViewHeading heading={(label) => <PageTitle>{label}</PageTitle>} />
         {/* the kept copy: "No internet" only when it is the internet that's gone, not the cloud slow to answer */}
         {offline && <p className={d.quiet}>{online ? "" : "No internet. "}This is Discover as it was the last time it loaded here.</p>}
         <DiscoverViewPanes
-          saved={<SavedPane saved={saved} />}
+          saved={<SavedPane saved={saved} rowKeys={false} />}
           discover={
             <DiscoverOwnedProvider value={ownedHere}>
               <DiscoverBody

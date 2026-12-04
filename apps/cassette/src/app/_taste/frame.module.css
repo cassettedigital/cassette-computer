@@ -46,3 +46,14 @@
   font: var(--t-body);
   color: var(--ink-2);
 }
+
+/* the footer pinned to the foot of a short page (design wave 5): the frame is a column as tall as the window at least,
+   and the page between the masthead and the footer takes whatever room is left, so a page with little on it (a search
+   with no results, an account card) ends with its footer on the window's foot instead of floating mid-screen */
+.pinned {
+  display: flex;
+  flex-direction: column;
+}
+.pinned > main {
+  flex: 1 0 auto;
+}

@@ -1,6 +1,6 @@
 /*
  * The Discover page on the taste paper (DiscoverFeed.tsx). The head is the shared section title
- * (_taste/PageTitle, which Radio wears too). The top pick is discover/TopPick (its own sheet); the lanes and the Radio
+ * (PageFrame's PageHead with the kit's PageTitle, which Radio wears too). The top pick is discover/TopPick (its own sheet); the lanes and the Radio
  * band are lanes.module.css, in the desktop app's look.
  */
 

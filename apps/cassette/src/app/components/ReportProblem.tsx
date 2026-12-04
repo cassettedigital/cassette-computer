@@ -36,12 +36,20 @@
  * plainly if it didn't get there, keeping what they wrote. Closing without
  * sending keeps the draft too (an Escape or a stray click outside shouldn't throw
  * away a paragraph); only a sent note starts the box over.
+ *
+ * ONE ROW (founder, 2026-11-27: "I've always hated that the buttons are on different rows ... have 'add a
+ * screenshot' aligned with 'cancel' and 'send' ... When we need to collapse it, we can always just do '+ image
+ * icon'"): the note, then one ActionRow, Add a screenshot at its start and Cancel and Send at its end (`apart`).
+ * Short of room the screenshot key gives way first, to its glyph (addImage). Attached, the same key shows the
+ * picture as its glyph and says Remove, so the row never changes. A line that comes and goes (didn't send, sending,
+ * thanks) sits under the row, and the box keeps its shape through sending and sent; the kit's Dialog holds its top,
+ * so the line grows it downward and nothing above moves.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dialog, Key, Note, tokens as kit } from "@discovery/cassette-kit";
+import { ActionRow, Button, Dialog, Glyph, ICON, Note, Say, tokens as kit } from "@discovery/cassette-kit";
 import { submitWebFeedback } from "@/lib/diagnostics/web-report";
-import { OPEN_FEEDBACK_EVENT } from "./feedback-door";
+import { OPEN_FEEDBACK_EVENT, type FeedbackOpen } from "./feedback-door";
 import styles from "./ReportProblem.module.css";
 
 
@@ -91,10 +99,13 @@ export function ReportProblem() {
   // Open instantly on the global event. No capture, no delay. A note that went out last time starts fresh; a draft
   // that was closed without sending is still there.
   useEffect(() => {
-    const onOpenEvent = () => {
+    const onOpenEvent = (e: Event) => {
       stopClosing();
       if (sentRef.current) reset();
       setError("");
+      // a door's words (Search's Tell me who: the query) start the note, after whatever the person already wrote
+      const draft = (e as CustomEvent<FeedbackOpen>).detail?.draft;
+      if (draft) setMessage((m) => (m.includes(draft.trim()) ? m : m.trim() ? `${m.trimEnd()}\n${draft}` : draft));
       setOpen(true);
     };
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpenEvent);
@@ -159,60 +170,68 @@ export function ReportProblem() {
   }
 
   const close = () => onOpenChange(false);
+  // the picture they attached, drawn as the screenshot key's glyph (its place in the row never changes)
+  // eslint-disable-next-line @next/next/no-img-element
+  const picture = shotUrl ? <img src={shotUrl} alt="" className={styles.thumb} /> : null;
 
   return (
     <div className={`${kit.kit} ${styles.tokens}`}>
       <Dialog open={open} onClose={close} title="Send me a note" width={480}>
-        {sent ? (
-          <p className={styles.sent} role="status">
-            Thanks. Got it.
-          </p>
-        ) : (
-          <div className={styles.form}>
-            <textarea
-              className={styles.area}
-              aria-label="Your note"
-              rows={4}
-              maxLength={4000}
-              autoFocus
-              placeholder="A bug, a gripe or an idea"
-              value={message}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                if (error) setError("");
-              }}
-            />
+        <div className={styles.form}>
+          <textarea
+            className={styles.area}
+            aria-label="Your note"
+            rows={4}
+            maxLength={4000}
+            autoFocus
+            readOnly={sending || sent}
+            placeholder="A bug, a gripe or an idea"
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (error) setError("");
+            }}
+          />
 
-            <div className={styles.shotRow}>
+          <div className={styles.keys}>
+            <ActionRow apart>
               {shotUrl ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={shotUrl} alt="Screenshot to attach" className={styles.thumb} />
-                  <span className={styles.shotName}>{shot?.name ?? "Screenshot attached"}</span>
-                  <Key tone="plain" onClick={clearShot}>
-                    Remove
-                  </Key>
-                </>
+                <Button
+                  look="line"
+                  give="word"
+                  icon={picture}
+                  aria-label="Remove the screenshot"
+                  title={shot?.name ?? "Remove the screenshot"}
+                  onClick={clearShot}
+                  disabled={sending || sent}
+                  states={[<Say key="add" whole="Add a screenshot" />, <Say key="remove" whole="Remove" />]}
+                >
+                  <Say whole="Remove" />
+                </Button>
               ) : (
-                <Key onClick={() => fileRef.current?.click()} title="Something look wrong?">
-                  Add a screenshot
-                </Key>
+                <Button look="line" give="word" icon={<Glyph name="addImage" size={ICON.small} />} aria-label="Add a screenshot" title="Something look wrong?" onClick={() => fileRef.current?.click()} disabled={sending || sent} states={[<Say key="add" whole="Add a screenshot" />, <Say key="remove" whole="Remove" />]}>
+                  <Say whole="Add a screenshot" />
+                </Button>
               )}
-              <input ref={fileRef} type="file" accept="image/png,image/jpeg" onChange={onPickFile} hidden />
-            </div>
-
-            {error ? <Note tone="danger">{error}</Note> : null}
-
-            <div className={styles.actions}>
-              <Key tone="plain" onClick={close} disabled={sending}>
-                Cancel
-              </Key>
-              <Key tone="fill" onClick={() => void submit(close)} disabled={sending}>
-                {sending ? "Sending…" : "Send"}
-              </Key>
-            </div>
+              <Button look="word" give="name" onClick={close} disabled={sending || sent}>
+                <Say whole="Cancel" />
+              </Button>
+              <Button look="fill" give="keep" onClick={() => void submit(close)} disabled={sending || sent}>
+                Send
+              </Button>
+            </ActionRow>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg" onChange={onPickFile} hidden />
+            {error ? (
+              <Note tone="danger" live>
+                {error}
+              </Note>
+            ) : sending ? (
+              <Note live>Sending…</Note>
+            ) : sent ? (
+              <Note live>Thanks. Got it.</Note>
+            ) : null}
           </div>
-        )}
+        </div>
       </Dialog>
     </div>
   );

@@ -1,4 +1,5 @@
 import { signOut as signOutOfSite } from "next-auth/react";
+import { forgetFace } from "./who-face";
 
 /**
  * Sign out, wherever you are (BUG-605). The one copy every account menu calls: the site's nav, the
@@ -14,6 +15,8 @@ import { signOut as signOutOfSite } from "next-auth/react";
  * next-auth's signOut.
  */
 export function signOut(): void {
+  // the masthead's key forgets the face it kept, so no page draws it again (lib/who-face.ts)
+  forgetFace();
   const tauri = (globalThis as { __TAURI__?: { core?: { invoke?: (cmd: string) => Promise<unknown> } } }).__TAURI__;
   const invoke = tauri?.core?.invoke;
   if (invoke) {

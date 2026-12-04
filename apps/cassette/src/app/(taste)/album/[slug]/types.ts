@@ -44,6 +44,8 @@ export type BuyOption = {
   external: boolean;
   /** A store link that can earn us a commission (rel="sponsored"). */
   sponsored: boolean;
+  /** The link carries a tracking tag right now: the menu's small print then says links may pay Cassette. */
+  earns?: boolean;
   /** Cassette Direct only: the product its checkout sells. */
   productId?: string;
 };
@@ -107,8 +109,8 @@ export type AlbumPage = {
     /** Read all's label, counting the cards it opens; null when there are none. */
     readAll: string | null;
     layout: PressLayout;
-    /** No press, and the research found nothing to document: no write-up is coming, so the page says nothing
-     *  rather than "still writing" (BUG-62). Only ever true when `total` is 0. */
+    /** No press, and the research found nothing to document: no write-up is coming (BUG-62). Only ever true
+     *  when `total` is 0. With no press the page has no Press section either way (D29). */
     undocumented: boolean;
   };
   meter: MeterRow[];

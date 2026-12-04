@@ -20,7 +20,7 @@
 
 import type { FormEvent, ReactNode } from "react";
 import NextLink from "next/link";
-import { Heading } from "@discovery/cassette-kit";
+import { PageTitle } from "@discovery/cassette-kit";
 import s from "./settings.module.css";
 
 export function SettingsPage({
@@ -40,7 +40,7 @@ export function SettingsPage({
     <div className={s.page} data-fill={fill || undefined}>
       <header className={s.head}>
         <div className={s.headRow}>
-          <Heading as="h1" shout={title} tone="quiet" />
+          <PageTitle>{title}</PageTitle>
           {tools && <div className={s.end}>{tools}</div>}
         </div>
         {line && <p className={s.line}>{line}</p>}

@@ -6,6 +6,7 @@
  */
 
 import type { ImageRef } from "@discovery/cassette-kit/images";
+import type { CoverTrack } from "@/app/_taste/CoverActions";
 
 /** A record as a shelf draws it: its page, its name, its artist and its cover. */
 export type SavedRecord = { id: number; slug: string; title: string; artist: string; artistSlug: string | null; cover: string | null; coverRef: ImageRef | null };
@@ -20,7 +21,18 @@ export type SavedArtist = {
   coverRef: ImageRef | null;
   latest: NewRecord | null;
 };
-export type SavedSong = { trackId: number; title: string; artist: string; albumSlug: string; albumTitle: string; cover: string | null; coverRef: ImageRef | null };
-export type SavedForLater = { artists: SavedArtist[]; records: SavedRecord[]; songs: SavedSong[] };
+/** `own`: its row's Buy (the song's own stores) and Save (lib/song-own.ts), where the website draws the row */
+export type SavedSong = { trackId: number; title: string; artist: string; albumSlug: string; albumTitle: string; cover: string | null; coverRef: ImageRef | null; own?: CoverTrack | null };
+/** A song saved off the radio that we can't name yet (lib/follows.ts "air_song"): the song as the station gave it, and
+ *  the station it was heard on. It becomes a saved song of ours once the play log names its record (#1014). */
+export type SavedHeard = {
+  id: string;
+  title: string;
+  artist: string;
+  /** the station's name, and its page (what a Save made again is kept under) */
+  station: string | null;
+  stationSlug?: string | null;
+};
+export type SavedForLater = { artists: SavedArtist[]; records: SavedRecord[]; songs: SavedSong[]; heard: SavedHeard[] };
 
-export const NOTHING_SAVED: SavedForLater = { artists: [], records: [], songs: [] };
+export const NOTHING_SAVED: SavedForLater = { artists: [], records: [], songs: [], heard: [] };

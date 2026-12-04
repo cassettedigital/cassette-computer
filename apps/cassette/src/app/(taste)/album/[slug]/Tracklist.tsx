@@ -18,23 +18,31 @@
  * founder, 2026-10-26: "the 'preview on youtube' thumbnails effectively BECOMES the right rail"): the pane
  * is portalled under the video (useRailSlot) and the list here has the column to itself, so there is only
  * ever one list of previews on screen.
+ *
+ * On the website every song carries the same two keys a cover does (the founder, 2026-11-26: "Now do song rows the
+ * same way"), CoverActions' row form at the end of its leader, just before its length: Buy, the song first as a
+ * download and then this record's stores (lib/song-buy.ts), and Save, the song itself. Pointed at, the whole row lies on the wash, the leader steps aside and the keys grow in where
+ * it ran, in room the leader always keeps, so the title and the length never move.
  */
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bars } from "@/app/_taste/Bars";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import { fmtTime } from "@/app/(taste)/_kit/format";
 import type { Playable } from "@/app/_taste/play";
 import { usePlayer, useRailSlot } from "@/app/_taste/player";
 import { ShareSong } from "@/app/_taste/ShareSong";
+import { CoverActions } from "@/app/_taste/CoverActions";
+import { useSavedTracks } from "@/app/_taste/saved-tracks";
+import { songBuy } from "@/lib/song-buy";
 import { Picture } from "@discovery/cassette-kit/picture";
-import { PlayOver } from "@discovery/cassette-kit/play-over";
 import { picture } from "@/lib/images/picture";
 import { previewPane } from "./shape";
 import type { AlbumPage, AlbumTrack } from "./types";
 import a from "./album.module.css";
+import { PlayKey } from "@discovery/cassette-kit";
 
 /** YouTube's own still for the upload; if YouTube gives none, the record's cover, whole, with nothing over it. */
 function Thumb({ x, over = false }: { x: Playable; over?: boolean }) {
@@ -50,7 +58,7 @@ function Thumb({ x, over = false }: { x: Playable; over?: boolean }) {
         <Picture {...picture(x.cover, "cover")} sizes="170px" alt="" width={120} height={68} onError={() => setGone(true)} />
       ) : null}
       {x.seconds ? <span className={a.dur}>{fmtTime(x.seconds)}</span> : null}
-      {over && <PlayOver />}
+      {over && <PlayKey job="over" />}
     </span>
   );
 }
@@ -67,6 +75,11 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
     if (status === "playing") setWatching(null);
   }, [status]);
   const pane = previewPane(p.playables, ownVideo);
+  // which songs the person saved, asked once the page is up (the page is drawn the same for everyone)
+  const saved = useSavedTracks(
+    p.tracks.map((t) => t.id),
+    share,
+  );
   const hasPane = pane.length > 0;
   // the previews are the player's panel: the list has the page's column to itself, in one column
   const inRail = hasPane && !!slot;
@@ -99,7 +112,7 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
         <span className={a.n}>
           <b>{t.n}</b>
           {/* the docked song's bars; any other row with a preview, the kit's one hover-play on its number */}
-          {cur ? <Bars live={status === "playing"} className={a.nMark} /> : (i >= 0 || own != null) && <PlayOver bare size={14} />}
+          {cur ? <Bars live={status === "playing"} className={a.nMark} /> : (i >= 0 || own != null) && <PlayKey job="number" />}
         </span>
         <span className={a.t}>
           {/* the title's own line, which carries the leader to the length on a wide page */}
@@ -112,37 +125,58 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
         <span className={a.len}>{fmtTime(t.seconds)}</span>
       </>
     );
+    const rowEl =
+      own != null ? (
+        <button
+          type="button"
+          className={a.row}
+          aria-pressed={open}
+          aria-label={open ? `Close the ${t.title} music video` : `Watch the ${t.title} music video`}
+          onClick={() => {
+            // the dock pauses while the artist's own video plays
+            if (!open && status === "playing") toggle();
+            setWatching(open ? null : t.id);
+          }}
+        >
+          {inner}
+        </button>
+      ) : i >= 0 ? (
+        <button
+          type="button"
+          className={a.row}
+          data-status={cur ? status : undefined}
+          aria-pressed={cur}
+          aria-label={cur && status !== "paused" ? `Pause ${t.title}` : `Play ${t.title}`}
+          onClick={() => (cur ? toggle() : playList(p.playables, i))}
+        >
+          {inner}
+        </button>
+      ) : (
+        <div className={a.row}>{inner}</div>
+      );
     return (
-      <li key={t.id} className={share ? a.item : undefined}>
-        {own != null ? (
-          <button
-            type="button"
-            className={a.row}
-            aria-pressed={open}
-            aria-label={open ? `Close the ${t.title} music video` : `Watch the ${t.title} music video`}
-            onClick={() => {
-              // the dock pauses while the artist's own video plays
-              if (!open && status === "playing") toggle();
-              setWatching(open ? null : t.id);
-            }}
-          >
-            {inner}
-          </button>
-        ) : i >= 0 ? (
-          <button
-            type="button"
-            className={a.row}
-            data-status={cur ? status : undefined}
-            aria-pressed={cur}
-            aria-label={cur && status !== "paused" ? `Pause ${t.title}` : `Play ${t.title}`}
-            onClick={() => (cur ? toggle() : playList(p.playables, i))}
-          >
-            {inner}
-          </button>
+      <li key={t.id} className={share ? a.item : undefined} data-row-host={share ? "" : undefined}>
+        {/* on the website the row and its keys share one cell, the keys at the end of the leader, before the length;
+            beside them, never inside the row's button, the share key (a song with no video says so before sending) */}
+        {share ? (
+          <span className={a.rowCell}>
+            {rowEl}
+            <span className={a.rowKeys}>
+              <CoverActions
+                form="row"
+                track={{
+                  id: t.id,
+                  title: t.title,
+                  buy: songBuy({ artist: p.artist, title: t.title, apple: true }),
+                  record: { slug: p.slug, title: p.title, buy: p.buy },
+                }}
+                saved={!!saved?.has(t.id)}
+              />
+            </span>
+          </span>
         ) : (
-          <div className={a.row}>{inner}</div>
+          rowEl
         )}
-        {/* beside the row, never inside its button; a song with no video says so before sending */}
         {share && (
           <ShareSong albumSlug={p.slug} trackId={t.id} title={t.title} hasVideo={i >= 0} className={a.share} />
         )}
@@ -191,7 +225,7 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
           {rowed && (
             <span className={a.n}>
               <b>{numberOf.get(x.trackId) ?? idx + 1}</b>
-              {cur ? <Bars live={status === "playing"} className={a.nMark} /> : <PlayOver bare size={16} />}
+              {cur ? <Bars live={status === "playing"} className={a.nMark} /> : <PlayKey job="number" />}
             </span>
           )}
           <Thumb x={x} over={!cur && !rowed} />
@@ -209,7 +243,7 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
     <section id="songs" className={`${k.own} ${a.section}`} aria-labelledby="songs-head">
       <div className={k.wrap}>
         <SectionHead id="songs-head">
-          Tracklist.
+          Tracklist
         </SectionHead>
         {stacked ? (
           <div className={a.tlStack}>

@@ -39,6 +39,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -143,7 +144,24 @@ func lanHandler(navidrome *url.URL) http.Handler {
 		}
 		direct(r)
 	}
+	// Navidrome not there at all (stopped, or between starts): the phone gets no answer either, not a 502 per
+	// song. Any other trouble keeps the proxy's own answer.
+	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+		var op *net.OpError
+		if errors.As(err, &op) && op.Op == "dial" {
+			lanNoAnswer("the music server can't be reached (" + err.Error() + ")")
+		}
+		log.Printf("lan-tls: proxy error: %v", err)
+		w.WriteHeader(http.StatusBadGateway)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// While the hub's music server is down (music-server.go), nothing a phone asks can be answered, so it gets
+		// no answer at all: the phones take a closed connection, and only that, as this computer being out of reach
+		// (the iPhone counts any reply, an error page included, as reachable). A 502 for every song instead was
+		// saved by the phones as failed downloads, two days of them on 2026-11-30 (board #168).
+		if musicServerDown() {
+			lanNoAnswer("the music server is down")
+		}
 		// The iPhone app checks the server is there with a plain request for the root before it signs in, and
 		// takes any answer at or above 400 (401 aside) as "can't reach your computer" (Amperfy BackendProxy
 		// checkServerReachablity). Answer it here, empty; Navidrome's own root would send it to its web pages,
@@ -162,6 +180,19 @@ func lanHandler(navidrome *url.URL) http.Handler {
 		}
 		proxy.ServeHTTP(w, r)
 	})
+}
+
+// lanQuietLogged is when lanNoAnswer last logged, so a phone asking every second fills no log.
+var lanQuietLogged atomic.Int64
+
+// lanNoAnswer ends the request with no answer: the connection closes, as if this computer were out of reach, which
+// for its music it is. It never returns (http.ErrAbortHandler is net/http's own way to do it, quietly).
+func lanNoAnswer(why string) {
+	now := time.Now().Unix()
+	if last := lanQuietLogged.Load(); now-last >= 60 && lanQuietLogged.CompareAndSwap(last, now) {
+		log.Printf("lan-tls: phones get no answer while %s (they see this computer as out of reach)", why)
+	}
+	panic(http.ErrAbortHandler)
 }
 
 // lanConvergePath is the one request to the hub itself a phone may make over the Wi-Fi: "read your music folder

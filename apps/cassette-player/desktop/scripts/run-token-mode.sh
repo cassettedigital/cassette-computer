@@ -20,20 +20,33 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-STANDALONE_ROOT="$REPO_ROOT/apps/cassette/.next-desktop/standalone"
+# The screens are built where bundle-macos.sh builds them: in the public copy of the computer app. In
+# Cassette's own repository that copy is made by export/screens.mjs into a folder of its own (the website
+# never builds the app, board #1207); in the public copy, it is this folder.
+if [ -f "$REPO_ROOT/apps/cassette-player/export/screens.mjs" ]; then
+  SCREENS_ROOT="${CASSETTE_SCREENS_DIR:-$HOME/Library/Caches/cassette-screens}"
+else
+  SCREENS_ROOT="$REPO_ROOT"
+fi
+WEB_DIR="$SCREENS_ROOT/apps/cassette"
+DISTDIR=".next-desktop"
+STANDALONE_ROOT="$WEB_DIR/$DISTDIR/standalone"
 SERVER="$STANDALONE_ROOT/apps/cassette/server.js"
 PORT="${PORT:-3200}"
 CLOUD="${CASSETTE_CLOUD_BASE:-http://localhost:3100}"
 
 if [ ! -f "$SERVER" ]; then
-  echo "Standalone server not built. Run: DESKTOP_BUILD=1 pnpm --filter cassette build" >&2
+  echo "The screens' server isn't built in $SCREENS_ROOT. Build it:" >&2
+  if [ "$SCREENS_ROOT" != "$REPO_ROOT" ]; then
+    echo "  node $REPO_ROOT/apps/cassette-player/export/screens.mjs --out $SCREENS_ROOT" >&2
+  fi
+  echo "  cd $SCREENS_ROOT && pnpm install --frozen-lockfile && pnpm --filter 'cassette^...' run build" >&2
+  echo "  NEXT_PUBLIC_SIDECAR_URL=/sidecar DESKTOP_BUILD=1 pnpm --filter cassette build" >&2
   exit 1
 fi
 # Next standalone output OMITS static/ and public/ — without them the page loads
 # with no CSS/JS (assets 404, page looks broken). Stage them in exactly as
 # bundle-macos.sh does. Idempotent (clear first so cp -R can't nest static/static).
-WEB_DIR="$REPO_ROOT/apps/cassette"
-DISTDIR=".next-desktop"
 echo "Staging static + public assets into the standalone tree…"
 rm -rf "$STANDALONE_ROOT/apps/cassette/$DISTDIR/static" "$STANDALONE_ROOT/apps/cassette/public"
 cp -R "$WEB_DIR/$DISTDIR/static" "$STANDALONE_ROOT/apps/cassette/$DISTDIR/static"

@@ -22,7 +22,7 @@
 import { useId, useRef, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { usePathname } from "next/navigation";
 import { QuietLink } from "@/app/components/QuietLink";
-import { Heading, Key } from "@discovery/cassette-kit";
+import { Button, SectionHead, PageTitle } from "@discovery/cassette-kit";
 import s from "./studio.module.css";
 
 export function StudioPage({
@@ -48,7 +48,7 @@ export function StudioPage({
       <header className={s.head}>
         {before}
         <div className={s.headRow}>
-          <Heading as="h1" shout={title} tone="quiet" />
+          <PageTitle>{title}</PageTitle>
           {tools && <div className={s.row}>{tools}</div>}
         </div>
         {line && <p className={s.line}>{line}</p>}
@@ -64,7 +64,7 @@ export function StudioSection({ title, note, end, children }: { title?: string; 
     <section className={s.section}>
       {(title || end) && (
         <div className={s.sectionHead}>
-          {title && <Heading shout={title} answer={note} tone="quiet" />}
+          {title && <SectionHead shout={title} answer={note} />}
           {end && <div className={s.row}>{end}</div>}
         </div>
       )}
@@ -100,12 +100,15 @@ export function FileKey({
   onFile,
   disabled,
   tone = "line",
+  states,
   children,
 }: {
   accept: string;
   onFile: (file: File) => void;
   disabled?: boolean;
   tone?: "fill" | "line" | "plain";
+  /** The words of every state the key can be in, passed to the Button so it holds the widest. */
+  states?: ReactNode[];
   children: ReactNode;
 }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -127,9 +130,9 @@ export function FileKey({
           if (file) onFile(file);
         }}
       />
-      <Key tone={tone} disabled={disabled} onClick={() => ref.current?.click()}>
+      <Button look={tone === "plain" ? "word" : tone} disabled={disabled} onClick={() => ref.current?.click()} states={states}>
         {children}
-      </Key>
+      </Button>
     </>
   );
 }
@@ -206,8 +209,8 @@ export function Words({ lead, quiet, children }: { lead?: boolean; quiet?: boole
 /** A key that opens a page in a new tab (the live page, a preview), so Studio stays where it was. */
 export function OutKey({ href, tone = "line", children }: { href: string; tone?: "fill" | "line" | "plain"; children: ReactNode }) {
   return (
-    <Key tone={tone} onClick={() => window.open(href, "_blank", "noopener,noreferrer")}>
+    <Button look={tone === "plain" ? "word" : tone} give="name" onClick={() => window.open(href, "_blank", "noopener,noreferrer")}>
       {children}
-    </Key>
+    </Button>
   );
 }

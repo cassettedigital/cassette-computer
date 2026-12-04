@@ -71,3 +71,6 @@ windows-sys = { version = "0.61", features = [
 # libssl.so at runtime, which is exactly the portability trap this port avoids.
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# The icon in the top bar (lib.rs tray_icon), as on Windows: a window closed while the music plays needs a way
+# back and a way to quit. Drawn through libayatana-appindicator, which the .deb depends on.
+tauri = { version = "2", features = ["tray-icon"] }

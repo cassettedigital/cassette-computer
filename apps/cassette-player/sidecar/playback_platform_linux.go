@@ -130,6 +130,13 @@ func findMPRISPlugin(mpvBinPath string) (string, bool) {
 	if _, err := os.Stat(candidate); err == nil {
 		return candidate, true
 	}
+	// The .deb plays through Ubuntu's own mpv (it depends on the package rather than carrying a copy, so mpv
+	// always matches the system's libraries) and recommends Ubuntu's mpv-mpris, which puts the plugin here.
+	for _, system := range []string{"/usr/lib/mpv-mpris/mpris.so", "/etc/mpv/scripts/mpris.so"} {
+		if _, err := os.Stat(system); err == nil {
+			return system, true
+		}
+	}
 	return "", false
 }
 

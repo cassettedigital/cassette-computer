@@ -100,6 +100,15 @@ css.push(
   ...kitSide('.follow[data-paper="dark"],\n:root[data-paper="dark"] .follow:not([data-paper="light"])', false),
   "",
 );
+// the computer's own colours (systemColor): the kit roles first, then the engine's own colours as one set, only where the
+// engine has every one of them, so a pick and its words never come from two different places
+if (t.systemColor) {
+  const sys = Object.entries(t.systemColor).filter(([k]) => k !== "$about");
+  for (const [k, v] of sys) if (!(v.else in t.color)) throw new Error(`systemColor.${k}.else names no colour role (${v.else})`);
+  css.push(".kit,", ".follow {", ...sys.map(([k, v]) => `  --pk-system-${kebab(k)}: var(--pk-${kebab(v.else)});`), "}");
+  const test = sys.map(([, v]) => `(color: ${v.css})`).join(" and ");
+  css.push(`@supports ${test} {`, "  .kit,", "  .follow {", ...sys.map(([k, v]) => `    --pk-system-${kebab(k)}: ${v.css};`), "  }", "}", "");
+}
 // type roles as classes, for markup that takes a role whole
 for (const [k, v] of Object.entries(t.type)) {
   css.push(`.${k} {`, `  font: var(--pk-t-${kebab(k)});`, `  letter-spacing: var(--pk-k-${kebab(k)});`);
@@ -141,16 +150,25 @@ const tasteType = Object.fromEntries(
     return [k, { face: tasteFace(r.face), weight: r.weight, size: r.size, line: v.line ?? 1.05, track: +((r.kern ?? 0) / r.size).toFixed(5), upper: !!r.upper, ...(r.italic ? { italic: true } : {}) }];
   }),
 );
-// the sixteen roles each name a taste role (generated for the web) or, for the phones' tab bar, the kit's own
+// the twenty-three roles each name a taste role (generated for the web) or, for the phones' tab bar, the kit's own
 for (const [k] of Object.entries(T.roles).filter(([k]) => k !== "$about")) {
   if (!(k in tasteType) && !(k in t.type) && k !== "tab") throw new Error(`taste.roles.${k} names no type role`);
 }
-if (Object.keys(T.roles).filter((k) => k !== "$about").length !== 16) throw new Error("taste.roles holds the sixteen roles");
+if (Object.keys(T.roles).filter((k) => k !== "$about").length !== 23) throw new Error("taste.roles holds the twenty-three roles");
 // a fixed size, or a fluid one held between two: by the window (vw) or by the page's size container (cqi)
 const sizeOf = (z) => (typeof z === "number" ? `${z}px` : `clamp(${z.min}px, ${z.vw != null ? `${z.vw}vw` : `${z.cqi}cqi`}, ${z.max}px)`);
 const smallest = (z) => (typeof z === "number" ? z : z.min);
 for (const [k, v] of Object.entries(tasteType)) {
   if (smallest(v.size) < T.floor) throw new Error(`taste.type.${k} goes under the ${T.floor}px floor`);
+}
+// a role's compact step (`compact`, the founder's B for the name role, 2026-11-28): the role in the compact frames and
+// where a frame says it's narrow, one of the roles' own sizes below the role's own, never a new size
+const roleSizes = new Set(Object.values(tasteType).flatMap((r) => (typeof r.size === "number" ? [r.size] : [])));
+for (const [k, v] of Object.entries(tasteType)) {
+  if (v.compact == null) continue;
+  if (typeof v.size !== "number" || v.compact >= v.size) throw new Error(`taste.type.${k}.compact must be smaller than its fixed size`);
+  if (!roleSizes.has(v.compact)) throw new Error(`taste.type.${k}.compact (${v.compact}) is no role's size: a compact step is one of the roles' own sizes`);
+  if (v.compact < T.floor) throw new Error(`taste.type.${k}.compact goes under the ${T.floor}px floor`);
 }
 
 // the app icon's material, as CSS: one string per layer (the taste pages' --icon-* below, and app-icon.generated.ts)
@@ -178,7 +196,7 @@ for (const [k, v] of Object.entries(tasteRadius)) tc.push(`  --r-${kebab(k)}: ${
 for (const [k, v] of Object.entries(t.shape)) tc.push(`  --r-${kebab(k)}: ${+(v * 100).toFixed(4)}%;`);
 // the app icon's material (appIcon; the founder's pick, 2026-11-23), which the page-title tile wears: its body, its
 // sheen, and the light along its edge through the mask that pools it at two corners. The edge's lengths are shares
-// of the tile's side, written in cqi, so the tile is its own container (pagetitle.module.css).
+// of the tile's side, written in cqi, so the tile is its own container (glyphtile.module.css).
 tc.push(`  --icon-body: ${iconBody};`, `  --icon-sheen: ${iconSheen};`, `  --icon-edge: ${iconEdge};`, `  --icon-edge-mask: ${iconMask};`);
 for (const [k, v] of Object.entries(tasteType)) {
   if (v.same) {
@@ -187,12 +205,24 @@ for (const [k, v] of Object.entries(tasteType)) {
     continue;
   }
   tc.push(`  --t-${kebab(k)}: ${v.italic ? "italic " : ""}${v.weight} ${sizeOf(v.size)} / ${v.line} var(--f-${v.face});`);
+  if (v.compact != null) tc.push(`  --t-${kebab(k)}-compact: ${v.italic ? "italic " : ""}${v.weight} ${v.compact}px / ${v.line} var(--f-${v.face});`);
   if (v.track != null) tc.push(`  --t-${kebab(k)}-track: ${v.track}em;`);
+  // a size held by the page's size container is measured against the nearest box, so the same role draws a size apart in
+  // a narrower box on the same page. The role as the page's frame measures it (the frame's width, reached at the frame
+  // plus its wide edges): one size for every heading of a level on a page, whatever box it sits in (design wave 5)
+  if (typeof v.size === "object" && v.size.cqi != null) {
+    const at = t.layout.frame + 2 * t.layout.edgeWide;
+    const vw = +((v.size.cqi * t.layout.frame) / at).toFixed(3);
+    const max = +Math.min(v.size.max, (v.size.cqi * t.layout.frame) / 100).toFixed(1);
+    tc.push(`  --t-${kebab(k)}-page: ${v.italic ? "italic " : ""}${v.weight} clamp(${v.size.min}px, ${vw}vw, ${max}px) / ${v.line} var(--f-${v.face});`);
+  }
 }
 // a record with no colour of its own, and every record before its colour is read: the paper's ink (the founder's D12 A),
 // each paper's own, chosen where a part uses it (light-dark() stays unresolved in a custom property), so a band on the
 // other paper inside a page still reads its own ink
 tc.push(`  --record-ink: light-dark(${T.stock.light.ink.toLowerCase()}, ${T.stock.dark.ink.toLowerCase()});`);
+// what a key over a picture is made of (taste.overArt): the same on either paper, since it sits on the picture
+for (const [k, v] of Object.entries(T.overArt ?? {})) if (!k.startsWith("$")) tc.push(`  --over-${kebab(k)}: ${String(v).toLowerCase()};`);
 // a control (a button, a field): the kit's pill height, and its outline's weight and strength
 tc.push(`  --control-h: ${t.component.pill.height}px;`, `  --control-line: ${t.component.pill.stroke}px;`, `  --control-line-alpha: ${Math.round(t.component.pill.strokeAlpha * 100)}%;`);
 tc.push("}", "");
@@ -278,10 +308,73 @@ const RH = t.rhythm;
 const CT = t.control;
 const M = t.motion;
 const LA = t.layers;
+// the wash behind a record (the now-playing round): the iPhone player's numbers, checked as numbers in their ranges
+const WA = t.wash;
+{
+  const r = WA.room, l = WA.light, g = WA.glass;
+  const { neutral, ...shares } = r;
+  if (!t.color[neutral]) throw new Error(`wash.room.neutral (${neutral}) names the colour role an unread cover stands in with (tintNeutral)`);
+  for (const [k, v] of Object.entries({ ...shares, centre: l.centre, playing: l.playing, paused: l.paused })) if (!(v >= 0 && v <= 1)) throw new Error(`wash: ${k} (${v}) is a share between 0 and 1`);
+  if (!(r.saturationMin < r.saturationMax)) throw new Error("wash.room: saturationMin is under saturationMax");
+  if (!(t.color[g.surface])) throw new Error(`wash.glass.surface (${g.surface}) is a colour role`);
+  if (!g.stops.every(([a, at], i) => a >= 0 && a <= 1 && at >= 0 && at <= 1 && (i === 0 || at > g.stops[i - 1][1] && a >= g.stops[i - 1][0]))) throw new Error("wash.glass.stops: [alpha, at] pairs, both 0 to 1, each further on and no thinner");
+}
+const washCss = [
+  "  /* the wash behind a record (tokens.json wash: the iPhone Now Playing's own numbers). The room's math reads",
+  "     system.generated.ts; the light: a blur of a share of the copy's side, scaled past the host; the glass: the",
+  "     sunken paper's alpha at each stop, from the cover's end */",
+  `  --wash-light-scale: ${WA.light.scale};`,
+  `  --wash-light-centre: ${WA.light.centre * 100}%;`,
+  `  --wash-light-blur: ${+(WA.light.blur / WA.light.downsample).toFixed(4)};`,
+  `  --wash-light-playing: ${WA.light.playing};`,
+  `  --wash-light-paused: ${WA.light.paused};`,
+  ...WA.glass.stops.flatMap(([a, at], i) => [`  --wash-glass-${i}: ${+(a * 100).toFixed(2)}%;`, `  --wash-glass-${i}-at: ${+(at * 100).toFixed(2)}%;`]),
+  `  --wash-lift: ${WA.motion.lift}ms;`,
+  `  --wash-change: ${WA.motion.change}ms;`,
+];
+// the one shadow under a cover (round 1202): the website's --cover-shadow, a CSS box-shadow's numbers
+const SH = t.shadow.cover;
+{
+  for (const k of ["y", "blur", "spread"]) if (typeof SH[k] !== "number") throw new Error(`shadow.cover.${k} is a number of px`);
+  if (!(SH.blur > 0 && SH.spread <= 0)) throw new Error("shadow.cover: a blur over 0 and a spread of 0 or less (the phones can only draw the shape smaller)");
+  for (const paper of ["light", "dark"]) {
+    const c = SH[paper];
+    if (!/^#[0-9A-Fa-f]{6}$/.test(c?.hex ?? "") || !(c.alpha > 0 && c.alpha <= 1)) throw new Error(`shadow.cover.${paper} is a #rrggbb hex and an alpha over 0, up to 1`);
+  }
+  if (!SH.why) throw new Error("shadow.cover says why (its why)");
+}
+const shadowRgba = ({ hex, alpha }) => `rgba(${rgbHex(hex).join(", ")}, ${alpha})`;
+// a record head's rhythm with its cover on top (component.hero, the phones' head): one source for the phones and
+// the website's page inside the iPhone app (round 1202), which reads it from here
+const HE = t.component.hero;
+for (const k of ["cover", "coverToTitle", "titleToLine", "lineToMeta", "metaToPills", "bottom"]) if (typeof HE[k] !== "number") throw new Error(`component.hero.${k} is a number of px`);
+const heroCss = [
+  "  /* a record head's rhythm with its cover on top (tokens.json component.hero): the phones' head, and the website's",
+  "     page inside the iPhone app */",
+  `  --hero-cover: ${HE.cover}px;`,
+  `  --hero-cover-to-title: ${HE.coverToTitle}px;`,
+  `  --hero-title-to-line: ${HE.titleToLine}px;`,
+  `  --hero-line-to-meta: ${HE.lineToMeta}px;`,
+  `  --hero-meta-to-keys: ${HE.metaToPills}px;`,
+  `  --hero-bottom: ${HE.bottom}px;`,
+];
+const shadowCss = [
+  "  /* the one shadow under a cover (tokens.json shadow.cover, the website's F7): its geometry, and its colour on each paper.",
+  "     The taste frames put them together as --cover-shadow */",
+  `  --shadow-cover: 0 ${SH.y}px ${SH.blur}px ${SH.spread}px;`,
+  `  --shadow-cover-light: ${shadowRgba(SH.light)};`,
+  `  --shadow-cover-dark: ${shadowRgba(SH.dark)};`,
+];
 const DN = t.density;
 const CR = t.corner;
 if (CR.card.page !== T.radius.card) throw new Error(`corner.card.page (${CR.card.page}) is the website's card corner, taste.radius.card (${T.radius.card})`);
 if (CR.card.compact !== t.radius.card || CR.card.phone !== t.radius.card) throw new Error(`corner.card.compact and .phone (${CR.card.compact}, ${CR.card.phone}) are the kit's card corner, radius.card (${t.radius.card})`);
+// the rooms held still (round 2's "Holding still"): each is today's number with its reason, and a room in px is on the
+// spacing list or a line of its own (the meta face's line)
+const HD = t.hold;
+for (const [k, v] of Object.entries(HD ?? {}).filter(([k]) => k !== "$about")) if (!v.why) throw new Error(`hold.${k} says why it is held (its why)`);
+if (!SP.list.includes(HD.growBy.px)) throw new Error(`hold.growBy (${HD.growBy.px}) is a row gap on the spacing list`);
+if (!(HD.caption.shelf >= 1 && HD.caption.grid >= HD.caption.shelf)) throw new Error("hold.caption: a shelf's lines, then a grid's, a grid never fewer");
 const DENSITIES = ["page", "compact", "phone"];
 for (const d of Object.keys(DN).filter((k) => k !== "$about")) if (!DENSITIES.includes(d)) throw new Error(`density.${d}: the densities are ${DENSITIES.join(", ")}`);
 for (const [k, step] of Object.entries(CT.steps)) {
@@ -296,6 +389,26 @@ for (const [k, c] of Object.entries({ ...M.curves, ...M.retired })) {
 for (const k of Object.keys(M.curves)) if (k in M.retired) throw new Error(`motion.curves.${k} is retired`);
 const fluid = (z) => sizeOf(z);
 const pxOr = (v) => (typeof v === "number" ? `${v}px` : v);
+// a key's words, side room and glyph gap at one density (design wave 4): the display face's capitals at 700
+for (const d of ["page", "compact", "phone"]) {
+  const l = CT.letters?.[d];
+  if (!l) throw new Error(`control.letters.${d} names a key's words, side room and glyph gap`);
+  for (const k of ["pad", "gap"]) if (!SP.list.includes(l[k])) throw new Error(`control.letters.${d}.${k} (${l[k]}) is on the spacing list`);
+}
+// a record head's row (ActionRow's head form) keeps one density's letters in every frame: control.letters.head names which
+if (!["page", "compact"].includes(CT.letters.head)) throw new Error(`control.letters.head names a density's letters (page or compact)`);
+const headLetters = (l) => [
+  `  --key-head-letters: 700 ${l.size}px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;`,
+  `  --key-head-track: ${l.track};`,
+  `  --key-head-pad: ${l.pad}px;`,
+  `  --key-head-gap: ${l.gap}px;`,
+];
+const keyLetters = (l) => [
+  `  --key-letters: 700 ${l.size}px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;`,
+  `  --key-track: ${l.track};`,
+  `  --key-pad: ${l.pad}px;`,
+  `  --key-gap: ${l.gap}px;`,
+];
 const sys = [
   `/* ${HEAD} */`,
   "",
@@ -313,6 +426,9 @@ const sys = [
   `  --layout-rail-folded: ${LY.railFolded}px;`,
   `  --layout-measure: ${LY.measure};`,
   `  --layout-lede: ${LY.lede};`,
+  `  --layout-reading-margin: ${LY.readingMargin}px;`,
+  `  --layout-reading-column: ${LY.readingColumn}px;`,
+  `  --layout-reading-measure: ${LY.readingMeasure};`,
   `  --layout-sticky-gap: ${LY.stickyGap}px;`,
   `  --layout-mast-room: ${LY.mastRoom}px;`,
   "  /* rhythm (reading: D11, the guides' and essays' room between sections) */",
@@ -322,20 +438,37 @@ const sys = [
   `  --key-touch: ${CT.touch}px;`,
   `  --key-mouse: ${CT.mouse}px;`,
   ...Object.entries(CT.named).map(([k, v]) => `  --key-${kebab(k)}: ${v}px;`),
+  ...keyLetters(CT.letters.page),
+  "  /* a record head's row: the same letters in every frame (ActionRow's head form) */",
+  ...headLetters(CT.letters[CT.letters.head]),
   "  /* motion */",
   ...Object.entries(M.curves).map(([k, c]) => `  --curve-${kebab(k)}: ${bezier(c)};`),
   ...Object.entries(M.durations).map(([k, v]) => `  --motion-${kebab(k)}: ${v}ms;`),
+  // the size a disc or key grows in from (motion.springFrom)
+  ...(M.springFrom != null ? [`  --motion-spring-from: ${M.springFrom};`] : []),
   "  /* corners by role (D8): a card's is the frame's density's, set again below */",
   `  --corner-card: ${CR.card.page}px;`,
   `  --corner-picture: ${CR.pictureCard}px;`,
   `  --corner-panel: ${CR.panel}px;`,
+  "  /* the rooms held still (round 2's Holding still): a passing line's room, a name's, a caption's lines, the rails */",
+  `  --hold-line: ${HD.line.px}px;`,
+  `  --hold-stacked-lines: ${HD.stackedLines.lines};`,
+  `  --hold-grow-by: ${HD.growBy.px}px;`,
+  `  --hold-caption-shelf: ${HD.caption.shelf};`,
+  `  --hold-caption-grid: ${HD.caption.grid};`,
+  `  --hold-rail: ${sizeOf(HD.rail)};`,
+  `  --hold-aside: ${sizeOf(HD.aside)};`,
   "  /* layers */",
   ...Object.entries(LA).filter(([k]) => k !== "$about").map(([k, v]) => `  --layer-${kebab(k)}: ${v};`),
+  ...washCss,
+  ...shadowCss,
+  ...heroCss,
   "}",
   "",
   "/* the compact density: the account panes and the Mac and Windows windows (their frames stamp it) */",
   '[data-density="compact"] {',
   ...Object.entries(CT.steps).filter(([, s]) => s.compact !== s.page).map(([k, s]) => `  --key-${kebab(k)}: ${s.compact}px;`),
+  ...keyLetters(CT.letters.compact),
   `  --corner-card: ${CR.card.compact}px;`,
   "}",
   "",
@@ -343,6 +476,7 @@ const sys = [
   "@media (prefers-reduced-motion: reduce) {",
   "  :root {",
   ...Object.keys(M.durations).map((k) => `    --motion-${kebab(k)}: 0ms;`),
+  "    --wash-lift: 0ms;",
   "  }",
   "}",
   "",
@@ -359,6 +493,7 @@ const scales = {
   motion: { curves: M.curves, durations: M.durations, retired: M.retired },
   layers: Object.fromEntries(Object.entries(LA).filter(([k]) => k !== "$about")),
   corner: { card: CR.card, pictureCard: CR.pictureCard, panel: CR.panel },
+  hold: { line: HD.line.px, stackedLines: HD.stackedLines.lines, growBy: HD.growBy.px, caption: { shelf: HD.caption.shelf, grid: HD.caption.grid }, rail: { ...HD.rail, css: sizeOf(HD.rail), why: undefined }, aside: { ...HD.aside, css: sizeOf(HD.aside), why: undefined } },
   density: Object.fromEntries(Object.entries(DN).filter(([k]) => k !== "$about")),
   roles: Object.fromEntries(
     Object.entries(T.roles)
@@ -370,6 +505,9 @@ const scales = {
       }),
   ),
   type: { floor: T.floor, appFloor: T.appFloor },
+  // the room's neutral resolved to its colour, so the web's room math reads one value
+  wash: { room: { ...WA.room, neutral: t.color[WA.room.neutral].hex }, light: WA.light, glass: WA.glass, motion: WA.motion },
+  shadow: { cover: { y: SH.y, blur: SH.blur, spread: SH.spread, light: SH.light, dark: SH.dark } },
 };
 put(
   "packages/cassette-kit/src/system.generated.ts",
@@ -390,7 +528,21 @@ sw.push("  }", "  /// A corner as a share of the side: multiply by the part's wi
 for (const [k, v] of Object.entries(t.shape)) sw.push(`    public static let ${k}: CGFloat = ${v}`);
 sw.push("  }", "  public enum Opacity {");
 for (const [k, v] of Object.entries(t.opacity)) sw.push(`    public static let ${k}: CGFloat = ${v}`);
-sw.push("  }", "  public enum Space {");
+sw.push("  }");
+// the wash behind a record (tokens.json wash): the numbers AmbientCoverBackdrop and CoverTintMath.room hold by hand today
+sw.push(
+  "  /// One wash behind a record: the room (the record's colour at one strength), the light (the cover, blurred and",
+  "  /// scaled past the host) and the glass (the sunken paper, thinnest by the cover). nowplaying/spec.md.",
+  "  public enum Wash {",
+  ...Object.entries(WA.room).map(([k, v]) => (k === "neutral" ? `    /// The warm neutral an unread cover stands in with: the colour role ${v} (CoverTint.neutral).\n    public static let roomNeutral: UInt32 = Color.${v}` : `    public static let room${k[0].toUpperCase()}${k.slice(1)}: Double = ${v}`)),
+  ...Object.entries(WA.light).map(([k, v]) => `    public static let light${k[0].toUpperCase()}${k.slice(1)}: CGFloat = ${v}`),
+  "    /// The glass's alpha at each stop, from the cover's end (0) to the far end (1).",
+  `    public static let glassStops: [(alpha: CGFloat, location: CGFloat)] = [${WA.glass.stops.map(([a, at]) => `(${a}, ${at})`).join(", ")}]`,
+  `    public static let lift: Double = ${WA.motion.lift / 1000}`,
+  `    public static let change: Double = ${WA.motion.change / 1000}`,
+  "  }",
+);
+sw.push("  public enum Space {");
 for (const [k, v] of Object.entries(t.space.names)) sw.push(`    public static let ${k}: CGFloat = ${v}`);
 sw.push("    /// The one spacing list: every gap is one of these.", `    public static let list: [CGFloat] = [${t.space.list.join(", ")}]`);
 // The type roles are `Roles`, as in Taste below: Swift refuses a type member named `Type` (BUG-547). Each
@@ -444,12 +596,39 @@ sw.push(
   `    public static let touch: CGFloat = ${CT.touch}`,
   `    public static let overCover: CGFloat = ${CT.overCover}`,
   `    public static let overCoverMax: CGFloat = ${CT.overCoverMax}`,
+  "    /// A key's words, side room and glyph gap: the display face's capitals at 700 (the website's key, C-rows-model).",
+  `    public static let keyLetters: CGFloat = ${CT.letters.phone.size}`,
+  `    public static let keyTrackEm: CGFloat = ${parseFloat(CT.letters.phone.track)}`,
+  `    public static let keyPad: CGFloat = ${CT.letters.phone.pad}`,
+  `    public static let keyGap: CGFloat = ${CT.letters.phone.gap}`,
   "  }",
   "  /// Corners by role at the phone's density (tokens.json `corner`, the founder's D8).",
   "  public enum Corner {",
   `    public static let card: CGFloat = ${CR.card.phone}`,
   `    public static let pictureCard: CGFloat = ${CR.pictureCard}`,
   `    public static let panel: CGFloat = ${CR.panel}`,
+  "  }",
+  "  /// The rooms a phone holds still (tokens.json `hold`): a passing line's room, a name's lines with the picture on top,",
+  "  /// the least a grown head grows, a caption's lines in a shelf and in a grid.",
+  "  public enum Hold {",
+  `    public static let line: CGFloat = ${HD.line.px}`,
+  `    public static let stackedLines: Int = ${HD.stackedLines.lines}`,
+  `    public static let growBy: CGFloat = ${HD.growBy.px}`,
+  `    public static let captionShelf: Int = ${HD.caption.shelf}`,
+  `    public static let captionGrid: Int = ${HD.caption.grid}`,
+  "  }",
+  "  /// One shadow under a cover (tokens.json `shadow`, the website's --cover-shadow): a CSS box-shadow's numbers, and its",
+  "  /// colour and alpha on each paper. A layer draws it on the cover's path inset by -spread, its radius blur / 2.",
+  "  public enum Shadow {",
+  "    public enum Cover {",
+  `      public static let y: CGFloat = ${SH.y}`,
+  `      public static let blur: CGFloat = ${SH.blur}`,
+  `      public static let spread: CGFloat = ${SH.spread}`,
+  `      public static let light: UInt32 = ${hexInt(SH.light.hex)}`,
+  `      public static let lightAlpha: CGFloat = ${SH.light.alpha}`,
+  `      public static let dark: UInt32 = ${hexInt(SH.dark.hex)}`,
+  `      public static let darkAlpha: CGFloat = ${SH.dark.alpha}`,
+  "    }",
   "  }",
   "  /// How things move (tokens.json `motion`): a curve's four numbers, and durations in seconds.",
   "  public struct Curve: Sendable { public let x1: Double; public let y1: Double; public let x2: Double; public let y2: Double }",
@@ -513,6 +692,27 @@ for (const [k, v] of Object.entries(t.type)) {
 kt.push("    }");
 // the parts' measurements and the shared opacities, as in the Swift file, so Android's pills, discs and
 // headings read the kit instead of being hand-copied again
+kt.push(
+  "    /** One wash behind a record (tokens.json wash; nowplaying/spec.md): the room, the light and the glass. */",
+  "    object Wash {",
+  ...Object.entries(WA.room).map(([k, v]) => (k === "neutral" ? `        /** The warm neutral an unread cover stands in with: the colour role ${v}. */\n        val roomNeutral = Color.${v}` : `        const val room${k[0].toUpperCase()}${k.slice(1)}: Float = ${v}f`)),
+  ...Object.entries(WA.light).map(([k, v]) => `        const val light${k[0].toUpperCase()}${k.slice(1)}: Float = ${v}f`),
+  "        /** The glass's alpha at each stop, from the cover's end (0) to the far end (1), as alpha, location pairs. */",
+  `        val glassStops: List<Pair<Float, Float>> = listOf(${WA.glass.stops.map(([a, at]) => `${a}f to ${at}f`).join(", ")})`,
+  `        const val liftMs: Int = ${WA.motion.lift}`,
+  `        const val changeMs: Int = ${WA.motion.change}`,
+  "    }",
+  "    /** One shadow under a cover (tokens.json shadow, the website's --cover-shadow): a CSS box-shadow's numbers in dp, and its colour on each paper. */",
+  "    object Shadow {",
+  "        object Cover {",
+  `            const val y: Float = ${SH.y}f`,
+  `            const val blur: Float = ${SH.blur}f`,
+  `            const val spread: Float = ${SH.spread}f`,
+  `            const val light: Long = 0x${Math.round(SH.light.alpha * 255).toString(16).toUpperCase().padStart(2, "0")}${SH.light.hex.slice(1).toUpperCase()}`,
+  `            const val dark: Long = 0x${Math.round(SH.dark.alpha * 255).toString(16).toUpperCase().padStart(2, "0")}${SH.dark.hex.slice(1).toUpperCase()}`,
+  "        }",
+  "    }",
+);
 kt.push("    object Opacity {");
 for (const [k, v] of Object.entries(t.opacity)) kt.push(`        const val ${k}: Float = ${v}f`);
 kt.push("    }", "    object Component {");
@@ -558,12 +758,26 @@ kt.push(
   `        const val touch: Float = ${CT.touch}f`,
   `        const val overCover: Float = ${CT.overCover}f`,
   `        const val overCoverMax: Float = ${CT.overCoverMax}f`,
+  "        /** A key's words, side room and glyph gap: the display face's capitals at 700 (the website's key, C-rows-model). */",
+  `        const val keyLetters: Float = ${CT.letters.phone.size}f`,
+  `        const val keyTrackEm: Float = ${parseFloat(CT.letters.phone.track)}f`,
+  `        const val keyPad: Float = ${CT.letters.phone.pad}f`,
+  `        const val keyGap: Float = ${CT.letters.phone.gap}f`,
   "    }",
   "    /** Corners by role at the phone's density (tokens.json `corner`, the founder's D8). */",
   "    object Corner {",
   `        const val card: Float = ${CR.card.phone}f`,
   `        const val pictureCard: Float = ${CR.pictureCard}f`,
   `        const val panel: Float = ${CR.panel}f`,
+  "    }",
+  "    /** The rooms a phone holds still (tokens.json `hold`): a passing line's room, a name's lines with the picture on",
+  "        top, the least a grown head grows, a caption's lines in a shelf and in a grid. */",
+  "    object Hold {",
+  `        const val line: Float = ${HD.line.px}f`,
+  `        const val stackedLines: Int = ${HD.stackedLines.lines}`,
+  `        const val growBy: Float = ${HD.growBy.px}f`,
+  `        const val captionShelf: Int = ${HD.caption.shelf}`,
+  `        const val captionGrid: Int = ${HD.caption.grid}`,
   "    }",
   "    /** How things move (tokens.json `motion`): a curve's four numbers, and durations in milliseconds. */",
   "    data class Curve(val x1: Float, val y1: Float, val x2: Float, val y2: Float)",
@@ -666,13 +880,25 @@ put(`${FORK}/CassetteKitTokens.swift`, sw.join("\n"));
   // the one spacing list, the phone's keys and the motion durations (design wave 3)
   for (const v of t.space.list) light.push(`    <dimen name="kit_space_${v}">${num(v)}dp</dimen>`);
   for (const [k, v] of Object.entries(phoneKeys)) light.push(`    <dimen name="kit_key_${snake(k)}">${num(v)}dp</dimen>`);
+  // a key's words, side room, glyph and glyph gap at the phone's density: the website's key (C-rows-model, wave 6)
+  {
+    const l = CT.letters.phone;
+    light.push(
+      `    <dimen name="kit_key_letters">${num(l.size)}sp</dimen>`,
+      `    <item name="kit_key_track" format="float" type="dimen">${num(parseFloat(l.track))}</item>`,
+      `    <dimen name="kit_key_pad">${num(l.pad)}dp</dimen>`,
+      `    <dimen name="kit_key_gap">${num(l.gap)}dp</dimen>`,
+      `    <dimen name="kit_key_glyph">${num(l.size * 1.25)}dp</dimen>`,
+    );
+  }
   for (const [k, v] of Object.entries(M.durations)) light.push(`    <integer name="kit_motion_${snake(k)}">${v}</integer>`);
   for (const [k, v] of Object.entries(t.opacity)) light.push(`    <item name="kit_opacity_${snake(k)}" format="float" type="dimen">${num(v)}</item>`);
   for (const [comp, spec] of Object.entries(t.component)) {
     for (const [k, v] of Object.entries(spec)) {
       if (typeof v !== "number") continue;
-      // alphas and fractions are plain numbers; everything else is a length
-      const plain = v > 0 && v < 1 && /alpha|ring|fade|from/i.test(k);
+      // alphas and fractions are plain numbers; everything else is a length. The cover glow's
+      // numbers (ambient) are all ratios of the cover, never lengths (AND-25, design wave 6).
+      const plain = comp === "ambient" || (v > 0 && v < 1 && /alpha|ring|fade|from/i.test(k));
       light.push(plain
         ? `    <item name="kit_${snake(comp)}_${snake(k)}" format="float" type="dimen">${num(v)}</item>`
         : `    <dimen name="kit_${snake(comp)}_${snake(k)}">${num(v)}dp</dimen>`);
@@ -685,6 +911,11 @@ put(`${FORK}/CassetteKitTokens.swift`, sw.join("\n"));
     light.push(`    <item name="kit_type_${snake(k)}_tracking" format="float" type="dimen">${num((v.kern ?? 0) / v.size)}</item>`);
   }
   for (const [k, v] of Object.entries(t.shape)) light.push(`    <item name="kit_shape_${snake(k)}" format="float" type="dimen">${num(v)}</item>`);
+  // the one shadow under a cover (tokens.json shadow): its geometry, and its colour on each paper (CoverShadowView)
+  for (const k of ["y", "blur", "spread"]) light.push(`    <dimen name="kit_shadow_cover_${k}">${num(SH[k])}dp</dimen>`);
+  const argb = ({ hex, alpha }) => `#${Math.round(alpha * 255).toString(16).toUpperCase().padStart(2, "0")}${hex.slice(1).toUpperCase()}`;
+  light.push(`    <color name="kit_shadow_cover">${argb(SH.light)}</color>`);
+  dark.push(`    <color name="kit_shadow_cover">${argb(SH.dark)}</color>`);
   put(`${RES}/values/cassette_kit.xml`, xml(light));
   put(`${RES}/values-night/cassette_kit.xml`, xml(dark));
 }

@@ -7,7 +7,7 @@
  * the device holds is enough to find it, the way made for you sends songs), a playlist by its cloud
  * id, a station by its slug on the dial, an artist by name and a few of their songs.
  *
- * A row's `shout` and `answer` are its name as drawn ("On repeat" / "lately"); devices style them
+ * A row's `shout` and `answer` are its name as drawn ("Playlists" / "made for you"; an answer only when its words add something, C-accent); devices style them
  * (the phone sets the shout in capitals). No row carries a reason line: the name says it (founder).
  */
 

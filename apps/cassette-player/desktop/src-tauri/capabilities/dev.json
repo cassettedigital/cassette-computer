@@ -21,6 +21,7 @@
     "allow-check-for-update",
     "allow-install-update",
     "allow-add-music",
+    "allow-restart-cassette",
     "dialog:allow-open"
   ]
 }

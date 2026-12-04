@@ -4,7 +4,7 @@
  * otherwise the section is not drawn at all. Sits above the meter while the two run side by side.
  */
 
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage } from "./types";
 import a from "./album.module.css";
@@ -14,9 +14,8 @@ export function RecordWords({ p }: { p: AlbumPage }) {
   return (
     <section className={a.section} aria-labelledby="words-head">
       <div className={k.wrap}>
-        <SectionHead id="words-head" size="small">
-          <em>{p.title}</em>
-          {p.words.usual ? ", much like their usual." : ", in a few words."}
+        <SectionHead id="words-head" lead={`${p.title},`}>
+          {p.words.usual ? "much like their usual" : "in a few words"}
         </SectionHead>
         <ul className={a.wordList}>
           {p.words.own.map((w) => (

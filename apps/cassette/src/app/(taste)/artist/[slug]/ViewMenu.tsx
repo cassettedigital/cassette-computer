@@ -10,9 +10,9 @@
  * choice that is on. Picking closes the menu.
  */
 
-import { Menu, MenuGroup, MenuRadio } from "@/app/_taste/Menu";
 import { DEFAULT_VIEW, SHOW_LABEL, SORT_LABEL } from "../_lib/rules";
 import type { RecordShow, RecordSort } from "../_lib/types";
+import { Menu, MenuGroup, MenuRadio } from "@discovery/cassette-kit";
 
 type View = { sort: RecordSort; show: RecordShow };
 

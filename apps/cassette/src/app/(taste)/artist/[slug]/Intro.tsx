@@ -16,15 +16,13 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ActionRow } from "@/app/_taste/ActionRow";
 import { ArtistGallery } from "@/app/_taste/ArtistGallery";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { ArtistPhoto } from "@/app/components/ArtistPhoto";
 import { coverClass } from "@/app/_taste/Cover";
 import { CoverGlow } from "@/app/_taste/CoverGlow";
 import { Facts } from "@/app/_taste/Facts";
-import { Icon } from "@/app/_taste/Icon";
-import { PlayButton } from "@/app/_taste/PlayButton";
+import { PlayKey } from "@discovery/cassette-kit/play-key";
 import { Byline } from "@/app/_taste/Quote";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
@@ -36,6 +34,7 @@ import { useFitName } from "./useFitName";
 import { previewOf, type PreviewQueue } from "../_lib/rules";
 import type { ArtistPayload, HeaderPhoto, StackCover } from "../_lib/types";
 import s from "./artist.module.css";
+import { ActionRow, Glyph } from "@discovery/cassette-kit";
 
 /**
  * Preview: one queue from the top, on the shared play button, one line ("Preview Radiohead"; the song's
@@ -51,13 +50,13 @@ function Preview({ name, hear }: { name: string; hear: PreviewQueue<Playable> })
   const more = hear.records > (hear.first ? 1 : 0);
   const what = more ? `${start}, then ${hear.first ? "their other albums" : "their albums"}` : start;
   return (
-    <PlayButton
+    <PlayKey
+      job="action"
       state={mine ? status : "idle"}
       verb={`Preview ${name}`}
       short="Preview"
-      aria-pressed={mine && status === "playing"}
-      aria-label={!mine ? `Preview ${name}: ${what}, from YouTube` : status === "paused" ? `Resume ${name}` : `Pause ${name}`}
-      onClick={() => (mine ? toggle() : playList(hear.queue, 0))}
+      label={!mine ? `Preview ${name}: ${what}, from YouTube` : status === "paused" ? `Resume ${name}` : `Pause ${name}`}
+      onPress={() => (mine ? toggle() : playList(hear.queue, 0))}
     />
   );
 }
@@ -93,7 +92,7 @@ function Photo({ photo, name, gallery, onGone }: { photo: HeaderPhoto; name: str
           <ArtistGallery images={gallery} artistName={name} />
           {/* the count, only when the photo is pointed at or focused (always on a touch screen) */}
           <span className={s.photoCount} aria-hidden="true">
-            <Icon name="photos" size={12} />
+            <Glyph name="photos" size={12} />
             {gallery.length}
           </span>
         </>
@@ -196,10 +195,10 @@ export function Intro({ p, onPhotoGone, surface }: { p: ArtistPayload; onPhotoGo
                 </div>
               </>
             )}
-            <ActionRow className={s.acts} centred>
+            <div className={s.acts}><ActionRow centred>
               {hear && <Preview name={p.name} hear={hear} />}
               <ArtistKey slug={p.slug} name={p.name} source={surface === "web" ? "artist_page" : surface === "desk" ? "desk" : "ios"} app={surface !== "web"} />
-            </ActionRow>
+            </ActionRow></div>
             {/* a claimed artist's own places: their site, their socials */}
             {p.creator.links.length > 0 && (
               <ul className={s.links}>
@@ -207,7 +206,7 @@ export function Intro({ p, onPhotoGone, surface }: { p: ArtistPayload; onPhotoGo
                   <li key={l.key}>
                     <a className={`${k.label} ${s.linkOut}`} href={l.href} target="_blank" rel="noopener noreferrer">
                       {l.label}
-                      <Icon name="out" size={12} />
+                      <Glyph name="out" size={12} />
                     </a>
                   </li>
                 ))}

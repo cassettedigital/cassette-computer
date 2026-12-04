@@ -17,8 +17,8 @@
  * No database imports, so scripts and tests can use it.
  */
 
-import { IMAGE_EXTERNAL_HOSTS, ladderTemplate, type ImageBucket, type ImageKind, type ImageRef } from "@discovery/cassette-kit/images";
-import { mediaUrl } from "../image-url";
+import { IMAGE_EXTERNAL_HOSTS, imageUrl, ladderTemplate, type ImageBucket, type ImageKind, type ImageRef } from "@discovery/cassette-kit/images";
+import { isPremadeCover, mediaUrl, smallCoverUrl } from "../image-url";
 import { R2_DEV_UPLOADS } from "../media-bucket";
 
 const MEDIA_HOST = "https://media.cassette.digital/";
@@ -109,4 +109,20 @@ export function imageRef(stored: string | null | undefined, opts: { kind: ImageK
     ref.h = Math.round(opts.h);
   }
   return ref;
+}
+
+/**
+ * A cover as one plain address for a client that draws it as is in a small row: the older phone builds'
+ * search rows (48pt) and the pickers, which read /api/search's old `coverArtUrl` field, not `image`. A Cover
+ * Art Archive original goes out as the archive's 500px copy and our pre-made grid size as it is
+ * (smallCoverUrl). A cover moved onto our storage is stored as its full original, 1 to 15 MB, so it goes out
+ * as the ladder's 240 size, which the edge makes on first view (BUG-1057, the BUG-818 shape).
+ */
+export function thumbAddress(stored: string | null | undefined): string | null {
+  const small = smallCoverUrl(stored);
+  if (!small || isPremadeCover(small)) return small;
+  const source = imageSource(small);
+  if (!source || source.bucket !== "m" || LADDER.test(small)) return small;
+  const ref = imageRef(small, { kind: "cover" });
+  return ref ? imageUrl(ref, 240) : small;
 }

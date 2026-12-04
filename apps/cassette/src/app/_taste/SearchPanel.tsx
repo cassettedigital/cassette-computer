@@ -22,18 +22,18 @@
  * it's on with the song on top (its song address, lib/share/song-link.ts).
  */
 
-import { useCallback, useMemo, useState, type ReactNode, type RefObject } from "react";
-import { ArtistPhoto } from "@/app/components/ArtistPhoto";
+import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { ArtistPicture } from "./ArtistPicture";
 import type { Typeahead } from "@/lib/search/use-typeahead";
 import { songPath } from "@/lib/share/song-link";
 import { Bars } from "./Bars";
-import { Icon } from "./Icon";
-import { PlayButton, type PlayState } from "./PlayButton";
+import { PlayKey, type Playing as PlayState } from "@discovery/cassette-kit/play-key";
 import { Sleeve } from "./Sleeve";
 import { albumHref, artistHref } from "./links";
 import { usePlayerMaybe } from "./player";
 import type { Playable } from "./play";
 import s from "./searchpanel.module.css";
+import { Glyph, ICON } from "@discovery/cassette-kit";
 
 export type HitKind = "artist" | "album" | "song";
 
@@ -260,16 +260,15 @@ function time(seconds: number | null): string {
 }
 
 /**
- * A match's face: an artist's photo round; with no photo (or a broken one) their best-known cover, square
- * as covers are (ArtistRows' rule); a record's cover; the kit's sleeve when there is nothing to show.
+ * A match's face: an artist is ArtistPicture (their photo, else their best-known cover, always a circle, D46); a
+ * record's or a song's cover; the kit's sleeve when there is nothing to show.
  */
 function Face({ hit, big }: { hit: SearchHit; big?: boolean }) {
-  const [photoGone, setPhotoGone] = useState<string | null>(null);
   const sizes = big ? "96px" : "64px";
-  if (hit.photo && photoGone !== hit.photo) {
+  if (hit.kind === "artist") {
     return (
       <span className={s.face} data-round="">
-        <ArtistPhoto imageUrl={hit.photo} name={hit.name} bare sizes={sizes} onError={() => setPhotoGone(hit.photo)} />
+        <ArtistPicture name={hit.name} photo={hit.photo} cover={hit.image} sizes={sizes} />
       </span>
     );
   }
@@ -295,7 +294,7 @@ function PreviewKey({ hit, st, onPress }: { hit: SearchHit; st: PreviewState; on
         onPress();
       }}
     >
-      <Icon name={moving ? "pause" : "play"} size={14} />
+      <Glyph name={moving ? "pause" : "play"} size={14} />
     </button>
   );
 }
@@ -306,7 +305,7 @@ type RowProps = {
   "aria-selected": boolean;
   "data-lit"?: true;
   onMouseDown: (e: { preventDefault: () => void }) => void;
-  onMouseEnter: () => void;
+  onMouseMove: (e: MouseEvent) => void;
   onClick: () => void;
 };
 
@@ -368,6 +367,16 @@ export function SearchPanel({
   onLight: (id: string) => void;
   onPick: (id: string) => void;
 }) {
+  // The pointer lights a row only once it moves (BUG-1152). The panel opens, and its rows shift as letters are typed,
+  // under a pointer that is resting where it was: the browser then reports the pointer over a row it never went to, and
+  // lighting that row made Enter open it instead of the top result. The first report after the panel opens only says
+  // where the pointer is; a row takes the light when the pointer has moved from there.
+  const restingAt = useRef<{ x: number; y: number } | null>(null);
+  const moved = (e: MouseEvent) => {
+    const was = restingAt.current;
+    restingAt.current = { x: e.clientX, y: e.clientY };
+    return was !== null && (was.x !== e.clientX || was.y !== e.clientY);
+  };
   const groups: Array<{ kind: HitKind; list: SearchHit[] }> = [];
   for (const h of hits) {
     const g = groups.find((x) => x.kind === h.kind);
@@ -380,7 +389,9 @@ export function SearchPanel({
     "aria-selected": lit === rid,
     "data-lit": lit === rid || undefined,
     onMouseDown: (e) => e.preventDefault(),
-    onMouseEnter: () => onLight(rid),
+    onMouseMove: (e) => {
+      if (moved(e) && lit !== rid) onLight(rid);
+    },
     onClick: () => onPick(rid),
   });
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -398,17 +409,9 @@ export function SearchPanel({
               <span className={s.topName}>{top.name}</span>
             </span>
             {preview.can(top.id) && (
-              <PlayButton
-                className={s.topPlay}
-                state={topState === "none" || topState === "pending" ? "idle" : topState}
-                verb="Preview"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  preview.press(top.id);
-                }}
-              />
+              <span className={s.topPlay}>
+                <PlayKey job="action" state={topState === "none" || topState === "pending" ? "idle" : topState} verb="Preview" echo onPress={() => preview.press(top.id)} />
+              </span>
             )}
           </div>
         )}
@@ -435,7 +438,7 @@ export function SearchPanel({
         )}
         <div className={`${s.row} ${s.all}`} {...row("all")}>
           <span className={s.allKey} aria-hidden="true">
-            <Icon name="search" size={16} />
+            <Glyph name="search" size={ICON.small} />
           </span>
           <span className={s.text}>
             <span className={s.name}>Search everything for “{query}”</span>

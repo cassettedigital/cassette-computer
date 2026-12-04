@@ -16,7 +16,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { signOut as signOutOfSite } from "next-auth/react";
-import { Field, Input, Key, Note } from "@discovery/cassette-kit";
+import { Field, Input, Note, Button } from "@discovery/cassette-kit";
 import { openOutside } from "@/lib/open-outside";
 import { CONFIRM_WORD, typedConfirms } from "@/lib/account-delete";
 import { QuietKey, Setting, SettingForm } from "@/app/settings/_parts/parts";
@@ -112,12 +112,12 @@ export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
           onSubmit={submit}
           keys={
             <>
-              <Key type="submit" tone="danger" disabled={!ready}>
+              <Button look="line" tone="danger" type="submit" disabled={!ready} states={["Delete my account", "Deleting…"]}>
                 {pending ? "Deleting…" : "Delete my account"}
-              </Key>
-              <Key tone="plain" onClick={cancel} disabled={pending}>
+              </Button>
+              <Button look="word" onClick={cancel} disabled={pending}>
                 Cancel
-              </Key>
+              </Button>
               {error && (
                 <Note tone="danger" as="span">
                   {error}

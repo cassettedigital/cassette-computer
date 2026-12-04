@@ -1,0 +1,84 @@
+/*
+ * A chip (Chip.tsx): a small outlined capsule in the label type at the frame's chip step, lit in the paper's ink when
+ * pressed. Its colours are the paper's it sits on: the website's stock, or the player kit's where a frame paints only
+ * those. The chip's class is doubled in its rules, so a chip that is a link outweighs the website paper's `.root a`.
+ */
+.chip.chip {
+  --c-ink: var(--ink-e, var(--pk-text-primary));
+  --c-line: var(--ink-4, color-mix(in srgb, var(--pk-text-primary) 38%, transparent));
+  --c-wash: var(--wash, color-mix(in srgb, var(--pk-text-primary) 7%, transparent));
+  --c-fill: var(--fill, var(--pk-fill-selected));
+  --c-on-fill: var(--on-fill, var(--bg, var(--pk-text-on-fill)));
+  --c-ring: var(--ring, 0 0 0 2px var(--pk-text-primary));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--key-chip);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill, var(--pk-r-pill));
+  background: transparent;
+  color: var(--c-ink);
+  font: var(--t-label, var(--pk-t-section-label));
+  letter-spacing: var(--t-label-track, 0.06em);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-quick) var(--curve-move),
+    background-color var(--motion-quick) var(--curve-move),
+    color var(--motion-quick) var(--curve-move);
+  -webkit-tap-highlight-color: transparent;
+}
+/* in a compact frame the kit's paper comes first (the website paper's names can reach in from outside it) */
+:global([data-density="compact"]) .chip.chip {
+  --c-ink: var(--pk-text-primary, var(--ink-e));
+  --c-line: color-mix(in srgb, var(--c-ink) 38%, transparent);
+  --c-wash: color-mix(in srgb, var(--c-ink) 7%, transparent);
+  --c-fill: var(--pk-fill-selected, var(--fill));
+  --c-on-fill: var(--pk-text-on-fill, var(--bg));
+  --c-ring: 0 0 0 2px var(--c-ink);
+}
+.chip.chip > svg {
+  flex: none;
+}
+/* in a row of choices, which wraps (ActionRow form="chips": FilterBar), a chip is never wider than the row: one whose
+   words run longer than a phone's row (Search's "Try a vibe" sentences) wraps them inside itself and grows a line,
+   rather than running off the edge (BUG-1093). A chip that fits keeps its one line and its height. */
+:global([data-form="chips"]) > .chip.chip {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--key-chip);
+  padding-block: var(--space-4);
+  white-space: normal;
+}
+.chip.chip:hover {
+  border-color: var(--c-ink);
+  background: var(--c-wash);
+}
+.chip.chip[aria-pressed="true"],
+.chip.chip[aria-current="true"] {
+  border-color: var(--c-fill);
+  background: var(--c-fill);
+  color: var(--c-on-fill);
+}
+.chip.chip:focus-visible {
+  outline: none;
+  box-shadow: var(--c-ring);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-12);
+}
+.label {
+  margin: 0;
+  font: var(--t-label);
+  letter-spacing: var(--t-label-track);
+  text-transform: uppercase;
+  color: var(--ink-3, var(--pk-text-secondary));
+}
+:global([data-density="compact"]) .label {
+  color: var(--pk-text-secondary, var(--ink-3));
+}

@@ -19,11 +19,11 @@ export function CoverMark({ on }: { on: boolean }) {
   return <span className={c.mark} data-on={on || undefined} aria-hidden="true" />;
 }
 
-/** The one caption under a cover. */
-export function CoverCaption({ title, meta }: { title: ReactNode; meta?: ReactNode }) {
+/** The one caption under a cover: in a grid by default; `shelf` for a sideways shelf, where the name takes one line. */
+export function CoverCaption({ title, meta, shelf }: { title: ReactNode; meta?: ReactNode; shelf?: boolean }) {
   return (
     <>
-      <span className={c.title}>{title}</span>
+      <span className={c.title} data-shelf={shelf || undefined}>{title}</span>
       {meta ? <span className={c.meta}>{meta}</span> : null}
     </>
   );

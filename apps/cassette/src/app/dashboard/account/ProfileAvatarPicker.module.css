@@ -1,114 +1,313 @@
-/* Sticker avatar picker: a featured row + an "expand" key that reveals the whole set, on the player kit's
-   paper. Each sticker renders through AvatarDisc, so a chip looks exactly like the avatar it will become.
-   Selection reads as a ring in the kit's one primary fill; hover as a faint ring; no rules anywhere. */
+/* The account picture picker, on the player kit's paper: what you wear at the top, big enough to work on, then the
+   board of choices (faces first, then letters and a photo), or the maker in its place while you edit. Every choice is
+   the kit's PictureChoice, all one size on one set of columns; this sheet only lays them out. No rules anywhere. */
 
 .picker {
+  container-type: inline-size;
   display: grid;
-  gap: 20px;
-}
-/* the avatar keeps its own size at the head of the column */
-.picker > :first-child {
-  justify-self: start;
+  gap: 24px;
 }
 
-.row {
-  display: flex;
+/* ── The top: the preview, its name and its keys ── */
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  column-gap: 24px;
+}
+/* while the maker is open the picker is all the page shows: the rest of its own section steps away (the account's
+   other settings do too, settings.module.css .page) */
+.picker[data-making] ~ * {
+  display: none;
 }
 
-.chip {
-  /* flex:none so a crowded row WRAPS instead of shrinking a disc into an
-     oblong: the action discs were flex children that squished horizontally. */
-  flex: none;
-  display: inline-flex;
-  border: none;
-  background: none;
-  padding: 0;
-  border-radius: 50%;
-  line-height: 0;
-  cursor: pointer;
-  box-shadow: 0 0 0 4px transparent;
-  transition: box-shadow 0.15s ease;
-}
-.chip:disabled {
-  cursor: wait;
-}
-.chip:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--pk-surface-base),
-    0 0 0 4px var(--pk-text-primary);
-}
-.chip:hover {
-  box-shadow:
-    0 0 0 2px var(--pk-surface-base),
-    0 0 0 4px color-mix(in srgb, var(--pk-text-primary) 22%, transparent);
-}
-/* Selected wins over hover (declared last, same-specificity tiebreak). */
-.chipSelected,
-.chipSelected:hover {
-  box-shadow:
-    0 0 0 2px var(--pk-surface-base),
-    0 0 0 4px var(--pk-fill-selected);
-}
-
-/* Action discs (upload / expand): soft filled circles at the avatar's footprint, so they read as "do
-   something" and keep the row's rhythm. */
-.actionDisc {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+/* while the maker is open its top (what you wear, the keys, the tabs) stays in view as the rows scroll under it, above
+   them, on the pane's paper */
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-sticky);
   display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
-  color: var(--pk-text-secondary);
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+  gap: var(--space-16);
+  /* its paper reaches a little past the column, over a lit choice's ring as it scrolls under */
+  margin-inline: calc(-1 * var(--space-8));
+  padding: 0 var(--space-8) var(--space-12);
+  /* the page's own paper, grain and all (the taste frame's --surface), so it never reads as a box laid over the page */
+  background: var(--surface, var(--pk-surface-base));
 }
-.chip:hover .actionDisc {
+/* stuck, a hairline under it says the rows pass beneath */
+.pinned[data-stuck] {
+  box-shadow: 0 1px 0 var(--pk-hairline);
+}
+/* stuck at the top of what scrolls: paper over the strip above it too (the pane's top margin), so rows scrolling past
+   never show through there; at rest it isn't there, so nothing on the page moves */
+.pinned[data-stuck]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--pane-top, 0px);
+  background: var(--surface, var(--pk-surface-base));
+}
+/* where the top sits in the page, so the picker can tell when it has stuck */
+.pinMark {
+  display: block;
+  height: 0;
+}
+.side {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+  align-content: center;
+  min-width: 0;
+}
+.wornName {
+  font: var(--t-head-small);
+  letter-spacing: var(--t-head-small-track);
+  text-transform: uppercase;
   color: var(--pk-text-primary);
-  background: color-mix(in srgb, var(--pk-text-primary) 13%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
-.chipSelected .actionDisc {
-  color: var(--pk-text-on-fill);
-  background: var(--pk-fill-selected);
-}
-
-/* The expand chevron flips when the library is open. */
-.moreChev {
-  transition: transform 0.18s ease;
-}
-.moreChevOpen {
-  transform: rotate(180deg);
+/* what a person's own face is fighting, in a plain line under its name; always a line, so the keys never move */
+.hint {
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  color: var(--pk-text-secondary);
+  min-height: 1lh;
 }
 
-/* ── The full library, revealed on expand: on the raised paper, no outline ── */
-.panel {
-  margin-top: 14px;
-  border-radius: var(--pk-r-panel);
-  background: var(--pk-surface-raised);
-  padding: 14px;
-}
-.libgrid {
+/* ── The board: every line on the same columns (--cols of --choice, set from the column's width), so each choice
+   lines up with the one above it ── */
+.board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 52px);
-  gap: 14px;
-  max-height: 320px;
-  overflow-y: auto;
-  justify-content: space-between;
-  /* Center each chip in its cell: grid items default to stretch, which pulled
-     the discs (and their selection ring) into ovals. */
+  gap: var(--space-12);
+}
+.line {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--choice));
+  gap: var(--space-12);
+  align-items: end;
+}
+.groupLabel {
+  font: var(--t-label);
+  letter-spacing: var(--t-label-track, 0.08em);
+  text-transform: uppercase;
+  color: var(--pk-text-secondary);
+  white-space: nowrap;
+}
+/* the labels read on one line with the key beside them */
+.labels {
+  align-items: baseline;
+}
+/* the letters and the photo start a group of their own, a little apart from the faces */
+.nextGroup {
+  margin-top: var(--space-12);
+}
+/* Faces on the left, More faces ending where the faces end */
+.labelStart {
+  grid-row: 1;
+  grid-column: 1 / span 3;
+}
+.labelEnd {
+  grid-row: 1;
+  grid-column: -4 / -1;
+  justify-self: end;
+}
+/* the letters under the first four faces; the photo in the last column, under Make your own face, so the two places
+   for your own sit one above the other */
+.labelLetters,
+.letters {
+  grid-row: 1;
+  grid-column: 1 / span 4;
+}
+.labelPhoto,
+.photo {
+  grid-row: 1;
+  grid-column: -2;
+}
+.labelPhoto {
+  justify-self: end;
+}
+.letters {
+  display: grid;
+  grid-template-columns: repeat(4, var(--choice));
+  gap: var(--space-12);
+}
+/* More faces: four more of each scene, in the scene's own column; six across, one block for each line of faces */
+.more {
+  display: grid;
+  gap: var(--space-16);
+}
+.moreCol {
+  grid-row: 1;
+  grid-column: var(--col);
+  display: grid;
+  grid-template-columns: var(--choice);
+  gap: var(--space-12);
+}
+.moreName {
+  font: var(--t-label);
+  letter-spacing: var(--t-label-track, 0.08em);
+  text-transform: uppercase;
+  color: var(--pk-text-secondary);
+  text-align: center;
+  min-height: 2lh;
+  display: grid;
+  align-content: end;
   justify-items: center;
-  align-items: center;
+  /* a name wider than its column (Hip-hop on a phone) spills evenly into the gaps either side, never moving the column */
+  justify-self: center;
+  white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chip,
-  .actionDisc,
-  .moreChev {
-    transition: none;
+/* a face still being dealt, at its line's size */
+.waiting {
+  width: var(--choice, 44px);
+  height: var(--choice, 44px);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
+}
+
+/* A letter look's or a head's preview: the avatar's own ground (AvatarDisc's photo key) at the chip's size. */
+.letterDisc {
+  width: var(--disc);
+  height: var(--disc);
+}
+.letterCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.headDisc {
+  display: block;
+  width: var(--disc);
+  height: var(--disc);
+  border-radius: 50%;
+}
+.headDisc :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── The worn head comes alive as it changes (the founder, 2026-11-27: "eyes blinking into place, hats dropping on
+   their head, hair shrinking"). Every move is the kit's spring, a part growing in where it sits, and a new face's
+   parts arrive a beat apart. Each picture is drawn afresh, so a move plays every time; under reduced motion the
+   tokens are 0 and nothing moves. ── */
+.headDisc :global([data-part]) {
+  transform-box: fill-box;
+}
+/* a new face, or a change the whole head carries: the disc pops where it sits */
+.headDisc[data-moved~="all"] :global(svg),
+.headDisc[data-moved~="disc"] :global(svg) {
+  animation: disc-in var(--motion-spring) var(--curve-spring) both;
+}
+/* the hat drops onto the head */
+.headDisc[data-moved~="all"] :global([data-part="hat"]),
+.headDisc[data-moved~="hat"] :global([data-part="hat"]) {
+  animation: hat-drop var(--motion-spring) var(--curve-spring) both;
+}
+/* the eyes blink open */
+.headDisc[data-moved~="all"] :global([data-part="eye"]),
+.headDisc[data-moved~="eye"] :global([data-part="eye"]) {
+  transform-origin: 50% 50%;
+  animation: eye-blink var(--motion-spring) var(--curve-spring) both;
+}
+/* the hair settles onto the head, a touch too big first */
+.headDisc[data-moved~="all"] :global(:is([data-part="hair"], [data-part="fringe"], [data-part="back"])),
+.headDisc[data-moved~="hair"] :global(:is([data-part="hair"], [data-part="fringe"], [data-part="back"])) {
+  transform-origin: 50% 100%;
+  animation: hair-settle var(--motion-spring) var(--curve-spring) both;
+}
+/* glasses slide back onto the face */
+.headDisc[data-moved~="all"] :global([data-part="wear"]),
+.headDisc[data-moved~="wear"] :global([data-part="wear"]) {
+  animation: wear-slide var(--motion-spring) var(--curve-spring) both;
+}
+/* what hangs from the ear, a beard and a choker grow in where they sit */
+.headDisc[data-moved~="all"] :global(:is([data-part="ear"], [data-part="neck"])),
+.headDisc[data-moved~="ear"] :global([data-part="ear"]),
+.headDisc[data-moved~="neck"] :global([data-part="neck"]) {
+  transform-origin: 50% 50%;
+  animation: part-grow var(--motion-spring) var(--curve-spring) both;
+}
+.headDisc[data-moved~="all"] :global([data-part="face"]),
+.headDisc[data-moved~="face"] :global([data-part="face"]) {
+  transform-origin: 50% 0;
+  animation: beard-grow var(--motion-spring) var(--curve-spring) both;
+}
+/* a new face's parts a beat apart: hair with the pop, then the eyes, the extras, and the hat last */
+.headDisc[data-moved~="all"] :global([data-part="eye"]) {
+  animation-delay: calc(var(--motion-quick) * 0.5);
+}
+.headDisc[data-moved~="all"] :global(:is([data-part="wear"], [data-part="ear"], [data-part="face"], [data-part="neck"])) {
+  animation-delay: calc(var(--motion-quick) * 0.8);
+}
+.headDisc[data-moved~="all"] :global([data-part="hat"]) {
+  animation-delay: var(--motion-quick);
+}
+@keyframes disc-in {
+  from {
+    transform: scale(0.9);
+  }
+}
+@keyframes hat-drop {
+  from {
+    transform: translateY(-10px);
+  }
+}
+@keyframes eye-blink {
+  from {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes hair-settle {
+  from {
+    transform: scale(1.1);
+  }
+}
+@keyframes wear-slide {
+  from {
+    transform: translateX(6px);
+  }
+}
+@keyframes part-grow {
+  from {
+    transform: scale(0.4);
+  }
+}
+@keyframes beard-grow {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+
+/* ── The maker, in the groups' place ── */
+.maker {
+  display: grid;
+  gap: var(--space-16);
+}
+.makerRow {
+  display: grid;
+  gap: 8px;
+}
+/* each row's looks as big as the column lets its count be on one line, up to 56 */
+/* --chip and --cols come from the pane's width (HeadMaker.tsx makerSizes): one size for every look, colours half it */
+.makerGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--chip));
+  gap: 12px;
+  justify-content: start;
+}
+
+@container (max-width: 520px) {
+  /* a narrow column: the picture over its keys, so the one row of keys has the whole width */
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-16);
   }
 }

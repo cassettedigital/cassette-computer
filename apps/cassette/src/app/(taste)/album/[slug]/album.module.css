@@ -78,6 +78,17 @@
   overflow-wrap: break-word;
   color: var(--ink-e);
 }
+/* past its room (Opener's useNameRoom, E-record-head): the section heading's size, its floor. Past that it wraps for
+   every line it needs, never cut on its own page (the founder, 2026-11-27) */
+.page .title[data-step] {
+  font: var(--t-head-small-page);
+  letter-spacing: var(--t-head-small-track);
+}
+/* a name that outgrows the cover only just: the head grows by a row gap at least, the room taken above the name, so
+   the buttons clearly leave the cover's foot (useNameRoom sets the lift) */
+.lockup[data-grow] {
+  padding-top: var(--lift);
+}
 .artist {
   margin: 20px 0 0;
   font: italic 400 28px/1.15 var(--f-serif);
@@ -133,6 +144,8 @@
 /* the row of buttons: the shared ActionRow (one line at every width; the Buy menu hangs from it) */
 .actions {
   margin-top: 30px;
+  /* the row inside takes its width from here (it contains its own) */
+  width: 100%;
 }
 
 /* ═══ shared section frame: one gap between sections, the kit's --sec ═══ */
@@ -531,12 +544,6 @@ button.row:focus-visible .n > b,
   justify-content: center;
   margin-top: 28px;
 }
-.writing {
-  margin: 0;
-  font: italic 400 24px/1.3 var(--f-serif);
-  color: var(--ink-e);
-}
-
 /* ═══ the record in words (RecordWords.tsx): its own words as quiet chips, the artist's words beneath ═══ */
 .wordList {
   display: flex;
@@ -656,23 +663,6 @@ button.row:focus-visible .n > b,
 .mb[data-fade="both"] {
   mask-image: linear-gradient(to right, transparent, #000 64px, #000 calc(100% - 64px), transparent);
 }
-.mbTile {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* a cover we do not have: its title typeset in the sleeve */
-.mbNoArt {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: end;
-  padding: 10px;
-  font: 700 15px/1 var(--f-display);
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
 /* ═══ 6. Albums like: the shared covers on More by's columns, in whole rows only (the founder, 2026-11-06:
       one short row says that's all there is; a short second one says we stopped in the wrong place). The
       page asks for more than fits (FURTHER_ASK) and the shelf keeps two full rows when it has them, else
@@ -743,6 +733,7 @@ button.row:focus-visible .n > b,
   margin-left: -6px;
 }
 .chev {
+  display: inline-flex;
   transition: rotate 0.2s var(--ease);
 }
 .pill[aria-expanded="true"] .chev {
@@ -778,8 +769,9 @@ button.row:focus-visible .n > b,
 
 /* ═══ phone (below 760) ═══ */
 @container taste (width < 760px) {
+  /* the opener ends close under its keys on a phone (the founder, 2026-11-29: "The padding under 'save' is too thick") */
   .opener {
-    padding: 8px 0 56px;
+    padding: 8px 0 var(--space-32);
   }
   .openGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -914,10 +906,6 @@ button.row:focus-visible .n > b,
   .grades {
     gap: 12px 22px;
   }
-  .writing {
-    font-size: 21px;
-  }
-
   .meterRow {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -973,12 +961,14 @@ button.row:focus-visible .n > b,
 
 /* ═══ inside the iPhone app (html[data-surface="app"], lib/app-surface.ts) ═══
    The top of the page reads like the app's own album screen, so a record opened from the radio or a link isn't
-   another app (the founder, 2026-10-31): the cover centred at the app's size, the title a size down, the artist
-   in the record's colour, the facts as one line (Opener.tsx), Preview and Buy as two equal halves like its Play
-   and Shuffle, and the songs straight under them as its list is, the previews after. Press, More by and the rest
-   stay the page's own. */
+   another app (the founder, 2026-10-31): the cover centred at the app's size, the name the stacked title above
+   (fitted big, 36 to 76, as the app's own head draws it since round 1202), the artist in the record's colour, the
+   facts as one line (Opener.tsx), on the app's head rhythm (the kit's hero numbers, system.css --hero-*), and the
+   songs straight under the keys as its list is, the previews after. The keys are the website's one row (Preview, Buy with its menu, Save), centred: the
+   app's own keys sit at their own widths now, not in halves (wave 6), and a grid of halves put the whole row in
+   one half (BUG-1241). Press, More by and the rest stay the page's own. */
 .factLine {
-  margin: 14px 0 0;
+  margin: var(--hero-line-to-meta) 0 0;
   font: var(--t-label);
   line-height: 1.2;
   letter-spacing: var(--t-label-track);
@@ -987,36 +977,25 @@ button.row:focus-visible .n > b,
 }
 @container taste (width < 760px) {
   :global(html[data-surface="app"]) .opener {
-    padding: 4px 0 36px;
+    padding: 4px 0 var(--hero-bottom);
   }
   :global(html[data-surface="app"]) .openGrid {
-    row-gap: 24px;
+    row-gap: var(--hero-cover-to-title);
   }
   :global(html[data-surface="app"]) .coverCol {
-    width: min(100%, 240px);
-  }
-  :global(html[data-surface="app"]) .title {
-    font-size: clamp(26px, min(calc(100cqi / (var(--word) * 0.5)), calc(100cqi * 2.4 / var(--len, 12))), 34px);
-    line-height: 0.95;
+    width: min(100%, var(--hero-cover));
   }
   :global(html[data-surface="app"]) .page .artist {
-    margin-top: 8px;
+    margin-top: var(--hero-title-to-line);
     font-size: 23px;
   }
   :global(html[data-surface="app"]) .page .artist a {
     color: var(--accent-ink, var(--accent-c));
   }
-  /* the iPhone app's two keys share the row in halves; the account window's side panel (data-frame="panel",
-     lib/app-surface) keeps the website's one row, Want it included, since it has room */
+  /* the keys sit the app's gap under the facts' one line; the account window's side panel (data-frame="panel",
+     lib/app-surface) keeps the website's spacing */
   :global(html[data-surface="app"]:not([data-frame="panel"])) .actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 22px;
-  }
-  :global(html[data-surface="app"]:not([data-frame="panel"])) .actions > *,
-  :global(html[data-surface="app"]:not([data-frame="panel"])) .actions > div > button {
-    width: 100%;
+    margin-top: var(--hero-meta-to-keys);
   }
   /* the songs follow the buttons with no head, as the app's list does; the previews come after them */
   :global(html[data-surface="app"]) .section:global(#songs) {
@@ -1043,13 +1022,95 @@ button.row:focus-visible .n > b,
 }
 
 
-/* ── the share key beside each song (ShareSong.tsx): its own column after the row, faint until the row
-   is pointed at or holds the focus, always faintly there on a touch screen, which can't point ── */
+/* ── Buy and Save (CoverActions' row form) at the end of each song's leader, then the share key (ShareSong.tsx) in its
+   own column after the row, on the website. Pointed at or holding the focus, the whole row lies on the wash, the
+   leader steps aside and the keys come up where it ran, just before the length; the share key is always faintly
+   there on a touch screen, which can't point ── */
 .item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 2px;
+  column-gap: var(--space-4);
+  border-radius: var(--r-small);
+  transition: background-color var(--motion-quick) var(--curve-move);
+}
+.item > button.row:hover,
+.item > button.row[aria-pressed="true"] {
+  background: none;
+}
+.item:has(> button.row[aria-pressed="true"]) {
+  background: var(--wash);
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
+    background: var(--wash);
+  }
+  .item:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .tLine::after {
+    opacity: 0;
+  }
+}
+/* the row and its keys in one cell: the keys at its end, as far in from it as the length and the row's own edge, so
+   they meet the leader's end. The length holds the room of the longest (10:00 and up), so every row's keys sit alike */
+.rowCell {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+.rowCell > * {
+  grid-area: 1 / 1;
+}
+.item .row {
+  padding-inline-end: var(--space-8);
+  column-gap: var(--space-12);
+}
+.item .len {
+  min-width: 5ch;
+  text-align: end;
+}
+.rowKeys {
+  /* one-line songs: the smaller key, so the pair keeps room above and below inside the row's wash */
+  --row-key: var(--key-nudge);
+  --row-key-pad: var(--space-12);
+  justify-self: end;
+  margin-inline-end: calc(var(--space-8) + var(--space-12) + 5ch);
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  pointer-events: none;
+}
+.rowKeys > * {
+  pointer-events: auto;
+}
+/* the title never runs under the keys: the leader keeps four row keys' room at its end (they take a little over three),
+   and without a leader (a narrow column) the title keeps it beside it */
+.item .tLine::after {
+  transition: opacity var(--motion-quick) var(--curve-move);
+}
+@container taste (width >= 760px) {
+  .item .tLine::after {
+    min-width: calc(var(--key-row) * 4);
+  }
+}
+@container taste (width < 760px) {
+  .item .t {
+    padding-inline-end: calc(var(--key-row) * 4);
+  }
+}
+/* a touch screen shows Save alone, always: the leader (at its own least) stops short of it */
+@media (hover: none) {
+  .item .tLine::after {
+    min-width: var(--space-20);
+  }
+  .item .t {
+    padding-inline-end: calc(var(--key-row) + var(--space-8));
+  }
+}
+/* and so does a phone's width with a mouse (a narrow window): four keys' room left the titles a strip on the left,
+   wrapping word by word (the founder, 2026-11-29: "Why is the tracklist ... so far to the left"); the row shows Save
+   alone, as a touch screen does (cover-actions.module.css), and the title takes the column */
+@container taste (width < 560px) {
+  .item .t {
+    padding-inline-end: calc(var(--key-row) + var(--space-8));
+  }
 }
 .share {
   opacity: 0;
@@ -1061,6 +1122,12 @@ button.row:focus-visible .n > b,
   opacity: 1;
 }
 @media (hover: none) {
+  .share {
+    opacity: 0.7;
+  }
+}
+/* and at a phone's width with a mouse, as the row's Save above: the column it holds is never left empty */
+@container taste (width < 560px) {
   .share {
     opacity: 0.7;
   }

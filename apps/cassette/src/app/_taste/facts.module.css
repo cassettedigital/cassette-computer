@@ -71,3 +71,16 @@
     font-size: 17px;
   }
 }
+/* never one fact alone on a line (the founder, 2026-11-29: "'duration' on the second line looks awful"): on a phone's
+   width four facts sit two and two, five or six in threes; up to three keep their one line */
+@container taste (width < 560px) {
+  .facts[data-n="4"] {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  .facts[data-n="5"],
+  .facts[data-n="6"] {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+}

@@ -2,10 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { shareCard } from "@/lib/share-card";
 import type { Session } from "next-auth";
 import { APP_SURFACE_SCRIPT } from "@/lib/app-surface";
+import { WHO_PAINT } from "@/lib/who-face";
 import { DESKTOP_LINKS_SCRIPT, DESKTOP_SHELL_SCRIPT } from "@/lib/desktop-shell";
 import { Barlow_Condensed, DM_Mono, Newsreader } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { RealVisitor } from "@/app/components/RealVisitor";
 import { Providers } from "./providers";
+import { PaidLinksProvider } from "@/lib/affiliates/paid-links";
+import { storeLinksEarn } from "@/lib/affiliates/physical-stores";
 import { isTokenMode } from "@/lib/player-client";
 import { loadDashboardShell } from "@/lib/desktop-session";
 import { IMAGE_HOST } from "@discovery/cassette-kit/images";
@@ -15,11 +19,11 @@ import { ReportProblem } from "@/app/components/ReportProblem";
 import { FeedbackCorner } from "@/app/components/FeedbackCorner";
 import { AppSurface } from "@/app/components/AppSurface";
 import { InPageLinks } from "@/app/components/InPageLinks";
-import { ROW_FIT_SCRIPT } from "@/app/_taste/row-fit";
 import "./globals.css";
 // the design system's scales as custom properties (design wave 3): the one spacing list, layout, rhythm, keys by
 // density, motion and layers. New names only; nothing draws from them on its own.
 import "@discovery/cassette-kit/system.css";
+import { ROW_FIT_SCRIPT } from "@discovery/cassette-kit";
 
 /**
  * Fonts loaded at build time via next/font — self-hosted, zero external requests,
@@ -83,6 +87,8 @@ export const viewport: Viewport = {
   ],
 };
 
+const IMPACT_SITE_VERIFICATION = "0361857a-ca81-4b9c-9f9b-036d149e1275";
+
 const LIGHT = "background:#f3eadb";
 const UNDER_PAGE = [
   "html,body{background:#1c1913}",
@@ -128,6 +134,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     // the scripts below set data-paper and data-shell on <html> before React starts: expected, not a mismatch
     <html lang="en" className={`${display.variable} ${displayItalic.variable} ${mono.variable} ${serif.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Impact's site check for the Barnes & Noble application (2026-11-26). It proves we own the site and
+            does nothing else. Written exactly as Impact gives it, name then value, because its checker may
+            read the tag as text. */}
+        <meta name="impact-site-verification" {...{ value: IMPACT_SITE_VERIFICATION }} />
+      </head>
       <body>
         {/* Desktop app cold-start: the external stylesheet (globals.css, which
             sets body{background}) needs a round trip to fetch + parse before it
@@ -147,11 +159,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             time ("cs-who", in or out, kept by the Masthead once the session answers) goes on as data-who the
             same way, so the masthead draws for the right person from its first frame instead of showing Save a
             seat until the session answers (the founder, 2026-11-17: "I always see a flash of the 'save a seat'
-            button"). */}
+            button"). While it says "in", the face the account key drew last time ("cs-face", lib/who-face.ts) goes on
+            too, so the key shows the person from its first frame, not the empty face until the session answers (the
+            founder, 2026-11-30). Just after a sign-in, the sign-in's own hand-off ("cs-signed-in") says both first,
+            so that first page draws the person too (BUG-1239). */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var h=document.documentElement,p=localStorage.getItem("cs-paper"),w=localStorage.getItem("cs-who");if(p==="light"||p==="dark")h.setAttribute("data-paper",p);if(w==="in"||w==="out")h.setAttribute("data-who",w);}catch(e){}',
+              'try{var p=localStorage.getItem("cs-paper");if(p==="light"||p==="dark")document.documentElement.setAttribute("data-paper",p);}catch(e){}' +
+              WHO_PAINT,
           }}
         />
         {/* Covers land softly (the founder, 2026-11-11: "a gentle and timed fade in"): a cover marked data-lands
@@ -202,7 +218,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href={IMAGE_HOST} />
         <link rel="dns-prefetch" href={IMAGE_HOST} />
         <Providers initialSession={desktopSession} tokenMode={desktopMode}>
-          {children}
+          <PaidLinksProvider value={storeLinksEarn()}>{children}</PaidLinksProvider>
           {/* The Feedback key in a corner of every page, for signed-in people (so inside Providers, which knows
               who is signed in); not in the desktop app's window, whose bottom left is its account menu over the
               player bar. */}
@@ -215,6 +231,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <InPageLinks />
         {/* Vercel Web Analytics is the website's. The desktop app serves its own pages and has no /_vercel/insights script, so loading it there only logs a 404 on every page. */}
         {desktopMode ? null : <Analytics />}
+        {/* Counts a visit as a person's once they click, tap, scroll or type: the number crawlers don't inflate. */}
+        {desktopMode ? null : <RealVisitor />}
       </body>
     </html>
   );

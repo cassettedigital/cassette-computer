@@ -104,7 +104,7 @@ export function Tip({
   return (
     <span ref={wrap} className={s.tip}>
       <button type="button" className={s.key} aria-label={label} aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
-        <Glyph name="help" size={14} />
+        <Glyph name="help" size={17} />
       </button>
       {open ? (
         <span ref={box} id={id} className={s.box}>

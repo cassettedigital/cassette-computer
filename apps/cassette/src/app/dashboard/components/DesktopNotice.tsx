@@ -24,7 +24,7 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Heading, KitProvider, Key, tokens as kit, type KitLinkProps } from "@discovery/cassette-kit";
+import { KitProvider, tokens as kit, type KitLinkProps, Button, PageTitle } from "@discovery/cassette-kit";
 import { openOutside } from "@/lib/open-outside";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import s from "@/app/settings/_parts/settings.module.css";
@@ -57,26 +57,26 @@ export function DesktopNotice({
       {/* the kit's colours ride along, so the words read in any frame the app draws it in */}
       <div className={`${kit.kit} ${kit.follow} ${s.page}`} data-fill="">
         <header className={s.head}>
-          <Heading as="h1" shout={pageTitle} tone="quiet" />
+          <PageTitle>{pageTitle}</PageTitle>
         </header>
         <section className={s.emptyWords} aria-label={cardTitle}>
           <h2 className={s.emptyHead}>{cardTitle}</h2>
           <p className={s.emptyLine}>{body}</p>
           <div className={s.emptyKeys}>
             {onWeb && (
-              <Key tone="fill" onClick={() => openOutside(`${PUBLIC_SITE_URL}${onWeb}`)}>
+              <Button look="fill" onClick={() => openOutside(`${PUBLIC_SITE_URL}${onWeb}`)}>
                 Open in your browser
-              </Key>
+              </Button>
             )}
             {!onWeb && (
-              <Key tone="fill" onClick={() => router.refresh()}>
+              <Button look="fill" onClick={() => router.refresh()}>
                 Try again
-              </Key>
+              </Button>
             )}
             {cta && (
-              <Key href={cta.href} tone="line">
+              <Button look="line" href={cta.href}>
                 {cta.label}
-              </Key>
+              </Button>
             )}
           </div>
         </section>

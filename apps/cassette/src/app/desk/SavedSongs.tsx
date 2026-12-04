@@ -8,7 +8,7 @@
  */
 
 import { useMemo } from "react";
-import { SongTable, useContextMenu } from "@discovery/cassette-kit";
+import { SongTable, useMenu } from "@discovery/cassette-kit";
 import { Art, trackCovers } from "./Art";
 import { useOwned } from "./owned";
 import { dragSongs } from "./drag";
@@ -23,7 +23,7 @@ export function SavedSongs() {
   const all = useSongs(true);
   const owned = useOwned();
   const songsMenu = useSongsMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const songs = useMemo(() => {
     if (!all) return null;
     const byId = new Map(all.flatMap((t) => (t.cassetteLocalId ? [[t.cassetteLocalId, t] as const] : [])));

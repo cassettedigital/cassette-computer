@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
 import { cleanPhotoCredit } from "@/lib/photo-credit";
-import { Icon } from "./Icon";
 import g from "./gallery.module.css";
+import { Glyph, ICON } from "@discovery/cassette-kit";
 
 /**
  * An artist's photos: the header picture is the door. Over the picture it lays a full-cover key and one
@@ -111,7 +111,7 @@ export function ArtistGallery({ images, artistName }: { images: GalleryImage[]; 
       {/* the number is drawn by CSS (data-count), not written in the page: a text reader (a crawler, an AI
           fetcher) took it for the page's first words ("13 13", BUG-851). The door above says it in words. */}
       <div className={g.count} aria-hidden="true" data-count={n >= 2 ? n : undefined}>
-        <Icon name={n >= 2 ? "photos" : "expand"} size={12} />
+        <Glyph name={n >= 2 ? "photos" : "expand"} size={12} />
       </div>
 
       {mounted &&
@@ -120,7 +120,7 @@ export function ArtistGallery({ images, artistName }: { images: GalleryImage[]; 
         createPortal(
           <div role="dialog" aria-modal="true" aria-label={`${artistName} photos`} className={g.theater} onClick={close}>
             <button ref={closeKey} type="button" className={`${g.key} ${g.close}`} aria-label="Close" onClick={close}>
-              <Icon name="close" size={18} />
+              <Glyph name="close" size={ICON.row} />
             </button>
 
             <div className={g.stage}>
@@ -134,7 +134,7 @@ export function ArtistGallery({ images, artistName }: { images: GalleryImage[]; 
                     go(-1);
                   }}
                 >
-                  <Icon name="chevron" size={18} />
+                  <Glyph name="chevron" size={ICON.row} />
                 </button>
               )}
               <figure className={g.figure} onClick={(e) => e.stopPropagation()}>
@@ -164,7 +164,7 @@ export function ArtistGallery({ images, artistName }: { images: GalleryImage[]; 
                     go(1);
                   }}
                 >
-                  <Icon name="chevron" size={18} />
+                  <Glyph name="chevron" size={ICON.row} />
                 </button>
               )}
             </div>

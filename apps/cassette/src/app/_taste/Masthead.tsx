@@ -40,24 +40,41 @@ import { resolveAvatar } from "@/lib/avatar";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
 import { signOut } from "@/lib/sign-out";
+import { forgetFace, initialOf, rememberFace, type SeenFace } from "@/lib/who-face";
 import { openFeedback } from "@/app/components/feedback-door";
 import { useTypeahead } from "@/lib/search/use-typeahead";
 import { LogoMark } from "./Brand";
-import { Icon, type IconName } from "./Icon";
-import { Menu, MenuItem, MenuLine, MenuPerson } from "./Menu";
 import { siteMenu, sitePlaceOf, type SitePlace } from "./site-menu";
 import { SearchPanel, toHits, useSearchPreview } from "./SearchPanel";
 import t from "./taste.module.css";
 import s from "./masthead.module.css";
+import { Glyph, type GlyphName, Menu, MenuItem, MenuLine, MenuPerson } from "@discovery/cassette-kit";
 
-/** The person in the account key: their photo when they have one, else their initial, round. */
-function Face({ image, name, email }: { image?: string | null; name?: string | null; email?: string | null }) {
+/**
+ * The person in the account key: their photo when they have one, else their initial, round. On the key itself
+ * (`seen`) the photo loads at once and first, and the face it drew is kept for the next page's first frame
+ * (lib/who-face.ts).
+ */
+function Face({ image, name, email, seen }: { image?: string | null; name?: string | null; email?: string | null; seen?: (face: SeenFace) => void }) {
   const avatar = resolveAvatar(image, null);
+  const initial = initialOf(name, email);
+  const photo = avatar.kind === "photo";
+  useEffect(() => {
+    if (seen && !photo) seen({ initial });
+  }, [seen, photo, initial]);
   if (avatar.kind === "photo") {
     // a person's own photo from wherever their account keeps it, at the image ladder's size when it is ours
-    return <Picture {...picture(avatar.url, "avatar")} frame={30} className={s.face} alt="" />;
+    return (
+      <Picture
+        {...picture(avatar.url, "avatar")}
+        frame={30}
+        className={s.face}
+        alt=""
+        priority={!!seen}
+        onLoad={seen ? (e) => seen({ photo: e.currentTarget.currentSrc }) : undefined}
+      />
+    );
   }
-  const initial = (name?.trim() || email?.trim() || "?").charAt(0).toUpperCase();
   return (
     <span className={`${s.face} ${s.initial}`} aria-hidden="true">
       {initial}
@@ -102,10 +119,10 @@ function useStudioEntry(userId: string | undefined): boolean {
 const KEYS = [
   { id: "discover", href: "/discover", label: "Discover", icon: "compass" },
   { id: "radio", href: "/radio", label: "Radio", icon: "radio" },
-] as const satisfies ReadonlyArray<{ id: string; href: string; label: string; icon: IconName }>;
+] as const satisfies ReadonlyArray<{ id: string; href: string; label: string; icon: GlyphName }>;
 const SEARCH_AT = KEYS.length;
 
-type Link = { href: string; label: string; icon?: IconName };
+type Link = { href: string; label: string; icon?: GlyphName };
 
 /**
  * The corner pill's menu: the site's menu (site-menu.ts, the same places in the same order as every app rail's
@@ -130,11 +147,14 @@ function MainMenu({
   const signedIn = account && status === "authenticated" && !!user;
   const studio = useStudioEntry(signedIn ? user?.id : undefined);
   const who = user?.name?.trim() || user?.email?.split("@")[0] || "Your account";
+  // the key's own face sits over the one this browser drew last time (held), so it never blinks when the session answers
   const face = signedIn ? (
-    <Face image={user?.image} name={user?.name} email={user?.email} />
+    <span className={s.held}>
+      <Face image={user?.image} name={user?.name} email={user?.email} seen={rememberFace} />
+    </span>
   ) : account ? (
     <span className={s.empty}>
-      <Icon name="person" size={24} />
+      <Glyph name="person" size={24} />
     </span>
   ) : null;
   const entries = siteMenu({
@@ -153,6 +173,13 @@ function MainMenu({
           <MenuLine key={`line-${i}`} />
         ) : e.kind === "person" ? (
           <MenuPerson key="person" href={e.href} face={<Face image={user?.image} name={user?.name} email={user?.email} />} name={e.name} sub="Your account" />
+        ) : e.seat ? (
+          // Only when the masthead is too narrow for its own seat: the wrapper shows or hides the kit's line.
+          <div key={e.label} role="none" className={s.seat}>
+            <MenuItem href={e.href} onPick={e.action === "search" ? onSearch : e.action === "signOut" ? signOut : e.action === "feedback" ? openFeedback : undefined} icon={e.icon} current={e.current}>
+              {e.label}
+            </MenuItem>
+          </div>
         ) : (
           <MenuItem
             key={e.label}
@@ -160,7 +187,6 @@ function MainMenu({
             onPick={e.action === "search" ? onSearch : e.action === "signOut" ? signOut : e.action === "feedback" ? openFeedback : undefined}
             icon={e.icon}
             current={e.current}
-            className={e.seat ? s.seat : undefined}
           >
             {e.label}
           </MenuItem>
@@ -220,6 +246,8 @@ export function Masthead({
     } catch {
       // private window or storage blocked: the next page asks the session again, as before
     }
+    // no one in: no face kept for the next page, and none drawn on this one (lib/who-face.ts)
+    if (who === "out") forgetFace();
   }, [account, status]);
   // the lifted key: the page's own, or the one just pressed while the page changes
   const homeAt = here === "search" ? SEARCH_AT : KEYS.findIndex((k) => k.id === here);
@@ -337,6 +365,8 @@ export function Masthead({
       cancelAnimationFrame(frame);
     };
   }, []);
+  // The corner's gap from the scroll bar is the stylesheet's (masthead.module.css, pointed at), decided in the first
+  // frame: nothing here measures the bar after the page has drawn (the founder, 2026-11-30).
 
   // The pill is sized by its contents, which a width can't animate from, so pin
   // the width it has now and let it grow to the search field's from there.
@@ -532,7 +562,7 @@ export function Masthead({
                     onPointerLeave={() => setPressing(false)}
                     onClick={() => setGoingTo(i)}
                   >
-                    <Icon name={k.icon} />
+                    <Glyph name={k.icon} />
                   </a>
                 ))}
                 <button
@@ -546,12 +576,12 @@ export function Masthead({
                   aria-expanded={searching}
                   aria-controls={findId}
                 >
-                  <Icon name="search" />
+                  <Glyph name="search" />
                 </button>
               </span>
             </div>
             <form id={findId} className={s.find} action={search} method="get" role="search" hidden={!searching}>
-              <Icon name="search" />
+              <Glyph name="search" />
               <input
                 ref={field}
                 name="q"
@@ -575,7 +605,7 @@ export function Masthead({
                 aria-activedescendant={showResults ? `${listId}-${lit}` : undefined}
               />
               <button type="button" className={s.key} onClick={() => close()} aria-label="Close search">
-                <Icon name="close" />
+                <Glyph name="close" />
               </button>
             </form>
           </nav>

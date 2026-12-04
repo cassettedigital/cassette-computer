@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Key } from "@discovery/cassette-kit";
+import { Button } from "@discovery/cassette-kit";
 import { openOutside } from "@/lib/open-outside";
 import { Setting } from "@/app/settings/_parts/parts";
 
@@ -30,14 +30,14 @@ export function CollapsibleField({
 }) {
   const [open, setOpen] = useState(false);
   const end = href ? (
-    <Key onClick={() => openOutside(href)} title="Opens on the website">
+    <Button look="line" onClick={() => openOutside(href)} title="Opens on the website">
       {action}
       <ArrowUpRight size={14} strokeWidth={2.25} aria-hidden="true" />
-    </Key>
+    </Button>
   ) : (
-    <Key tone={open ? "plain" : "line"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <Button look={open ? "word" : "line"} aria-expanded={open} onClick={() => setOpen((o) => !o)} states={[action, "Cancel"]}>
       {open ? "Cancel" : action}
-    </Key>
+    </Button>
   );
   return (
     <Setting name={label} value={value} end={end}>

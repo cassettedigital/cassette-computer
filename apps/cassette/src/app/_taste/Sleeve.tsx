@@ -3,7 +3,7 @@
 /**
  * A record's cover wherever a cover sits (records, songs, other releases), with one treatment when
  * there is none or it fails to load: the dark box with the title typeset in it (`small` for a
- * thumbnail: the first letter only). Never an empty slot. The cover is the site's AlbumCover, so it
+ * thumbnail: the title set small in the middle, never its first letter alone). Never an empty slot. The cover is the site's AlbumCover, so it
  * comes resized for its box from the image optimizer, never the original upload; `sizes` says how wide
  * the box is drawn. Nothing is ever drawn over a cover.
  */
@@ -20,6 +20,7 @@ export function Sleeve({
   className,
   loading = "lazy",
   under,
+  round,
 }: {
   src: string | null | undefined;
   title: string;
@@ -30,16 +31,18 @@ export function Sleeve({
   loading?: "lazy" | "eager";
   /** The frame the screen before drew this cover at, drawn underneath at once (AlbumCover's `under`). */
   under?: string;
+  /** In a circle (an artist's picture): the typeset name sits in the middle, clear of the round edge. */
+  round?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const show = !!src && failed !== src;
   return (
-    <span className={className ? `${s.sleeve} ${className}` : s.sleeve} data-small={small || undefined} data-nocover={show ? undefined : ""}>
+    <span className={className ? `${s.sleeve} ${className}` : s.sleeve} data-small={small || undefined} data-round={round || undefined} data-nocover={show ? undefined : ""}>
       {show ? (
         <AlbumCover bare imageUrl={src} title="" className={s.img} sizes={sizes ?? (small ? "64px" : "(max-width: 760px) 50vw, 320px")} loading={loading} under={under} onError={() => setFailed(src)} />
       ) : (
         <span className={s.type} aria-hidden="true">
-          {small ? title.trim().charAt(0) : title}
+          {title}
         </span>
       )}
     </span>

@@ -12,7 +12,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
-import { Glyph, Grid, Heading, SongTable, Tile, useContextMenu } from "@discovery/cassette-kit";
+import { EmptyInvite, Glyph, Grid, SongTable, Tile, useMenu, SectionHead } from "@discovery/cassette-kit";
+import { InlineLink } from "@/app/_taste/Button";
 import { Art, artistCovers, trackCovers } from "./Art";
 import { useDesk } from "./DeskShell";
 import { useOwned } from "./owned";
@@ -34,7 +35,7 @@ const matcher = (q: string) => {
 const SHOW = { records: 12, artists: 8, songs: 40 };
 
 /** The field at the top of the page: the cursor lands in it, and each letter filters the page below. */
-function SearchField({ q, count }: { q: string; count?: number }) {
+export function SearchField({ q, count }: { q: string; count?: number }) {
   const router = useRouter();
   const field = useRef<HTMLInputElement>(null);
   const typing = useRef<number | null>(null);
@@ -58,7 +59,7 @@ function SearchField({ q, count }: { q: string; count?: number }) {
   return (
     <div className={d.searchHead}>
       <label className={d.searchField}>
-        <Glyph name="search" size={20} />
+        <Glyph name="search" size={24} />
         <input
           ref={field}
           type="search"
@@ -83,6 +84,27 @@ function SearchField({ q, count }: { q: string; count?: number }) {
   );
 }
 
+/** Nothing in the library or on the radio matches (#50): Empty's Invite, as the website's Search says it (design wave 5
+    stop 3b). The window's Search looks through what's here, so its advice is the spelling and Discover. */
+export function SearchNothing() {
+  return (
+    <EmptyInvite
+      head="Can’t find it?"
+      advice={[
+        { name: "Check the spelling.", line: "Or search just part of the name." },
+        {
+          name: "Browse instead.",
+          line: (
+            <>
+              <InlineLink href={`${DESK}/discover`}>Discover</InlineLink> has shelves of records by genre and mood.
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 export function Search() {
   const q = (useSearchParams().get("q") ?? "").trim().slice(0, 80);
   const { shelf, playlists, stations } = useDesk();
@@ -91,7 +113,7 @@ export function Search() {
   const songs = useSongs(q.length > 0);
   const menu = useRecordMenu();
   const songsMenu = useSongsMenu();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const onMenu = (e: MouseEvent, a: DeskAlbum) => cm.open(e, menu(a));
 
   const found = useMemo(() => {
@@ -126,11 +148,11 @@ export function Search() {
   return (
     <div className={d.page}>
       <SearchField q={q} count={found.songs === null ? undefined : total} />
-      {found.songs !== null && total === 0 && <p className={d.quiet}>Nothing in your library or on the radio matches that.</p>}
+      {found.songs !== null && total === 0 && <SearchNothing />}
 
       {found.records.length > 0 && (
         <section>
-          <Heading shout="Albums" answer={String(found.records.length)} href={found.records.length > SHOW.records ? `${DESK}/albums?q=${encodeURIComponent(q)}` : undefined} />
+          <SectionHead shout="Albums" answer={String(found.records.length)} href={found.records.length > SHOW.records ? `${DESK}/albums?q=${encodeURIComponent(q)}` : undefined} />
           <Grid min={150}>
             {found.records.slice(0, SHOW.records).map((a) => (
               <AlbumTile key={a.key} a={a} onMenu={onMenu} />
@@ -141,7 +163,7 @@ export function Search() {
 
       {found.artists.length > 0 && (
         <section>
-          <Heading shout="Artists" answer={String(found.artists.length)} />
+          <SectionHead shout="Artists" answer={String(found.artists.length)} />
           <Grid min={150}>
             {found.artists.slice(0, SHOW.artists).map((x) => (
               <Tile
@@ -160,7 +182,7 @@ export function Search() {
 
       {shownSongs.length > 0 && (
         <section className={d.searchSongs}>
-          <Heading shout="Songs" answer={found.songs!.length > SHOW.songs ? `${SHOW.songs} of ${found.songs!.length}` : String(found.songs!.length)} />
+          <SectionHead shout="Songs" answer={found.songs!.length > SHOW.songs ? `${SHOW.songs} of ${found.songs!.length}` : String(found.songs!.length)} />
           <SongTable
             label="Songs"
             rows={shownSongs.map((t) => {
@@ -189,7 +211,7 @@ export function Search() {
 
       {found.playlists.length > 0 && (
         <section>
-          <Heading shout="Playlists" answer={String(found.playlists.length)} />
+          <SectionHead shout="Playlists" answer={String(found.playlists.length)} />
           <Grid min={150}>
             {found.playlists.map((p) => (
               <PlaylistTile key={p.id} id={p.id} name={p.name} cover={p.cover} count={p.songs} />
@@ -200,7 +222,7 @@ export function Search() {
 
       {found.stations.length > 0 && (
         <section>
-          <Heading shout="Stations" answer={String(found.stations.length)} href={`${DESK}/radio`} />
+          <SectionHead shout="Stations" answer={String(found.stations.length)} href={`${DESK}/radio`} />
           <Grid min={150}>
             {found.stations.map((st) => (
               <StationTile key={st.slug} s={st} />

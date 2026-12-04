@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   height: 1lh;
-  margin-bottom: calc(var(--control-h) / 2 + 8px - 0.5lh);
+  margin-bottom: calc(var(--key-shelf) / 2 + 8px - 0.5lh);
   font: var(--t-head-small);
 }
 

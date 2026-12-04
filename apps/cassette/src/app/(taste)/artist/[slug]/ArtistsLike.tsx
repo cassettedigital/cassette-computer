@@ -15,11 +15,11 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArtistRows } from "@/app/_taste/ArtistRows";
-import { Menu, MenuRadio } from "@/app/_taste/Menu";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import type { Neighbour } from "../_lib/types";
 import s from "./artist.module.css";
+import { Menu, MenuRadio } from "@discovery/cassette-kit";
 
 /** `lead` names the shelf: the old "Artists like", or the new profile shelf's "Sounds like".
  *  `twoLines`: the Sounds like reasons wrap to a second line rather than cut off.
@@ -67,7 +67,6 @@ export function ArtistsLike({
         {fans && options.length > 1 ? (
           <SectionHead
             id={id}
-            size="small"
             inline
             after={
               <span className={s.likeWord}>
@@ -86,7 +85,6 @@ export function ArtistsLike({
         ) : !fans && by.length > 0 ? (
           <SectionHead
             id={id}
-            size="small"
             inline
             after={
               <span className={s.likeWord}>
@@ -103,9 +101,8 @@ export function ArtistsLike({
             If you like {name} for their
           </SectionHead>
         ) : (
-          <SectionHead id={id} size="small">
+          <SectionHead id={id}>
             {lead} {name}
-            {/[.!?]$/.test(name) ? "" : "."}
           </SectionHead>
         )}
         <div ref={list}>

@@ -16,7 +16,7 @@ import type { TilePlay } from "@discovery/cassette-kit";
 import { buttonClass } from "@/app/_taste/Button";
 import { HearIt } from "@/app/_taste/HearIt";
 import { albumHref } from "@/app/_taste/links";
-import { PlayButton, type PlayState } from "@/app/_taste/PlayButton";
+import { PlayKey, type Playing as PlayState } from "@discovery/cassette-kit/play-key";
 import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
 import type { Surface } from "@/lib/app-surface";
 import type { DiscoverHero } from "./view";
@@ -53,14 +53,14 @@ const none = () => null;
 export function PickKeys({ p, signedIn, surface }: { p: DiscoverHero; signedIn: boolean; surface: Surface }) {
   const yours = useOwnedHere()(p.slug);
   const play = yours ? (
-    <PlayButton state={yours.status} verb="Play" aria-pressed={yours.status === "playing"} aria-label={yours.play.label} onClick={yours.play.onClick} />
+    <PlayKey job="action" state={yours.status} verb="Play" label={yours.play.label} onPress={yours.play.onClick} />
   ) : p.playables.length > 0 ? (
     <HearIt playables={p.playables} startIndex={0} record={p.title} />
   ) : null;
   return (
     <>
       {play}
-      <Link className={buttonClass(play ? "outlined" : "filled")} href={albumHref(p.slug)} data-give="keep">
+      <Link className={buttonClass(play ? "line" : "fill")} href={albumHref(p.slug)} data-give="keep">
         See the record
       </Link>
       {p.buy.options.length > 0 && <BuyMenu slug={p.slug} options={p.buy.options} pick={p.buy.pick} apple={p.buy.apple} signedIn={signedIn} surface={surface} />}

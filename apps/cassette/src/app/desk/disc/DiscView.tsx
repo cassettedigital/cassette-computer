@@ -15,7 +15,7 @@
 
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { Glyph, Hero, ICON, Pill, Pills, PlayPill } from "@discovery/cassette-kit";
+import { Glyph, Hero, ICON, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
 import type { TrackState, TrackStatus } from "@/lib/rip-status";
 import type { ComingLine, DiscLook } from "./look";
 import d from "../desk.module.css";
@@ -84,9 +84,9 @@ export function DiscView({
   const k = look.key1;
   const key1 =
     k.act === "play" ? (
-      <PlayPill onClick={acts.play} disabled={!k.on || acts.busy} />
+      <PlayKey job="action" state="idle" onPress={acts.play} disabled={!k.on || acts.busy} />
     ) : (
-      <Pill fill={k.fill} word={k.word} glyph={<Glyph name={k.act === "stop" ? "close" : "album"} size={ICON.small} />} onClick={k.act === "stop" ? acts.stop : acts.rip} disabled={!k.on || acts.busy} />
+      <Button look={k.fill ? "fill" : "line"} icon={<Glyph name={k.act === "stop" ? "close" : "album"} size={ICON.small} />} onClick={k.act === "stop" ? acts.stop : acts.rip} disabled={!k.on || acts.busy}>{k.word}</Button>
     );
   const art = look.bare ? <span className={d.discBare} data-spin={look.spin || undefined} aria-hidden="true" /> : cover;
   const ghost = (w: string) => <span className={`${d.discGhostBar} ${d.discBone}`} style={{ "--w": w } as CSSProperties} aria-hidden="true" />;
@@ -139,10 +139,10 @@ export function DiscView({
         line={look.line ? <Line line={look.line} acts={acts} /> : null}
       >
         <div className={d.heroKeys}>
-          <Pills>
+          <ActionRow form="head" halves>
             {key1}
-            <Pill word="Eject" glyph={eject} onClick={acts.eject} disabled={!look.eject || acts.busy} />
-          </Pills>
+            <Button give="keep" look="line" icon={eject} onClick={acts.eject} disabled={!look.eject || acts.busy}>Eject</Button>
+          </ActionRow>
         </div>
       </Hero>
       <div data-anchor="body">

@@ -13,7 +13,7 @@
       it floats over the page), under 980 the side view steps aside (shown, it floats over the page). ── */
 .app.app {
   --side: clamp(204px, 17vw, 248px);
-  --aside: clamp(300px, 26vw, 380px);
+  --aside: var(--hold-aside); /* the side view (tokens.json hold.aside) */
   --bar: 76px;
   position: relative;
   height: 100vh;
@@ -1206,6 +1206,7 @@ button.barMode:focus-visible {
   outline-offset: 1px;
 }
 .flip {
+  display: inline-flex;
   rotate: 180deg;
 }
 .toolTitle {
@@ -1232,17 +1233,6 @@ button.barMode:focus-visible {
   align-items: center;
   gap: 10px;
 }
-.plainButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pk-text-primary);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
 /* ── Home: On repeat as quick cards ── */
 .quickGrid {
   display: grid;
@@ -1292,6 +1282,7 @@ button.barMode:focus-visible {
   color: var(--pk-text-primary);
 }
 .sortMark {
+  display: inline-flex;
   rotate: 90deg;
 }
 .atRow {
@@ -2070,20 +2061,6 @@ button.barMode:focus-visible {
   background: var(--pk-surface-raised);
   color: var(--pk-text-primary);
 }
-/* a playlist with nothing on it yet: how to fill it, and a place to drop music (drag.tsx) */
-.listEmpty {
-  margin: 14px 0 0;
-  padding: 18px 20px;
-  border-radius: var(--pk-r-control);
-  background: var(--pk-surface-raised);
-  color: var(--pk-text-secondary);
-  font: var(--pk-t-body);
-  transition: box-shadow 0.15s;
-}
-.listEmpty[data-drop] {
-  box-shadow: inset 0 0 0 1.5px var(--pk-text-primary);
-}
-
 /* Playlists before there are any (Shelves ListsEmpty): what one is and how to fill one, said once, in the
    first-run card's frame; the card takes music dropped on it to start one (drag.tsx) */
 .listsEmpty {
@@ -2573,19 +2550,9 @@ button.barMode:focus-visible {
   gap: 12px;
   margin: 0 0 28px;
 }
-.deepDiveHead {
+/* its heading (the kit's SectionHead) sits in the card's own grid, which gives the room */
+.deepDive > h2 {
   margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font: var(--pk-t-shout);
-  letter-spacing: var(--pk-k-shout);
-  text-transform: uppercase;
-}
-.deepDiveHead em {
-  font: var(--pk-t-answer-compact);
-  color: var(--pk-tint-neutral-text);
-  text-transform: none;
 }
 /* Resume and Deep Dive are lit by their own record, as the iPhone's cards are: CoverGlass
    (app/_taste/CoverGlass.tsx), the card's paper over the record's light (founder, 2026-10-29, 2026-11-02) */

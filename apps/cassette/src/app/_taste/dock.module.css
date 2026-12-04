@@ -255,9 +255,21 @@
   margin-left: auto;
   margin-right: -10px; /* the last glyph's edge on the panel's edge, as Close's */
 }
+/* the playing song's Buy and Save, before its share key (PlayerDock): in the rail, and along the top of a window wide
+   enough to hold them beside the song's name; a phone's bar is full, and its song rows carry Save */
+.own {
+  display: flex;
+  margin-inline-end: var(--space-4);
+}
+@media (width < 760px) {
+  .dock[data-mode="top"] .own {
+    display: none;
+  }
+}
 /* every key a round ghost key, its glyph at ink-2, lit when pointed at. The element and two classes, so a
-   part's own key in the row (the share key) takes the dock's size whichever sheet loads first */
-.dock .keys button,
+   part's own key in the row (the share key) takes the dock's size whichever sheet loads first. The song's own Buy and
+   Save (.own) keep their own shape: the same outlined pair as a song row's */
+.dock .keys button:not(.own *),
 .dock .dismiss button {
   width: 40px;
   height: 40px;
@@ -273,25 +285,25 @@
     background-color 0.2s,
     color 0.2s;
 }
-.dock .keys button:focus-visible,
+.dock .keys button:not(.own *):focus-visible,
 .dock .dismiss button:focus-visible {
   outline: none;
   box-shadow: var(--ring);
 }
-.dock .keys button:hover,
+.dock .keys button:not(.own *):hover,
 .dock .dismiss button:hover {
   background: var(--wash);
   color: var(--ink-e);
 }
-.dock .keys button:disabled {
+.dock .keys button:not(.own *):disabled {
   opacity: 0.35;
   cursor: default;
 }
-.dock .keys button:disabled:hover {
+.dock .keys button:not(.own *):disabled:hover {
   background: transparent;
   color: var(--ink-2);
 }
-.dock .keys svg,
+.dock .keys svg:not(.own *),
 .dock .dismiss svg {
   width: 18px;
   height: 18px;
@@ -353,7 +365,7 @@
   line-height: 1;
   -webkit-line-clamp: 1;
 }
-.dock[data-mode="top"] .keys button,
+.dock[data-mode="top"] .keys button:not(.own *),
 .dock[data-mode="top"] .dismiss button {
   width: 36px;
   height: 36px;

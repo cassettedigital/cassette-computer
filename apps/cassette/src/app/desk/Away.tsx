@@ -23,9 +23,8 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { PageFrame, PageHead } from "@/app/_taste/PageFrame";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import { ArrowLink, buttonClass } from "@/app/_taste/Button";
-import { Icon } from "@/app/_taste/Icon";
 import { Doors, type Door } from "@/app/_taste/Doors";
 import { RecordGrid, type RecordTile } from "@/app/_taste/RecordGrid";
 import { StationCard, StationGrid } from "@/app/_taste/radio/StationCard";
@@ -36,6 +35,7 @@ import { signOut } from "@/lib/sign-out";
 import { useDesk, useDeskAccount, type DeskAccount } from "./DeskShell";
 import type { DeskAlbum, DeskData, DeskStation } from "./types";
 import a from "./away.module.css";
+import { Glyph } from "@discovery/cassette-kit";
 
 /* ── the app for this computer ── */
 
@@ -63,11 +63,11 @@ function useSystem(): System {
   return useSyncExternalStore(noChange, thisComputer, (): System => "other");
 }
 
-function DownloadKey({ r, look }: { r: Out; look: "filled" | "outlined" }) {
+function DownloadKey({ r, look }: { r: Out; look: "fill" | "line" }) {
   return (
     <a className={buttonClass(look)} href={r.downloadUrl}>
       Download for {r.label}
-      {look === "filled" && <Icon name="arrow" />}
+      {look === "fill" && <Glyph name="arrow" />}
     </a>
   );
 }
@@ -93,9 +93,9 @@ function GetTheApp() {
       )}
       {system !== "phone" && (
         <div className={a.keys}>
-          {mine && <DownloadKey r={mine} look="filled" />}
+          {mine && <DownloadKey r={mine} look="fill" />}
           {rest.map((r) => (
-            <DownloadKey key={r.platform} r={r} look="outlined" />
+            <DownloadKey key={r.platform} r={r} look="line" />
           ))}
         </div>
       )}
@@ -153,7 +153,7 @@ function Stations({ d }: { d: DeskData }) {
   if (shown.length === 0) return null;
   return (
     <section className={a.section} aria-labelledby="home-radio">
-      <SectionHead id="home-radio" trail={<ArrowLink href="/radio">All stations</ArrowLink>}>
+      <SectionHead id="home-radio" href="/radio">
         {theirs ? "Your stations" : "Put a station on"}
       </SectionHead>
       <p className={a.line}>Real stations, live. They play right here in your browser.</p>
@@ -191,10 +191,10 @@ function Account({ account, paired }: { account: DeskAccount | null; paired: boo
             {user.email && <p className={a.email}>{user.email}</p>}
           </div>
           <div className={a.keys}>
-            <Link className={buttonClass("outlined")} href="/settings">
+            <Link className={buttonClass("line")} href="/settings">
               Settings
             </Link>
-            <button type="button" className={buttonClass("outlined")} onClick={() => void signOut()}>
+            <button type="button" className={buttonClass("line")} onClick={() => void signOut()}>
               Sign out
             </button>
           </div>

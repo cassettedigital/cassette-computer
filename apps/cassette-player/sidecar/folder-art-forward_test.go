@@ -18,6 +18,12 @@ func TestMain(m *testing.M) {
 	trashStale = func(p string) error {
 		return os.Rename(p, filepath.Join(bin, filepath.Base(p)+"."+time.Now().Format("150405.000000000")))
 	}
+	// No test reaches a real music server or the live cloud unless it stands one up itself: the defaults
+	// (localhost:4533, www.cassette.digital) are the founder's running hub and production. On 2026-12-02
+	// every `go test ./...` here sent one getSong as "admin" into the founder's hub (two "API: Invalid
+	// login" lines in its navidrome.log) through TestFolderCoverPathForTrack_StaleCacheEntryIsDropped.
+	navidromeBase = "http://127.0.0.1:9"
+	cassetteBase = "http://127.0.0.1:9"
 	code := m.Run()
 	os.RemoveAll(bin)
 	os.Exit(code)

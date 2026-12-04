@@ -30,7 +30,10 @@
  */
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { KitProvider, PageTitle, type GlyphName } from "@discovery/cassette-kit";
+import { GlyphTile } from "./GlyphTile";
 import { Footer } from "./Footer";
+import { SiteLink } from "./kit-link";
 import { Masthead } from "./Masthead";
 import { PlayerDock } from "./PlayerDock";
 import { PlayerProvider } from "./player";
@@ -53,10 +56,10 @@ function Paper({ oldKit, account = true, rootRef, dock, children }: Body & { roo
   useReveal(rootRef);
   useReviewPaper(rootRef);
   return (
-    <div ref={rootRef} id="top" className={`${t.root} ${t.follows}`} data-follows="" data-density="page">
+    <div ref={rootRef} id="top" className={`${t.root} ${t.follows} ${f.pinned}`} data-follows="" data-density="page">
       <Masthead home="/" account={account} />
       <main className={oldKit ? `${t.body} ${f.oldKit}` : t.body} data-old-kit={oldKit ? "" : undefined}>
-        {children}
+        <KitProvider link={SiteLink}>{children}</KitProvider>
       </main>
       <Footer />
       {dock}
@@ -90,28 +93,42 @@ export function PageFrame({ player, oldKit, account, children }: Body & { player
   );
 }
 
-/** A page's head on the paper: an eyebrow over it in the label type, its title in the head role, a
- *  dateline under the title in the label type (a document's "last updated"), and a lede in the body face.
- *  `wrap={false}` when the page already sits in its own column (help's article beside its topics). */
+/** A page's head on the paper: its title (the kit's PageTitle, the one page title on every surface), a place's own
+ *  app-icon tile before it (Discover's and Radio's, `tile`), `words` in place of the title when the page draws its own
+ *  names after the tile (Discover's two), a dateline under the title in the label type (a document's "last updated"),
+ *  a lede in the body face, and `after` for what a page hangs under them. The room is the frame's, the same for every
+ *  page. `eyebrow` (a label over the title) stays only on the legal pages (Article), not yet in the reading kit: the
+ *  essays, guides and Help left it for the kit's kind beside the lede (design wave 5 stop 4; D36 removes it everywhere
+ *  else). `wrap={false}` when the page already sits in its
+ *  own column (help's article beside its topics). */
 export function PageHead({
   eyebrow,
+  tile,
   title,
+  words,
   meta,
   lede,
+  after,
   wrap = true,
 }: {
   eyebrow?: ReactNode;
-  title: ReactNode;
+  tile?: GlyphName;
+  title?: ReactNode;
+  words?: ReactNode;
   meta?: ReactNode;
   lede?: ReactNode;
+  after?: ReactNode;
   wrap?: boolean;
 }) {
   return (
     <header className={wrap ? `${t.wrap} ${f.head}` : f.head}>
       {eyebrow ? <p className={f.eyebrow}>{eyebrow}</p> : null}
-      <h1 className={f.title}>{title}</h1>
+      <PageTitle tile={tile ? <GlyphTile icon={tile} /> : undefined} words={words}>
+        {title}
+      </PageTitle>
       {meta ? <p className={f.eyebrow}>{meta}</p> : null}
       {lede && <p className={f.lede}>{lede}</p>}
+      {after}
     </header>
   );
 }

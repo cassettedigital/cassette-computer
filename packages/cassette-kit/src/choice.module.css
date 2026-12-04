@@ -1,0 +1,85 @@
+/*
+ * A picture choice (PictureChoice.tsx): the thing itself in a circle. Lit with a ring in the kit's one selected fill,
+ * set off from the picture by a gap of the paper it sits on (--choice-paper); a faint ring on pointing; the ink's ring
+ * on focus. No outline of its own, no rules: the picture is the edge.
+ */
+.choice {
+  --c-paper: var(--choice-paper, var(--pk-surface-base));
+  --c-lit: var(--pk-fill-selected);
+  --c-faint: color-mix(in srgb, var(--pk-text-primary) 22%, transparent);
+  flex: none;
+  display: inline-flex;
+  justify-self: center;
+  border: none;
+  background: none;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 0;
+  color: var(--pk-text-secondary);
+  cursor: pointer;
+  box-shadow: 0 0 0 4px transparent;
+  transition:
+    box-shadow var(--motion-quick) var(--curve-move),
+    color var(--motion-quick) var(--curve-move);
+  -webkit-tap-highlight-color: transparent;
+}
+.choice:disabled {
+  cursor: default;
+}
+/* a colour that can't be picked yet (a hat's colours with no hat on) stays in its place, faded like a key that's off */
+.choice:disabled .swatch {
+  opacity: 0.38;
+}
+.choice:not(:disabled):hover {
+  color: var(--pk-text-primary);
+  box-shadow:
+    0 0 0 2px var(--c-paper),
+    0 0 0 4px var(--c-faint);
+}
+/* lit wins over pointing: declared after it, at the same weight */
+.choice[aria-pressed="true"],
+.choice[aria-pressed="true"]:hover {
+  box-shadow:
+    0 0 0 2px var(--c-paper),
+    0 0 0 4px var(--c-lit);
+}
+.choice:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--c-paper),
+    0 0 0 4px var(--pk-text-primary);
+}
+
+/* a colour: a small round swatch, edged faintly so a colour near the paper still shows its edge */
+.swatch {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 14%, transparent);
+}
+.swatch[data-split] {
+  background: linear-gradient(135deg, var(--ink) 55%, var(--ink-2) 55%);
+}
+
+/* an empty place: a dashed circle at the row's picture size, holding the glyph for how to fill it */
+.empty {
+  width: var(--choice, 44px);
+  height: var(--choice, 44px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed color-mix(in srgb, var(--pk-text-primary) 40%, transparent);
+  transition: border-color var(--motion-quick) var(--curve-move);
+}
+.choice:not(:disabled):hover .empty {
+  border-color: var(--pk-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice,
+  .empty {
+    transition: none;
+  }
+}

@@ -1,0 +1,139 @@
+/*
+ * SectionHead and PageTitle (SectionHead.tsx, PageTitle.tsx; design wave 5): the one heading and the one page title
+ * on every surface. The frame's density sets their size: the website's frame (page) reads the taste roles, the account
+ * panes' and the windows' (compact) the kit's own. A page's name is always bigger than its headings (D23). Every number
+ * here is a role or a named room; no size is typed.
+ */
+
+/* ── SectionHead ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* the website: one size for every section on a page (the old small head's role, Discover's shelf heads, as the page's
+   frame measures it, so a heading in a narrow box is the size of every other), room under it from the rhythm */
+.head {
+  margin: 0 0 var(--rhythm-under-small);
+  font: var(--t-head-small-page);
+  letter-spacing: var(--t-head-small-track);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* the italic part (lead or answer): the serif, a step larger so it holds its own beside the capitals (as Discover's
+   shelf word does), in the record's colour on a record's page and the accent everywhere else (R-orange-accent) */
+.voice {
+  font-family: var(--f-serif);
+  font-size: larger;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 0.78;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent-ink, var(--accent-c));
+}
+
+/* the panes and the windows: the founder's model, the kit's shout and answer on one line, cut at the end when long */
+:global(:where([data-density="compact"])) .head {
+  margin: var(--pk-heading-top) 0 var(--pk-heading-bottom);
+  overflow: hidden;
+  font: var(--pk-t-shout);
+  letter-spacing: var(--pk-k-shout);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-primary);
+}
+:global(:where([data-density="compact"])) .voice {
+  font: var(--pk-t-answer);
+  letter-spacing: var(--pk-k-answer);
+  color: var(--pk-accent-answer);
+}
+
+/* the whole heading going somewhere: the chevron right after its words (↗ when it leaves the site) */
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+.chev {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: 0.2em;
+  vertical-align: middle;
+  translate: 0 -0.06em;
+  transition: translate var(--motion-quick) var(--curve-move);
+}
+.link:hover .chev {
+  translate: 0.15em -0.06em;
+}
+.link:focus-visible {
+  outline: var(--ring-line);
+  outline-offset: 3px;
+}
+
+/* a small control right after the words, on their baseline (the records' Newest first). The row carries the head's
+   room under it and is the box a phone's menu hangs from */
+.withAfter {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-12);
+  margin-bottom: var(--rhythm-under-small);
+}
+.withAfter > .head {
+  min-width: 0;
+  margin-bottom: 0;
+}
+/* inline: the control is the sentence's last word, so the row is a line of the head's own type (its em units are the
+   head's) and the gap is a word space */
+.withAfter[data-inline] {
+  column-gap: 0.26em;
+  font: var(--t-head-small-page);
+}
+/* in the panes and the windows the sentence's last word sizes off the window's heading */
+:global(:where([data-density="compact"])) .withAfter[data-inline] {
+  font: var(--pk-t-shout);
+}
+/* a control at the head's far end (the shelf's own play key, D1) */
+.withTrail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-20);
+}
+.withTrail > .head,
+.withTrail > .withAfter {
+  min-width: 0;
+}
+
+/* ── PageTitle ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.title {
+  margin: 0;
+  font: var(--t-display);
+  letter-spacing: var(--t-display-track);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* a place's tile before the name: the tile has no text, so baseline puts its foot on the letters' baseline */
+.title[data-tile],
+.words {
+  display: flex;
+  align-items: baseline;
+  gap: 0.2em;
+}
+.name {
+  min-width: 0;
+  text-wrap: balance;
+}
+/* a page's own names after the tile: on one baseline, a little more room between names than after the tile */
+.words {
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+  row-gap: var(--space-8);
+}
+/* the panes and the windows: the kit's page title, a size above the heading (D23), on one line */
+:global(:where([data-density="compact"])) .title {
+  overflow: hidden;
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-primary);
+}

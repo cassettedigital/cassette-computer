@@ -433,6 +433,10 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 
 	mux.HandleFunc("/api/diagnostics/feedback", corsMiddleware(handleDiagnosticsFeedback))
 
+	// The music server's keeper (music-server.go, board #168): whether it's up, came back, or keeps failing.
+	// The window reads it to tell the person.
+	mux.HandleFunc("/api/music-server", corsMiddleware(handleMusicServer))
+
 	mux.HandleFunc("/status.json", hostOnly(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")

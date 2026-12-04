@@ -44,20 +44,29 @@ a.art:focus-visible {
   background: var(--accent-c);
 }
 
-/* the one caption */
+/* the one caption: the name condensed, as every tile's is (D19); in a grid two lines and their room, in a sideways
+   shelf one (R2-shelf.caption: "Shelves cut, grids full"); the line under it one line, cut */
 .title {
   display: -webkit-box;
+  min-height: 2em;
   margin-top: 10px;
   overflow: hidden;
-  font: 400 15px/1.3 var(--f-serif);
+  font: var(--t-name);
   color: var(--ink-e);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.title[data-shelf] {
+  min-height: 0;
+  -webkit-line-clamp: 1;
 }
 .mark + .title {
   margin-top: 8px;
 }
 .meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-top: 5px;
   font: var(--t-meta);
   letter-spacing: var(--t-meta-track);

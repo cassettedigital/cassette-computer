@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Artists as rows: a face (their photo as a small circle, or with no photo their best-known cover, square,
- * as covers are), their name, and one line under it (what they share with someone, or their genre). Each
+ * Artists as rows: a face (ArtistPicture: their photo, or with no photo their best-known cover, always a circle,
+ * D46), their name, and one line under it (what they share with someone, or their genre). Each
  * row is a door to their page. Promoted from the artist page's "Artists like them".
  *
  * One column on a phone, two from 760, three from 1100, and by default never a short last row (the
@@ -15,11 +15,9 @@
  * names. No rules between rows, as everywhere in the kit (the 2026-11-04 ruled rows were taken out 2026-11-06).
  */
 
-import { useState } from "react";
 import Link from "next/link";
 import { Skeleton } from "./Skeleton";
-import { ArtistPhoto } from "@/app/components/ArtistPhoto";
-import { Sleeve } from "./Sleeve";
+import { ArtistPicture } from "./ArtistPicture";
 import { artistHref } from "./links";
 import { fullRows } from "./rows";
 import a from "./artists.module.css";
@@ -27,17 +25,9 @@ import a from "./artists.module.css";
 export type ArtistRow = { slug: string; name: string; photo: string | null; cover?: string | null; line?: string };
 
 function Face({ r }: { r: ArtistRow }) {
-  const [photoGone, setPhotoGone] = useState(false);
-  if (r.photo && !photoGone) {
-    return (
-      <span className={a.face} data-kind="photo">
-        <ArtistPhoto imageUrl={r.photo} name={r.name} bare sizes="64px" onError={() => setPhotoGone(true)} />
-      </span>
-    );
-  }
   return (
-    <span className={a.face} data-kind="cover">
-      <Sleeve src={r.cover ?? null} title={r.name.replace(/^the\s+/i, "")} small />
+    <span className={a.face}>
+      <ArtistPicture name={r.name} photo={r.photo} cover={r.cover} sizes="64px" />
     </span>
   );
 }
@@ -84,7 +74,7 @@ export function ArtistRowsSkeleton({ count = 12, big = false }: { count?: number
       {Array.from({ length: count }, (_, i) => (
         <li key={i} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
           <span className={a.link}>
-            <span className={a.face} data-kind="photo" style={{ background: "transparent" }}>
+            <span className={a.face} style={{ background: "transparent" }}>
               <Skeleton shape="circle" w="100%" />
             </span>
             <span className={a.text}>

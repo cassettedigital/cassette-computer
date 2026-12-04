@@ -25,7 +25,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Glyph, ICON, useContextMenu, type MenuItem } from "@discovery/cassette-kit";
+import { Glyph, ICON, useMenu, type MenuEntry } from "@discovery/cassette-kit";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { POLL_MS, postSidecar, resolveDiscCover, ripDoneCount, useRipStatus, type Reachability, type RipStatus } from "@/lib/rip-status";
 import { CdDrivePanel } from "@/app/dashboard/devices/CdDrivePanel";
@@ -215,7 +215,7 @@ export function DiscArt({ cover, sizes, spin }: { cover: string | null; sizes: s
 export function DiscRow({ slim }: { slim: boolean }) {
   const disc = useDisc();
   const router = useRouter();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const onPage = usePathname()?.startsWith(`${DESK}/disc`) ?? false;
   if (!disc.shown || !disc.status) return null;
   const s = disc.status;
@@ -226,7 +226,7 @@ export function DiscRow({ slim }: { slim: boolean }) {
   const canEject = s.discPresent && !disc.moving && s.state !== "detecting" && !disc.pressed;
   const total = s.trackCount ?? s.tracks?.length ?? 0;
   const pct = total ? Math.round((ripDoneCount(s) / total) * 100) : 0;
-  const menu: MenuItem[] = [
+  const menu: MenuEntry[] = [
     { label: s.alreadyInLibrary ? "Rip Again" : "Rip to Library", onSelect: disc.rip, disabled: disc.busy || !canRip },
     { label: "Stop Ripping", onSelect: disc.stop, disabled: disc.busy || !disc.moving },
     { label: "Show Tracks", onSelect: open },
@@ -245,7 +245,7 @@ export function DiscRow({ slim }: { slim: boolean }) {
           <button type="button" className={d.discWords} onClick={open}>
             <span className={d.discName}>{name}</span>
             <span className={d.discLine}>
-              {s.state === "done" && <Glyph name="check" size={11} />}
+              {s.state === "done" && <Glyph name="check" size={13} />}
               {line}
             </span>
           </button>
@@ -271,7 +271,7 @@ type LastDisc = { name: string; cover: string | null; mine: DeskAlbum | null };
  * The drive with nothing in it (the founder, 2026-11-07: the empty state after an eject was "rough"): the
  * page's middle, calm. Just after an eject, the album's sleeve with its CD slid out beside it, its name
  * "is out", and the way to it in your library when it's there; otherwise a CD resting, and one line.
- * Held as it is: empty states wait on the founder's round (the open call empty.styles).
+ * Left as it is by C-empty-jobs (11-26): the drive's own picture already invites, and the founder's 11-07 look holds.
  */
 function NoDisc({ last, head, answer, line }: { last: LastDisc | null; head: string; answer: string; line: string }) {
   return (

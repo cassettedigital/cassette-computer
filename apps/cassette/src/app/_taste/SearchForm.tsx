@@ -35,7 +35,7 @@ export function SearchForm({
         autoComplete="off"
         enterKeyHint="search"
       />
-      <Button type="submit">Search</Button>
+      <Button look="fill" type="submit">Search</Button>
     </form>
   );
 }

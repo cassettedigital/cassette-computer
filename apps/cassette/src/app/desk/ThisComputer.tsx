@@ -17,7 +17,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { tokens as kit } from "@discovery/cassette-kit";
+import { tokens as kit, Note } from "@discovery/cassette-kit";
 import { LogoMark } from "@/app/_taste/Brand";
 import t from "@/app/_taste/taste.module.css";
 import { hubFetch, HUB_IN_REACH } from "@/lib/hub-origin";
@@ -191,7 +191,7 @@ export function Greeting() {
       <h1 className={d.awayHead}>Bring your music to this computer?</h1>
       <p className={d.awayLine}>{line}</p>
       {s.mainReachable === false && <p className={d.awayLine}>{s.main} needs to be on and on this Wi-Fi to send them.</p>}
-      {error && <p className={d.awayLine} role="alert">{error}</p>}
+      {error && <Note tone="danger" live>{error}</Note>}
       <div className={d.awayKeys}>
         <button
           type="button"
@@ -291,7 +291,7 @@ export function SwitchScreen({ onBack }: { onBack?: () => void }) {
             </button>
           )}
         </div>
-        {error && <p className={d.awayLine} role="alert">{error}</p>}
+        {error && <Note tone="danger" live>{error}</Note>}
       </Frame>
     );
   }
@@ -329,7 +329,7 @@ export function SwitchScreen({ onBack }: { onBack?: () => void }) {
           Make this my main computer
         </button>
       </div>
-      {error && <p className={d.awayLine} role="alert">{error}</p>}
+      {error && <Note tone="danger" live>{error}</Note>}
     </Frame>
   );
 }

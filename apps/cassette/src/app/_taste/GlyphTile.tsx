@@ -7,13 +7,13 @@
  */
 
 import { ICON_MARK_BOTTOM, ICON_MARK_TOP } from "./Brand";
-import { Icon, type IconName } from "./Icon";
 import g from "./glyphtile.module.css";
+import { Glyph, type GlyphName } from "@discovery/cassette-kit";
 
 /** One gradient for every tile's glyph, in the glyph's own 24-unit grid, top to foot. */
 const MARK = "cs-title-mark";
 
-export function GlyphTile({ icon }: { icon: IconName }) {
+export function GlyphTile({ icon }: { icon: GlyphName }) {
   return (
     <span className={g.tile} aria-hidden="true">
       <svg className={g.defs} width="0" height="0" focusable="false">
@@ -24,7 +24,9 @@ export function GlyphTile({ icon }: { icon: IconName }) {
           </linearGradient>
         </defs>
       </svg>
-      <Icon name={icon} size={48} className={g.glyph} />
+      <span className={g.glyph}>
+        <Glyph name={icon} size={48} />
+      </span>
     </span>
   );
 }

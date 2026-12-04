@@ -20,7 +20,11 @@
     "./parts": "./system/parts.ts",
     "./app-icon": "./src/app-icon.generated.ts",
     "./picture": "./src/Picture.tsx",
-    "./play-over": "./src/PlayOver.tsx"
+    "./play-key": "./src/PlayKey.tsx",
+    "./button": "./src/Button.tsx",
+    "./button-class": "./src/button-class.ts",
+    "./arrow-class": "./src/arrow-class.ts",
+    "./action-row": "./src/ActionRow.tsx"
   },
   "scripts": {
     "generate": "node generate.mjs",

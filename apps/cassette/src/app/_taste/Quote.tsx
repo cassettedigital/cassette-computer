@@ -22,9 +22,9 @@
  */
 
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react";
-import { Icon } from "./Icon";
 import { monogram } from "./outlet";
 import q from "./quote.module.css";
+import { Glyph } from "@discovery/cassette-kit";
 
 export type MarkSize = 20 | 24 | 32;
 
@@ -73,7 +73,7 @@ export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
   const outlet = by.url ? (
     <a className={q.byLink} href={by.url} target="_blank" rel="noopener noreferrer nofollow" title={by.carrier ? `${by.outlet}, reprinted at ${by.carrier}` : undefined}>
       {by.outlet}
-      <Icon name="out" size={12} />
+      <Glyph name="out" size={12} />
     </a>
   ) : (
     <span>{by.outlet}</span>
@@ -125,7 +125,7 @@ export function Quote({
   );
 }
 
-/** A phrase of a card's headline in the record's colour. */
+/** A card headline's key line, set in emphasis: the italic condensed capitals (C-emphasis). */
 export function Accent({ children }: { children: ReactNode }) {
   return <em className={q.accent}>{children}</em>;
 }

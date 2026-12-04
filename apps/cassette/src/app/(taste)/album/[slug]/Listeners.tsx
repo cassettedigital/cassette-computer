@@ -11,7 +11,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/app/_taste/Button";
-import { SectionHead } from "@/app/_taste/SectionHead";
+import { SectionHead } from "@discovery/cassette-kit";
 import { Stars } from "@/app/_taste/writing/Stars";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage, ListenerReview } from "./types";
@@ -60,7 +60,7 @@ export function Listeners({ p }: { p: AlbumPage }) {
   return (
     <section id="listeners" className={`${k.ed} ${a.section}`} aria-labelledby="listeners-head">
       <div className={k.wrap}>
-        <SectionHead id="listeners-head">Listeners.</SectionHead>
+        <SectionHead id="listeners-head">Listeners</SectionHead>
         <ul className={l.list}>
           {shown.map((v) => (
             <li key={v.piece}>
@@ -70,7 +70,7 @@ export function Listeners({ p }: { p: AlbumPage }) {
         </ul>
         {list.length > FIRST && !all && (
           <div className={l.moreRow}>
-            <Button look="outlined" onClick={() => setAll(true)}>
+            <Button look="line" onClick={() => setAll(true)}>
               {`Show ${list.length - FIRST} more`}
             </Button>
           </div>

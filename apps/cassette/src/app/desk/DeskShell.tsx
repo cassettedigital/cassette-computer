@@ -40,7 +40,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Glyph, KitProvider, tokens as kit, type KitLinkProps } from "@discovery/cassette-kit";
+import { Glyph, KitProvider, tokens as kit, type KitLinkProps, ICON, Toast } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { useReveal } from "@/app/_taste/reveal";
 import t from "@/app/_taste/taste.module.css";
@@ -56,7 +56,9 @@ import { Rail } from "./Rail";
 import { EditorsProvider } from "./Editors";
 import { Away } from "./Away";
 import { Greeting, HereStrip, SwitchScreen, ThisComputerProvider, useNotMain, useThisComputer } from "./ThisComputer";
+import { MusicServerWatch } from "./MusicServer";
 import { HUB_IN_REACH, SIDECAR_SAME_ORIGIN } from "@/lib/playback-remote";
+import { nativeMenu } from "@/lib/native-menu";
 import { OwnedProvider, useOwned } from "./owned";
 import { KeepPlayingProvider } from "./keep-playing";
 import { useOnline } from "./network";
@@ -69,6 +71,7 @@ import { inAppTarget } from "./in-app-links";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { collectInputFiles, pickMusicInApp, startIngest } from "@/lib/library-ingest";
 import { ladderSrc } from "@/lib/images/picture";
+import { NARROW_ASIDE, NARROW_RAIL } from "./shell-widths";
 import d from "./desk.module.css";
 
 const DataCtx = createContext<DeskData | null>(null);
@@ -320,10 +323,12 @@ function Toolbar({
     <div className={d.toolbar} data-scrolled={scrolled || undefined} data-tauri-drag-region="deep" style={{ marginRight: gutter }}>
       <div className={d.history}>
         <button type="button" className={d.navKey} aria-label="Back" title="Back (⌘[)" disabled={!canBack} onClick={() => go(-1)}>
-          <Glyph name="chevronRight" size={15} className={d.flip} />
+          <span className={d.flip}>
+            <Glyph name="chevronRight" size={ICON.row} />
+          </span>
         </button>
         <button type="button" className={d.navKey} aria-label="Forward" title="Forward (⌘])" disabled={!canForward} onClick={() => go(1)}>
-          <Glyph name="chevronRight" size={15} />
+          <Glyph name="chevronRight" size={ICON.row} />
         </button>
       </div>
       <p className={d.toolTitle} aria-hidden={!scrolled}>
@@ -340,6 +345,8 @@ const SLIM_KEY = "desk-taste-rail-slim";
 const REREAD_AFTER_MS = 3 * 60_000;
 
 function Window({ children }: { children: ReactNode }) {
+  // inside the app every menu is the system's own (D16): the kit's menus hand their lines to it
+  const systemMenu = useMemo(() => nativeMenu(), []);
   const preview = usePlayer();
   const owned = useOwned();
   const radio = useRadio();
@@ -395,7 +402,7 @@ function Window({ children }: { children: ReactNode }) {
   // over the page, as BUG-873 had it, the grid looked broken under it). What was clicked keeps its height
   // in the window, so the reflow doesn't carry it off (BUG-873's worry). A window too narrow for both
   // floats it over the page instead; Escape, a click on the page, or the next page puts it back.
-  const narrowAside = useMedia("(max-width: 979.98px)");
+  const narrowAside = useMedia(NARROW_ASIDE);
   const [floatOpen, setFloatOpen] = useState(false);
   useEffect(() => setFloatOpen(false), [narrowAside]);
   useEffect(() => setFloatOpen(false), [pathname]);
@@ -572,7 +579,7 @@ function Window({ children }: { children: ReactNode }) {
   }, []);
   // a narrow window: the rail folds to its icons on its own; opened by hand it floats over the page,
   // and folds again on the next page. Leaving narrow drops the override.
-  const narrowRail = useMedia("(max-width: 1179.98px)");
+  const narrowRail = useMedia(NARROW_RAIL);
   const [railOpenNarrow, setRailOpenNarrow] = useState(false);
   useEffect(() => {
     if (!narrowRail) setRailOpenNarrow(false);
@@ -703,7 +710,7 @@ function Window({ children }: { children: ReactNode }) {
   }, [preview, owned, room, leaveRoom, radio, asideOver, setAway]);
 
   return (
-    <KitProvider link={KitLink}>
+    <KitProvider link={KitLink} menu={systemMenu}>
     <AsideCtx.Provider value={aside}>
     <RoomExitCtx.Provider value={leaveRoom}>
     <SlotCtx.Provider value={register}>
@@ -724,6 +731,8 @@ function Window({ children }: { children: ReactNode }) {
         <Sidebar slim={slimNow} onSlim={onSlim} />
         <WindowUpdate {...update} place="lights" />
         <main ref={paneRef} className={`${t.body} ${d.pane}`}>
+          {/* the music server keeps stopping: the one thing to do, atop every page; came back: a word at the foot */}
+          <MusicServerWatch />
           {/* not the main computer: Home says where the music comes from, Devices keeps the switch (ThisComputer) */}
           {(pathname === DESK || pathname === `${DESK}/devices`) && <HereStrip always={pathname !== DESK} />}
           {children}
@@ -754,9 +763,7 @@ function Window({ children }: { children: ReactNode }) {
           }}
         />
         {toast && (
-          <div className={d.toast} role="status" data-variant={toast.variant}>
-            {toast.msg}
-          </div>
+          <Toast tone={toast.variant === "error" ? "danger" : undefined}>{toast.msg}</Toast>
         )}
       </div>
     </SlotCtx.Provider>

@@ -6,8 +6,8 @@
  * new tab.
  */
 
-import { Icon } from "./Icon";
 import f from "./facts.module.css";
+import { Glyph } from "@discovery/cassette-kit";
 
 export type Fact = { k: string; v: string; href?: string };
 
@@ -22,7 +22,7 @@ export function Facts({ facts, className }: { facts: Fact[]; className?: string 
             {x.href ? (
               <a className={f.out} href={x.href} target="_blank" rel="noopener noreferrer">
                 <span className={f.outText}>{x.v}</span>
-                <Icon name="out" size={12} />
+                <Glyph name="out" size={12} />
               </a>
             ) : (
               x.v

@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "r
 import { LogoMark } from "@/app/_taste/Brand";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { useOwned } from "./owned";
-import { Glyph, Place, Places, Segmented, TransportGlyph, useContextMenu, Waveform, WordArt, type Concept, type MenuItem } from "@discovery/cassette-kit";
+import { Glyph, Place, Places, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
 import { playlistPlayed, playlistSongs } from "./playlists";
 import { Art, albumCovers } from "./Art";
 import { useListening } from "./listening";
@@ -68,7 +68,7 @@ function ImportLive({ s }: { s: ImportStatus }) {
 function RailPlace({ href, label, glyph, live, exact }: { href: string; label: string; glyph: Concept; live?: ReactNode; exact?: boolean }) {
   const path = usePathname();
   const on = exact ? path === href : path === href || path.startsWith(`${href}/`);
-  return <Place href={href} label={label} glyph={<Glyph name={glyph} size={15} />} current={on} live={live} />;
+  return <Place href={href} label={label} glyph={<Glyph name={glyph} size={ICON.row} />} current={on} live={live} />;
 }
 
 type Kind = "all" | "playlist" | "station" | "record";
@@ -87,7 +87,7 @@ type Item = {
   on: boolean;
   live: boolean;
   play: () => void;
-  menu: MenuItem[];
+  menu: MenuEntry[];
 };
 
 const KIND_WORD: Record<Exclude<Kind, "all">, string> = { playlist: "Playlist", station: "Station", record: "Album" };
@@ -129,7 +129,7 @@ function LibraryRow({ i, slim, kindWord, onMenu }: { i: Item; slim: boolean; kin
             </span>
           </span>
           <button type="button" className={d.libPlay} aria-label={i.on && i.live ? `Pause ${i.title}` : `Play ${i.title}`} onClick={i.play}>
-            <TransportGlyph name={i.on && i.live ? (i.kind === "station" ? "stop" : "pause") : "play"} size={13} />
+            <Glyph name={i.on && i.live ? (i.kind === "station" ? "stop" : "pause") : "play"} size={13} />
           </button>
         </>
       )}
@@ -147,19 +147,19 @@ function LibraryRow({ i, slim, kindWord, onMenu }: { i: Item; slim: boolean; kin
  */
 function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string } }) {
   const router = useRouter();
-  const cm = useContextMenu();
+  const cm = useMenu();
   // isCreator: anyone Studio lets in (an artist, a writer, a site admin); studioLabel: "Studio" for everyone
   const { user, isCreator, isAdmin, hasPurchases, studioLabel = "Studio" } = account;
   const name = user.name?.trim() || user.email?.split("@")[0] || "Account";
-  const items: MenuItem[] = [
-    ...(user.email ? ([{ caption: user.email }] as MenuItem[]) : []),
+  const items: MenuEntry[] = [
+    ...(user.email ? ([{ caption: user.email }] as MenuEntry[]) : []),
     // the website opens Studio in place; only the desktop app, which can't draw it, hands it to the browser
-    ...(isCreator ? ([{ label: studioLabel, onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/studio`) : router.push("/studio")) }] as MenuItem[]) : []),
-    ...(isAdmin ? ([{ label: "Admin", onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/admin/pipeline`) : router.push("/admin/pipeline")) }] as MenuItem[]) : []),
-    ...(isCreator || isAdmin ? (["separator"] as MenuItem[]) : []),
+    ...(isCreator ? ([{ label: studioLabel, onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/studio`) : router.push("/studio")) }] as MenuEntry[]) : []),
+    ...(isAdmin ? ([{ label: "Admin", onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/admin/pipeline`) : router.push("/admin/pipeline")) }] as MenuEntry[]) : []),
+    ...(isCreator || isAdmin ? (["separator"] as MenuEntry[]) : []),
     { label: "Account", onSelect: () => router.push(`${DESK}/settings/account`) },
     { label: "Appearance", onSelect: () => router.push(`${DESK}/settings/appearance`) },
-    ...(hasPurchases ? ([{ label: "Purchases", onSelect: () => router.push(`${DESK}/settings/purchases`) }] as MenuItem[]) : []),
+    ...(hasPurchases ? ([{ label: "Purchases", onSelect: () => router.push(`${DESK}/settings/purchases`) }] as MenuEntry[]) : []),
     { label: "Hidden", onSelect: () => router.push(`${DESK}/settings/hidden`) },
     "separator",
     feedbackMenuItem(),
@@ -218,7 +218,7 @@ function NewPlaylistDrop({ slim }: { slim: boolean }) {
   return (
     <li className={d.libItem} data-drop-playlist="new" data-drop={dropping || undefined} data-new="">
       <span className={d.libArt} data-kind="new" aria-hidden="true">
-        <Glyph name="plus" size={16} />
+        <Glyph name="plus" size={19} />
       </span>
       {!slim && (
         <span className={d.libText}>
@@ -241,7 +241,7 @@ function Library({ slim }: { slim: boolean }) {
   const { recent } = useListening();
   const st = useStartRecord();
   const router = useRouter();
-  const cm = useContextMenu();
+  const cm = useMenu();
   const online = useOnline();
   const { showToast } = useShell();
   const [kind, setKind] = useState<Kind>("all");
@@ -340,7 +340,7 @@ function Library({ slim }: { slim: boolean }) {
             size="small"
             clearable
             fill
-            narrow={{ playlist: <Glyph name="playlist" size={13} />, station: <Glyph name="radio" size={13} />, record: <Glyph name="album" size={13} /> }}
+            narrow={{ playlist: <Glyph name="playlist" size={ICON.small} />, station: <Glyph name="radio" size={ICON.small} />, record: <Glyph name="album" size={ICON.small} /> }}
             value={kind === "all" ? null : kind}
             onChange={(k) => pick(k ?? "all")}
             options={kinds.map((k) => [k, `${KIND_WORD[k]}s`])}
@@ -402,7 +402,9 @@ export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) 
           </Link>
         )}
         <button type="button" className={d.foldKey} aria-label={slim ? "Open the sidebar" : "Fold the sidebar"} title={slim ? "Open the sidebar" : "Fold the sidebar"} onClick={() => onSlim(!slim)}>
-          <Glyph name="chevronRight" size={13} className={slim ? undefined : d.flip} />
+          <span className={slim ? undefined : d.flip}>
+            <Glyph name="chevronRight" size={ICON.small} />
+          </span>
         </button>
       </div>
       {/* no internet: the window is the copy kept on this Mac; the music still plays from it. Its own
@@ -428,7 +430,7 @@ export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) 
             window.dispatchEvent(new Event("desk:find"));
           }}
         >
-          <Glyph name="search" size={slim ? 15 : 14} />
+          <Glyph name="search" size={slim ? 18 : 17} />
           {!slim && <span>Search</span>}
         </Link>
         {!slim && account && <AccountKey account={account} />}

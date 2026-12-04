@@ -451,5 +451,62 @@ export function sourcesOf(set: Pick<PressSet, "top" | "moreQuoted" | "moreGraded
   return out;
 }
 
+/**
+ * A press entry as the browser gets it: only what the card and the grade row draw (PressCard.tsx). The
+ * editor's filing (stance, slot, tier, clarity, piece type, the outlet's key and host, the stored row label,
+ * the score as a percent, reader or critic) stays on the server, so a copied page carries what a person
+ * sees and no more (crawlers walking the catalog, 2026-11-24 and 11-26). The highlighter needs the stance, so
+ * it is kept only as the mark itself: "rave" where the card is drawn with the stroke, "none" everywhere else.
+ */
+export function browserEntry(e: PressEntry): PressEntry {
+  const headline = headlineOf(e);
+  return {
+    ...e,
+    headline,
+    headlineSource: null,
+    stance: strokeOf(e) ? "rave" : "none",
+    slot: "",
+    tier: "card",
+    rowLabel: "",
+    pieceType: "",
+    clarity: null,
+    outletKey: "",
+    known: false,
+    host: null,
+    year: null,
+    pct: null,
+    kind: "",
+    member: false,
+  };
+}
+
+/** The press layout with every entry trimmed for the browser (browserEntry); its shape and order untouched. */
+export function browserLayout<L extends {
+  lead: PressEntry | null;
+  rest: [PressEntry[], PressEntry[]];
+  restWide: PressEntry | null;
+  grades: PressEntry[];
+  moreQuotes: [PressEntry[], PressEntry[]];
+  moreWide: PressEntry | null;
+}>(l: L): L {
+  const one = (e: PressEntry | null) => (e ? browserEntry(e) : null);
+  const two = (c: [PressEntry[], PressEntry[]]): [PressEntry[], PressEntry[]] => [c[0].map(browserEntry), c[1].map(browserEntry)];
+  return {
+    ...l,
+    lead: one(l.lead),
+    rest: two(l.rest),
+    restWide: one(l.restWide),
+    grades: l.grades.map(browserEntry),
+    moreQuotes: two(l.moreQuotes),
+    moreWide: one(l.moreWide),
+  };
+}
+
+/** A song as the browser gets it: its fame score only picks the song the record starts on (tracks.ts),
+ *  which the server has already done, so it stays there. */
+export function browserTrack<T extends { recognition: number | null }>(t: T): T {
+  return { ...t, recognition: null };
+}
+
 /** An outlet's monogram: the shared set's one helper, handed on so this file's tests keep covering it. */
 export { monogram } from "../../../_taste/outlet";

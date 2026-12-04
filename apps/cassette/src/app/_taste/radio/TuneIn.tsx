@@ -1,6 +1,6 @@
 "use client";
 
-import { PlayButton, type PlayState } from "@/app/_taste/PlayButton";
+import { PlayKey, type Playing as PlayState } from "@discovery/cassette-kit/play-key";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 
 /**
@@ -19,11 +19,7 @@ export function RadioTuneInKey({ slug }: { slug: string }) {
     else radio.toggle(slug);
   };
   return (
-    <PlayButton
-      state={state}
-      verb={current && radio.status === "error" ? "Try again" : "Tune in"}
-      aria-pressed={current}
-      onClick={onClick}
-    />
+    // Try again is one of its words, held from the start, so the key never grows when a stream won't open
+    <PlayKey job="action" state={state} live verb="Tune in" word={current && radio.status === "error" ? "Try again" : undefined} states={["Try again"]} onPress={onClick} />
   );
 }

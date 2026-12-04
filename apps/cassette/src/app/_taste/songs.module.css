@@ -10,6 +10,22 @@
   padding: 0;
   list-style: none;
 }
+/* a row lies on the wash while pointed at, and while it is the one docked, as an album's tracklist does: the wash runs
+   a little past the row's words on both sides, so they keep the column's edge */
+.songs > li {
+  margin-inline: calc(-1 * var(--space-8));
+  padding-inline: var(--space-8);
+  border-radius: var(--r-small);
+  transition: background-color var(--motion-quick) var(--curve-move);
+}
+.songs > li:has(> .song[aria-pressed="true"]) {
+  background: var(--wash);
+}
+@media (hover: hover) and (pointer: fine) {
+  .songs > li:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
+    background: var(--wash);
+  }
+}
 .song {
   display: grid;
   grid-template-columns: 28px 44px minmax(0, 1fr) auto;
@@ -64,13 +80,6 @@
   font: 400 18px/1.2 var(--f-serif);
   white-space: nowrap;
   text-overflow: ellipsis;
-  transition: color 0.2s;
-}
-.song:hover .songTitle {
-  color: var(--ink-2);
-}
-.song[aria-pressed="true"] .songTitle {
-  color: inherit;
 }
 .songMeta {
   overflow: hidden;
@@ -131,6 +140,17 @@
   box-shadow: var(--ring);
 }
 
+/* a row with Buy and Save (SongList `own`): the keys, then the length at the row's edge, both after the play button;
+   the room they keep is the plain space between the words and the length */
+.withKeys .song {
+  grid-template-columns: 28px 44px minmax(0, 1fr);
+}
+.tail {
+  display: grid;
+  justify-items: end;
+  margin-inline-start: var(--space-8);
+}
+
 /* a narrow column (a phone, which points at nothing) gives a row that carries its own keys the room its
    number took: the title before the count */
 @container taste (width < 760px) {
@@ -139,6 +159,9 @@
   }
   .withEnd .songN {
     display: none;
+  }
+  .withKeys .song {
+    grid-template-columns: 44px minmax(0, 1fr);
   }
 }
 

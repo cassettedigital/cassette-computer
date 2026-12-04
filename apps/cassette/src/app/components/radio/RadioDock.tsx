@@ -13,7 +13,6 @@ import Link from "next/link";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Button } from "@/app/_taste/Button";
-import { Icon } from "@/app/_taste/Icon";
 import { giveItems, keepUsualGive, readUsualGive } from "@/lib/radio/give";
 import { liveArt } from "@/lib/radio/live-art";
 import type { RadioCatalogStation, RadioNowPlaying } from "@/lib/radio/types";
@@ -22,6 +21,7 @@ import { StationArt } from "@/app/_taste/radio/StationArt";
 import styles from "./RadioDock.module.css";
 import { inPanelFrame } from "@/lib/app-surface";
 import { useRadioInRail } from "./rail-claim";
+import { Glyph } from "@discovery/cassette-kit";
 
 /** "7:00 PM" in the listener's own time zone. */
 function clock(iso?: string | null): string | null {
@@ -104,6 +104,7 @@ export function RadioDockView({
       role="region"
       aria-label="Radio"
       data-state={status}
+      data-corner-dock="radio"
       style={{ ["--station" as string]: station.accent } as CSSProperties}
     >
       <div className={styles.line} aria-hidden="true" />
@@ -113,7 +114,7 @@ export function RadioDockView({
           {station.name}
         </Link>
         <button type="button" className={styles.close} onClick={onStop} aria-label="Stop the radio">
-          <Icon name="close" size={14} />
+          <Glyph name="close" size={14} />
         </button>
       </div>
 
@@ -141,7 +142,7 @@ export function RadioDockView({
 
       {status === "error" && (
         <div className={styles.retry}>
-          <Button look="outlined" onClick={onRetry}>
+          <Button look="line" onClick={onRetry}>
             Try again
           </Button>
         </div>
@@ -167,7 +168,7 @@ export function RadioDockView({
         {station.homepage && (
           <a className={styles.footLink} href={station.homepage} target="_blank" rel="noopener">
             {station.sourceLabel}
-            <Icon name="out" size={11} />
+            <Glyph name="out" size={11} />
           </a>
         )}
         {gives.map((g) => (
@@ -176,7 +177,7 @@ export function RadioDockView({
               setUsual(g.give);
             }}>
             {g.word}
-            <Icon name="out" size={11} />
+            <Glyph name="out" size={11} />
           </a>
         ))}
         <span className={styles.kind}>{station.kind === "station" ? "Live radio" : "Channel"}</span>

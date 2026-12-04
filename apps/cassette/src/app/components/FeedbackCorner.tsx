@@ -10,10 +10,13 @@
  * WHO SEES IT: signed-in people only (founder, 2026-11-19). A note from an account is the one that reaches the
  * founder's inbox and can be answered; a signed-out visitor still has no key here.
  *
- * WHERE IT SITS: the bottom left, because the bottom right belongs to the players (the radio dock, the song
- * video, the preview rail). On the dashboard it sits beside the help dock's "?" instead, since the dashboard's
- * bottom left is the account menu (html[data-transport] marks the dashboard shell). It lifts clear of the radio
- * dock on a phone, where that dock spans the width. Not drawn:
+ * WHERE IT SITS: the bottom right (the founder, 2026-12-04: the bottom left "conflicts with a lot of things", the
+ * account menus at the foot of the Studio, Settings and Account rails among them). The players live in that corner
+ * too, so it steps aside for each while it shows (FeedbackCorner.module.css): beside the player's or the radio's
+ * panel down the right, to the left of a floating dock (the radio, the song video), above the album page's preview
+ * bar. On a phone it lifts clear of the radio dock and steps out under the song video and the Studio editor's
+ * format bar, which span the width. On the dashboard it sits beside the help dock's "?" as before (html[data-transport]
+ * marks the dashboard shell). Not drawn:
  *   - in the desktop app's window (the root layout doesn't mount it there: the desk's bottom left is its account
  *     menu and the player bar runs under it),
  *   - inside the iPhone app's web view or the account window's panel (html[data-surface="app"], CSS: the app is
@@ -23,8 +26,7 @@
 
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { tokens as kit } from "@discovery/cassette-kit";
-import { Icon } from "@/app/_taste/Icon";
+import { tokens as kit, Glyph } from "@discovery/cassette-kit";
 import { FEEDBACK, openFeedback } from "./feedback-door";
 import styles from "./FeedbackCorner.module.css";
 
@@ -43,7 +45,7 @@ export function FeedbackCorner() {
   return (
     <div className={`${kit.kit} ${styles.tokens}`}>
       <button type="button" className={styles.corner} onClick={openFeedback}>
-        <Icon name={FEEDBACK.icon} size={15} />
+        <Glyph name={FEEDBACK.icon} size={15} />
         <span className={styles.word}>{FEEDBACK.label}</span>
       </button>
     </div>

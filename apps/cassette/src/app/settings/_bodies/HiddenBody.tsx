@@ -8,7 +8,7 @@
  */
 
 import { redirect } from "next/navigation";
-import { Key } from "@discovery/cassette-kit";
+import { Button } from "@discovery/cassette-kit";
 import { isTokenMode, fetchPlayer } from "@/lib/player-client";
 import { getDashboardSession } from "@/lib/dashboard/session";
 import { loadHiddenPlayerData } from "@/lib/hidden-player-data";
@@ -46,7 +46,7 @@ export async function HiddenBody({ here, fill }: { here: string; fill?: boolean 
           head="Nothing hidden"
           line="Hide an album from its menu in your library and it waits here, files untouched, until you bring it back."
         >
-          <Key href="/desk">Open your library</Key>
+          <Button look="line" href="/desk">Open your library</Button>
         </SettingsEmpty>
       ) : (
         <Rows label="Hidden albums">

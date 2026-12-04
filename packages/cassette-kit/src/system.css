@@ -21,16 +21,21 @@
   --layout-rail-folded: 72px;
   --layout-measure: 36em;
   --layout-lede: 34em;
+  --layout-reading-margin: 264px;
+  --layout-reading-column: 570px;
+  --layout-reading-measure: 29em;
   --layout-sticky-gap: 16px;
   --layout-mast-room: 78px;
   /* rhythm (reading: D11, the guides' and essays' room between sections) */
   --rhythm-section: clamp(40px, 5.5cqi, 80px);
   --rhythm-shelf: clamp(24px, 2.2cqi, 32px);
-  --rhythm-reading: clamp(72px, 9vw, 128px);
+  --rhythm-reading: clamp(64px, 6.7vw, 96px);
+  --rhythm-point: clamp(44px, 5vw, 72px);
   --rhythm-under-large: clamp(16px, 2cqi, 24px);
   --rhythm-under-small: clamp(12px, 1.6cqi, 20px);
   /* keys, at the page density (the website) */
   --key-action: 48px;
+  --key-head: 48px;
   --key-card: 40px;
   --key-chrome: 38px;
   --key-chip: 36px;
@@ -41,6 +46,15 @@
   --key-mouse: 24px;
   --key-masthead: 50px;
   --key-shelf: 26px;
+  --key-letters: 700 16px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
+  --key-track: 0.08125em;
+  --key-pad: 20px;
+  --key-gap: 12px;
+  /* a record head's row: the same letters in every frame (ActionRow's head form) */
+  --key-head-letters: 700 16px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
+  --key-head-track: 0.08125em;
+  --key-head-pad: 20px;
+  --key-head-gap: 12px;
   /* motion */
   --curve-move: cubic-bezier(0.4, 0, 0.2, 1);
   --curve-glide: cubic-bezier(0.65, 0, 0.35, 1);
@@ -53,10 +67,20 @@
   --motion-glide: 900ms;
   --motion-spring: 250ms;
   --motion-cover: 500ms;
+  --motion-tutorial: 8000ms;
+  --motion-spring-from: 0.86;
   /* corners by role (D8): a card's is the frame's density's, set again below */
   --corner-card: 5px;
   --corner-picture: 18px;
   --corner-panel: 14px;
+  /* the rooms held still (round 2's Holding still): a passing line's room, a name's, a caption's lines, the rails */
+  --hold-line: 17px;
+  --hold-stacked-lines: 3;
+  --hold-grow-by: 24px;
+  --hold-caption-shelf: 1;
+  --hold-caption-grid: 2;
+  --hold-rail: clamp(400px, 34vw, 480px);
+  --hold-aside: clamp(300px, 26vw, 380px);
   /* layers */
   --layer-raised: 10;
   --layer-sticky: 30;
@@ -68,12 +92,47 @@
   --layer-modal: 1000;
   --layer-toast: 2000;
   --layer-grain: 9000;
+  /* the wash behind a record (tokens.json wash: the iPhone Now Playing's own numbers). The room's math reads
+     system.generated.ts; the light: a blur of a share of the copy's side, scaled past the host; the glass: the
+     sunken paper's alpha at each stop, from the cover's end */
+  --wash-light-scale: 1.4;
+  --wash-light-centre: 42%;
+  --wash-light-blur: 0.25;
+  --wash-light-playing: 0.75;
+  --wash-light-paused: 0.62;
+  --wash-glass-0: 50%;
+  --wash-glass-0-at: 0%;
+  --wash-glass-1: 62%;
+  --wash-glass-1-at: 42%;
+  --wash-glass-2: 86%;
+  --wash-glass-2-at: 62%;
+  --wash-glass-3: 90%;
+  --wash-glass-3-at: 100%;
+  --wash-lift: 900ms;
+  --wash-change: 600ms;
+  /* the one shadow under a cover (tokens.json shadow.cover, the website's F7): its geometry, and its colour on each paper.
+     The taste frames put them together as --cover-shadow */
+  --shadow-cover: 0 22px 44px -20px;
+  --shadow-cover-light: rgba(52, 34, 16, 0.5);
+  --shadow-cover-dark: rgba(0, 0, 0, 0.72);
+  /* a record head's rhythm with its cover on top (tokens.json component.hero): the phones' head, and the website's
+     page inside the iPhone app */
+  --hero-cover: 240px;
+  --hero-cover-to-title: 24px;
+  --hero-title-to-line: 6px;
+  --hero-line-to-meta: 10px;
+  --hero-meta-to-keys: 18px;
+  --hero-bottom: 24px;
 }
 
 /* the compact density: the account panes and the Mac and Windows windows (their frames stamp it) */
 [data-density="compact"] {
   --key-action: 34px;
   --key-chip: 34px;
+  --key-letters: 700 13px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
+  --key-track: 0.06em;
+  --key-pad: 16px;
+  --key-gap: 8px;
   --corner-card: 14px;
 }
 
@@ -86,5 +145,7 @@
     --motion-glide: 0ms;
     --motion-spring: 0ms;
     --motion-cover: 0ms;
+    --motion-tutorial: 0ms;
+    --wash-lift: 0ms;
   }
 }
