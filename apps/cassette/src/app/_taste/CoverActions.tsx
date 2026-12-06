@@ -45,6 +45,7 @@ import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
 import { SaveRecord } from "@/app/(taste)/album/[slug]/SaveRecord";
 import type { BuyOption } from "@/app/(taste)/album/[slug]/types";
 import { songBuy } from "@/lib/song-buy";
+import type { Surface } from "@/lib/app-surface";
 import c from "./cover-actions.module.css";
 
 /** A song we can't name yet: the song as the station gave it (its saved-song id, airSongId), and where to look for it. */
@@ -82,6 +83,7 @@ export function CoverActions({
   save = true,
   tip,
   menu,
+  surface,
 }: {
   /** a record we carry, or (`song`) a song we can't name yet: one of the two */
   record?: CoverRecord;
@@ -108,6 +110,8 @@ export function CoverActions({
   /** Buy's stores are shown elsewhere on the page, open (a station's pitch draws them beside the cover): Buy only
       closes and opens them, its chevron saying which (the kit Menu's `away`) */
   menu?: { open: boolean; onOpenChange: (open: boolean) => void };
+  /** where it's drawn, for Buy: the window's ("desk") hands a store to the browser, as every Buy in the window does */
+  surface?: Surface;
 }) {
   const { status } = useSession();
   const signedIn = status === "authenticated";
@@ -147,6 +151,7 @@ export function CoverActions({
           away={!!menu}
           open={menu?.open}
           onOpenChange={menu?.onOpenChange}
+          surface={surface}
         />
       ) : (
         <span />

@@ -52,6 +52,7 @@ export function inAppTarget(href: string, inApp: boolean): InApp {
   if (parts[0] === "radio" && parts.length === 1) return { to: "desk", path: `${DESK}/radio` };
   if (parts[0] === "radio" && parts.length === 2 && STATION.test(parts[1])) return { to: "station", slug: parts[1] };
   if (path === "/discover") return { to: "desk", path: `${DESK}/discover` };
+  if (path === "/saved") return { to: "desk", path: `${DESK}/saved` };
   if (path === "/search") return { to: "desk", path: `${DESK}/search${query}` };
   if (path === "/settings") return { to: "desk", path: `${DESK}/settings/account` };
   if (parts[0] === "settings" && parts.length === 2 && DESK_SETTINGS.has(parts[1])) return { to: "desk", path: `${DESK}/settings/${parts[1]}` };

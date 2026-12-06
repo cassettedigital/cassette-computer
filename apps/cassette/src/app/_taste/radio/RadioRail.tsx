@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { forwardRef, useEffect, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from "react";
-import { Glyph, KitProvider, tokens as kit, useMenu, type KitLinkProps, type MenuEntry, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
+import { Glyph, KitProvider, tokens as kit, useMenu, type KitLinkProps, type MenuEntry, Button, PlayKey, ActionRow, SaveKey } from "@discovery/cassette-kit";
 import { useRailWide } from "@/app/_taste/PlayerDock";
 import { usePlayerMaybe } from "@/app/_taste/player";
 import { accentVars, useCoverAccent } from "@/app/_taste/colour";
@@ -125,7 +125,7 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
                   ) : (
                     <PlayKey job="action" state={status === "connecting" ? "loading" : "playing"} live onPress={radio.stop} />
                   )}
-                  <Button give="keep" look="line" aria-pressed={saved} icon={<Glyph name={saved ? "check" : "plus"} size={17} />} states={["Save", "Saved"]} onClick={() => void save()}>{saved ? "Saved" : "Save"}</Button>
+                  <SaveKey saved={saved} onPress={() => void save()} name={station.name} give="keep" />
                 </ActionRow>
                 {status === "error" && <p className={r.note}>{station.name} isn&apos;t answering right now.</p>}
               </>

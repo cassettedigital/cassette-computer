@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import s from "./share.module.css";
+import { Button } from "@/app/_taste/Button";
 import { Glyph, ICON } from "@discovery/cassette-kit";
 
 type Answer =
@@ -49,6 +50,7 @@ export function ShareSong({
   title,
   hasVideo,
   className,
+  round = false,
 }: {
   albumSlug: string;
   trackId: number;
@@ -56,6 +58,8 @@ export function ShareSong({
   title: string;
   /** False when the page already knows the song has no video: the key is greyed out. */
   hasVideo: boolean;
+  /** The kit's round line key, at its row's size, beside other keys (Saved's rows: round Save's review W2). */
+  round?: boolean;
   className?: string;
 }) {
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -127,19 +131,32 @@ export function ShareSong({
 
   return (
     <span ref={wrap} className={`${s.wrap} ${className ?? ""}`} data-open={state.kind !== "idle" || undefined}>
-      <button
-        type="button"
-        className={s.key}
-        aria-label={hasVideo ? `Share ${title}` : `${title}: no video to share yet`}
-        aria-disabled={!hasVideo || undefined}
-        aria-busy={state.kind === "asking" || undefined}
-        data-busy={state.kind === "asking" || undefined}
-        data-off={!hasVideo || undefined}
-        title={hasVideo ? undefined : "No video to share yet"}
-        onClick={share}
-      >
-        <Glyph name="share" size={ICON.small} />
-      </button>
+      {round ? (
+        <Button
+          look="line"
+          round
+          icon={<Glyph name="share" size={ICON.small} />}
+          aria-label={hasVideo ? `Share ${title}` : `${title}: no video to share yet`}
+          aria-disabled={!hasVideo || undefined}
+          busy={state.kind === "asking"}
+          title={hasVideo ? undefined : "No video to share yet"}
+          onClick={share}
+        />
+      ) : (
+        <button
+          type="button"
+          className={s.key}
+          aria-label={hasVideo ? `Share ${title}` : `${title}: no video to share yet`}
+          aria-disabled={!hasVideo || undefined}
+          aria-busy={state.kind === "asking" || undefined}
+          data-busy={state.kind === "asking" || undefined}
+          data-off={!hasVideo || undefined}
+          title={hasVideo ? undefined : "No video to share yet"}
+          onClick={share}
+        >
+          <Glyph name="share" size={ICON.small} />
+        </button>
+      )}
       {state.kind === "copied" && (
         <span className={s.bubble} role="status">
           Link copied

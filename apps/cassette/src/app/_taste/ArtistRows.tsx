@@ -15,6 +15,7 @@
  * names. No rules between rows, as everywhere in the kit (the 2026-11-04 ruled rows were taken out 2026-11-06).
  */
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Skeleton } from "./Skeleton";
 import { ArtistPicture } from "./ArtistPicture";
@@ -22,7 +23,8 @@ import { artistHref } from "./links";
 import { fullRows } from "./rows";
 import a from "./artists.module.css";
 
-export type ArtistRow = { slug: string; name: string; photo: string | null; cover?: string | null; line?: string };
+/** `end`: a page's own keys after the row (Saved's bookmark that takes the save out, round Save); the row's press stays its link. */
+export type ArtistRow = { slug: string; name: string; photo: string | null; cover?: string | null; line?: string; end?: ReactNode };
 
 function Face({ r }: { r: ArtistRow }) {
   return (
@@ -50,7 +52,7 @@ export function ArtistRows({
   return (
     <ul className={[a.rows, single && a.single, big && a.big].filter(Boolean).join(" ")}>
       {rows.map((r, i) => (
-        <li key={r.slug} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
+        <li key={r.slug} className={r.end ? a.withEnd : undefined} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
           <Link className={a.link} href={artistHref(r.slug)}>
             <Face r={r} />
             <span className={a.text}>
@@ -58,6 +60,7 @@ export function ArtistRows({
               {r.line ? <span className={a.line} data-two={twoLines || undefined}>{r.line}</span> : null}
             </span>
           </Link>
+          {r.end ? <span className={a.end}>{r.end}</span> : null}
         </li>
       ))}
     </ul>

@@ -83,3 +83,60 @@
     transition: none;
   }
 }
+
+/* A picture still on its way (PictureBusy): over the picture, what a key over a picture is made of (the over-art
+   roles, the same on either paper since it sits on the picture): a soft shade on the picture, and a round of the deep
+   glass holding the loading mark turning, or the ring of how far along it is in the progress orange on the rim's light.
+   Under reduced motion the mark holds still (its turn is a motion token, 0 there). */
+.busy {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--over-shade-soft, transparent);
+  line-height: 0;
+}
+.busyFace {
+  display: grid;
+  place-items: center;
+  height: min(72px, 46%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--over-glass-deep, var(--pk-surface-sunken));
+  box-shadow:
+    inset 0 0 0 1px var(--over-rim, var(--pk-hairline)),
+    0 4px 14px var(--over-drop, transparent);
+  color: var(--over-ink, var(--pk-text-primary));
+}
+.busyTurn {
+  display: grid;
+  width: 54%;
+  height: 54%;
+  animation: busy-turn var(--motion-glide) var(--curve-move) infinite;
+}
+.busyTurn > svg {
+  width: 100%;
+  height: 100%;
+}
+.busyRing {
+  width: 72%;
+  height: 72%;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.busyRing > circle:first-child {
+  stroke: var(--over-rim, var(--pk-hairline));
+}
+.busyRing > circle:last-child {
+  stroke: var(--pk-accent-progress);
+  stroke-dasharray: var(--done) 100;
+}
+@keyframes busy-turn {
+  to {
+    rotate: 1turn;
+  }
+}

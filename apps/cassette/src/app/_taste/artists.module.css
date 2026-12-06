@@ -90,6 +90,21 @@
 .rows.single {
   grid-template-columns: minmax(0, 1fr);
 }
+/* a row with the page's own keys after it (ArtistRow's end: Saved's bookmark): the link keeps the rest of the row */
+.withEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.withEnd > .link {
+  flex: 1;
+  min-width: 0;
+}
+.end {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
 
 /* the focal size (big): bigger faces and names, with more air between rows and no rules (the kit has no row
    lines). The face and name grow with the page's width */

@@ -76,7 +76,7 @@ export function useSavedSongs(): { ids: string[]; isSaved: (t: OwnedTrack) => bo
         ).catch(() => {
           saved = was;
           tell();
-          showToast(on ? "Couldn't save that" : "Couldn't take that out of Saved songs", { variant: "error" });
+          showToast(on ? "Couldn't save that" : "Couldn't take that out of Saved", { variant: "error" });
         });
       },
     };

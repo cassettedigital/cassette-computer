@@ -1,0 +1,47 @@
+/*
+ * Tabs (Tabs.tsx): a row of outlined keys in the button type, 36px tall like the chips; the selected one
+ * latched (outline in the full ink over the wash), hover the same wash. The panel follows a short gap
+ * under the row. Rules carry two classes so they hold inside a reading column in any load order.
+ */
+.tabs {
+  margin: 0 0 1.5em;
+}
+.tabs .list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ink-4);
+  border-radius: var(--r-pill);
+  color: var(--ink-e);
+  font: var(--t-label);
+  letter-spacing: var(--t-label-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabs .tab[data-hovered],
+.tabs .tab[data-selected] {
+  border-color: var(--ink-e);
+  background: var(--wash);
+}
+.tabs .tab[data-focus-visible] {
+  box-shadow: var(--ring);
+}
+.tabs .panel {
+  outline: none;
+}
+.tabs .panel[data-focus-visible] {
+  box-shadow: var(--ring);
+}

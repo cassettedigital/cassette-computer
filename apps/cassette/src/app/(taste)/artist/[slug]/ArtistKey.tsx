@@ -4,7 +4,7 @@
  * The artist's one key, on the ladder (lib/artist-ladder-rules.ts; the founder, 2026-11-23, board #1162), the same on
  * the website, the iPhone app's page and the Mac app's window:
  *
- *   + Save        nothing yet: keep them to come back to (Saved for later, the top of Discover)
+ *   Save          nothing yet: keep them to come back to (the bookmark; they wait in Saved, round Save)
  *   ✓ Saved ⌄     saved: its menu follows them, or takes the save away
  *   ✓ Following ⌄ following, by owning a record of theirs or by choice: its menu unfollows (only the news stops)
  *   + Follow      an artist you own and unfollowed
@@ -100,14 +100,14 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
           <KeyStates
             now={
               <>
-                <Glyph name="check" size={14} />
+                <Glyph name={st.level === "saved" ? "bookmark" : "check"} filled={st.level === "saved"} size={14} />
                 {word}
               </>
             }
             held={[
               <Fragment key="before">
                 {/* a key's glyph is sized by the key (1.25em of its letters), whatever it is drawn at */}
-                <Glyph name="plus" size={ICON.small} />
+                {st.level === "saved" ? <Glyph name="bookmark" size={ICON.small} /> : <Glyph name="plus" size={ICON.small} />}
                 {st.level === "saved" ? "Save" : "Follow"}
               </Fragment>,
             ]}
@@ -132,7 +132,7 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
     <Button
       look="line"
       give="word"
-      icon={<Glyph name="plus" size={14} />}
+      icon={<Glyph name={st.owned ? "plus" : "bookmark"} size={14} />}
       aria-label={`${word} ${name}`}
       holds={!known}
       states={[<Say key="now" whole={word} />, <Say key="after" whole={st.owned ? "Following" : "Saved"} />]}

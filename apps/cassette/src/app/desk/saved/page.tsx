@@ -1,8 +1,11 @@
-import { SavedSongs } from "../SavedSongs";
+import { SavedHere } from "../SavedHere";
+import { viewFrom } from "@/lib/saved/shape";
 
-/** Saved songs: the songs of yours you saved, pinned first in Playlists (board #1162). */
-export const metadata = { title: "Saved songs" };
+/** Saved in the app's window (round Save): everything saved, in two switches of facts (the founder, 12-05). A view can be
+ *  asked for (?view=yours.song); Saved songs, pinned first in Playlists, has its own page (/desk/saved-songs). */
+export const metadata = { title: "Saved" };
 
-export default function DeskSavedSongs() {
-  return <SavedSongs />;
+export default async function DeskSaved({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { view } = await searchParams;
+  return <SavedHere page view={viewFrom(view)} />;
 }

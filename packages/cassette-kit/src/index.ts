@@ -7,6 +7,7 @@ export { KitProvider, useKitLink, useKitMenu, type KitLinkProps, type NativeMenu
 export { Menu, MenuGroup, MenuHead, MenuRadio, MenuLink, MenuLine, MenuPerson, MenuItem, splitMainClass, useMenu, type MenuEntry } from "./Menu";
 export { Glyph, ICON, type Concept, type GlyphName, type Transport } from "./Glyph";
 export { Button, KeyStates, type ButtonProps, type Give } from "./Button";
+export { SaveKey } from "./SaveKey";
 export { buttonClass, type ButtonLook } from "./button-class";
 export { PlayKey, fromGlyph, type PlayJob, type Playing, type PlayKeyProps } from "./PlayKey";
 export { ActionRow, type RowForm } from "./ActionRow";
@@ -14,7 +15,7 @@ export { Say } from "./Say";
 export { SectionHead } from "./SectionHead";
 export { PageTitle } from "./PageTitle";
 export { Chip, FilterBar } from "./Chip";
-export { PictureChoice } from "./PictureChoice";
+export { PictureBusy, PictureChoice } from "./PictureChoice";
 export { fitRow, ROW_FIT_SCRIPT } from "./row-fit";
 export { PlayerTransport, PlayerFoot, QueueModes, type PlayState, type RepeatMode } from "./Controls";
 export { Shelf, Grid, Tile, RecordTile, TrackRow, Rows, StationRow, HubRow, StripRow, Hero, Ambient, CardFrame, type CardFramePlay, Waveform, WordArt, type TilePlay, type TileProps } from "./Parts";

@@ -645,12 +645,16 @@ function entriesOf(children: ReactNode): MenuEntry[] {
 /* ── the pointer menu (a right click, a key's ···): the house drawing off the apps, the system's own inside them ── */
 
 /** A menu's line: an action (`checked` for one choice of several, ticked in the system's menu), a quiet caption that isn't one (an account's address at its head), or a rule.
+ *  A tick line (`ticked`, `onTick`) is the pick-several mode (round Save, 12-05: a song onto several playlists at once,
+ *  the founder's ask): the menu stays open while the person ticks, each tick or un-tick acts at once, and the house draws
+ *  the tick itself on every platform, so a menu with one is never handed to the system's menu, which closes on a pick.
     Or lines still being asked about (a song's Copy Link while the cloud says whether it can be sent):
     `until` shows at once, and the answer's lines take their place when `later` settles, menu open.
     Or a line that opens a submenu of its own lines beside it ("Add to playlist" and every playlist, the
     founder 2026-11-21: one line instead of the whole list in the menu). */
 export type MenuEntry =
   | { label: string; onSelect: () => void; disabled?: boolean; checked?: boolean }
+  | { label: string; ticked: boolean; onTick: (on: boolean) => unknown; disabled?: boolean }
   | { label: string; submenu: MenuEntry[]; disabled?: boolean }
   | { caption: string }
   | { later: Promise<MenuEntry[]>; until: MenuEntry[] }
@@ -659,6 +663,11 @@ type Line = Exclude<MenuEntry, { later: Promise<MenuEntry[]> }>;
 type SubLine = Extract<MenuEntry, { submenu: MenuEntry[] }>;
 const isLater = (it: MenuEntry): it is Extract<MenuEntry, { later: Promise<MenuEntry[]> }> => typeof it === "object" && "later" in it;
 const isSub = (it: Line): it is SubLine => typeof it === "object" && "submenu" in it;
+type TickLine = Extract<MenuEntry, { ticked: boolean }>;
+const isTick = (it: Line): it is TickLine => typeof it === "object" && "ticked" in it;
+/** a menu with a tick line anywhere in it picks several, so the house draws it (the system's menu closes on a pick) */
+const picksSeveral = (list: MenuEntry[]): boolean =>
+  list.some((it) => typeof it === "object" && ("ticked" in it || ("submenu" in it && picksSeveral(it.submenu)) || ("until" in it && picksSeveral(it.until))));
 const settledLines = (list: MenuEntry[]): Line[] => list.flatMap((it) => (isLater(it) ? settledLines(it.until) : [it]));
 /** the lines one level of a menu moves through with the arrows (not its submenu's) */
 const linesOf = (el: HTMLElement | null, level: string) => Array.from(el?.querySelectorAll<HTMLElement>(`[data-level="${level}"]:not([disabled])`) ?? []);
@@ -674,7 +683,7 @@ export function useMenu() {
   const [at, setAt] = useState<{ x: number; y: number; items: MenuEntry[]; n: number } | null>(null);
   const open = useCallback((e: MouseEvent, items: MenuEntry[]) => {
     e.preventDefault();
-    if (native) {
+    if (native && !picksSeveral(items)) {
       native(items, placeOf(e));
       return;
     }
@@ -759,7 +768,7 @@ function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: Me
     }
   };
   return (
-    <div ref={ref} role="menu" className={s.cmenu} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} role="menu" className={s.cmenu} data-ticks={lines.some((it) => it !== "separator" && isTick(it)) || undefined} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
       <MenuLines
         lines={lines}
         level="top"
@@ -806,6 +815,15 @@ function MenuLines({
   renderSub?: (it: SubLine, i: number) => ReactNode;
   openWithKey?: (i: number) => void;
 }) {
+  // a tick shows the moment it's pressed, and goes back if what it does fails
+  const [ticks, setTicks] = useState<ReadonlyMap<number, boolean>>(() => new Map());
+  const tick = (it: TickLine, i: number) => {
+    const on = !(ticks.get(i) ?? it.ticked);
+    setTicks((m) => new Map(m).set(i, on));
+    Promise.resolve()
+      .then(() => it.onTick(on))
+      .catch(() => setTicks((m) => new Map(m).set(i, !on)));
+  };
   return (
     <>
       {lines.map((it, i) =>
@@ -815,6 +833,23 @@ function MenuLines({
           <p key={`cap-${i}`} className={s.cmenuCaption}>
             {it.caption}
           </p>
+        ) : isTick(it) ? (
+          <button
+            key={`tick-${i}-${it.label}`}
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={ticks.get(i) ?? it.ticked}
+            data-level={level}
+            className={`${s.cmenuItem} ${s.cmenuTick}`}
+            disabled={it.disabled}
+            onMouseEnter={() => point?.(null)}
+            onClick={() => tick(it, i)}
+          >
+            <span className={s.cmenuMark} aria-hidden="true">
+              {(ticks.get(i) ?? it.ticked) ? <Glyph name="check" size={ICON.small} /> : null}
+            </span>
+            <span>{it.label}</span>
+          </button>
         ) : isSub(it) ? (
           <div key={`sub-${i}-${it.label}`} className={s.cmenuHas} onMouseEnter={() => !it.disabled && point?.(i)} onMouseLeave={() => point?.(null)}>
             <button

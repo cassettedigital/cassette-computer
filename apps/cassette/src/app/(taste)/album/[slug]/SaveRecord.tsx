@@ -1,23 +1,39 @@
 "use client";
 
 /**
- * The record's Save key (the founder, 2026-11-23, board #1162): "+ Save", then "✓ Saved" once kept, and a second
- * press takes it back, as a station's Save does. A saved record you don't own is the wishlist (/api/shop/wishlist,
- * the store's own line, never the library), and it waits in Saved for later at the top of Discover. A record that
- * is the person's own shows no key: it's theirs already (Opener leaves it out).
+ * Save on the website, for a record, a song, or a song heard on the radio that we can't name yet (round Save, card
+ * 1381): the kit's one Save key (SaveKey), the bookmark, outline until saved and then filled. It saves whatever is in
+ * front of you, owned or not, into Saved, the one place you come back to (/saved); a record you own is saved too
+ * (Saved › Yours › Records). A second press takes it back out.
  *
- * On the shared outlined Button beside Preview and Buy, in every window. It flips at once and puts it back if
- * the save fails; signed out, a press goes to sign-in and back. `round`: the same key as its glyph alone in a
- * circle, for a cover's actions (CoverActions.tsx): Cassette's glass ("glass"; saved, it turns to the paper's light),
- * or a partner page's own fill ("fill", or true), or the page's own line ("line": a song row's key, CoverActions' row
- * form). `song` instead of a record: a song heard on the radio that we can't name yet, kept as the song itself
- * (lib/follows.ts "air_song", through /api/follows), so every cover can offer Save. `track`: a song from a record we
- * carry, the one a song row shows, kept as that song (a saved catalog song, /api/sync/saved-songs, never the library).
+ * Every Save on a page reads one shared answer of what's saved (saved/client.ts), so a cover's key shows its state
+ * as a song row's does; `initial` is what the page drew it with until that answer lands. It flips at once and is put
+ * back if the cloud says no; signed out, a press goes to sign-in and back. Where the save goes is the cloud's
+ * business (POST and DELETE /api/saves), and where it was made (Discover, a station, a page) goes with it.
+ *
+ * `round`: the bookmark alone in a circle, for a cover's actions (CoverActions.tsx): Cassette's glass ("glass"), a
+ * partner page's own fill ("fill", or true), or the page's own line ("line": a song row's key, CoverActions' row form).
+ * `song`: a song we can't name yet, kept as the song itself; `track`: a song from a record we carry.
  */
 
-import { useEffect, useState } from "react";
-import { Button } from "@/app/_taste/Button";
-import { Say, Glyph } from "@discovery/cassette-kit";
+import { SaveKey } from "@discovery/cassette-kit";
+import { removeIt, saveIt, useSaved, type SaveRequest } from "@/app/_taste/saved/client";
+
+/** What a Save key saves, as the cloud names it: its key in the shared answer, and the body that saves it. */
+export function saveTarget(t: { albumId?: number; song?: { id: string; station: string }; track?: number }): { key: string; kind: string; id: string; body: SaveRequest } | null {
+  if (t.track != null) return { key: `song:${t.track}`, kind: "song", id: String(t.track), body: { kind: "song", id: String(t.track) } };
+  if (t.song) {
+    // the song as the station gave it, by its id (the cloud reads the artist and title from it)
+    return {
+      key: `air_song:${t.song.id}`,
+      kind: "air_song",
+      id: t.song.id,
+      body: { kind: "air_song", id: t.song.id, ...(t.song.station ? { source: { kind: "radio", stationId: t.song.station } } : {}) },
+    };
+  }
+  if (t.albumId != null) return { key: `record:${t.albumId}`, kind: "record", id: String(t.albumId), body: { kind: "record", id: String(t.albumId) } };
+  return null;
+}
 
 export function SaveRecord({
   albumId,
@@ -40,68 +56,15 @@ export function SaveRecord({
   initial: boolean;
   round?: boolean | "glass" | "fill" | "line";
 }) {
-  const [on, setOn] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  // the page can learn it later (a song's save is asked for once the page is up)
-  useEffect(() => setOn(initial), [initial]);
+  const target = saveTarget({ albumId, song, track });
+  const on = useSaved(signedIn ? (target?.key ?? null) : null, initial);
   const toggle = async () => {
-    if (!signedIn) {
-      const back = song || track != null ? `${window.location.pathname}${window.location.search}` : `/album/${slug}`;
-      window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(back)}`;
-      return;
-    }
-    if (busy) return;
-    const next = !on;
-    setOn(next);
-    setBusy(true);
-    try {
-      const res = track != null
-        ? await fetch("/api/sync/saved-songs", {
-            method: next ? "POST" : "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ track_id: track }),
-          })
-        : song
-        ? await fetch("/api/follows", {
-            method: next ? "POST" : "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type: "air_song", id: song.id, source: `radio:${song.station}` }),
-          })
-        : await fetch("/api/shop/wishlist", {
-            method: next ? "POST" : "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ album_id: albumId }),
-          });
-      if (!res.ok) setOn(!next);
-    } catch {
-      setOn(!next);
-    } finally {
-      setBusy(false);
-    }
+    const back = song || track != null ? `${window.location.pathname}${window.location.search}` : `/album/${slug}`;
+    const signIn = () => (window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(back)}`);
+    if (!signedIn || !target) return void signIn();
+    const done = on ? await removeIt(target.key, target.kind, target.id) : await saveIt(target.key, target.body);
+    if (done === "signed-out") signIn();
   };
-  if (round) {
-    return (
-      <Button
-        look={round === "glass" || round === "line" ? round : "fill"}
-        round
-        icon={<Glyph name={on ? "check" : "plus"} size={14} />}
-        aria-pressed={on}
-        aria-label={on ? `Saved ${title}. Remove it` : `Save ${title}`}
-        onClick={toggle}
-      />
-    );
-  }
-  return (
-    <Button
-      look="line"
-      give="word"
-      icon={<Glyph name={on ? "check" : "plus"} size={14} />}
-      aria-pressed={on}
-      aria-label={on ? `Saved ${title}. Remove it` : `Save ${title}`}
-      onClick={toggle}
-      states={[<Say key="save" whole="Save" />, <Say key="saved" whole="Saved" />]}
-    >
-      <Say whole={on ? "Saved" : "Save"} />
-    </Button>
-  );
+  const look = round === "glass" || round === "line" ? round : round ? "fill" : "line";
+  return <SaveKey saved={on} onPress={() => void toggle()} name={title} round={!!round} look={look} />;
 }

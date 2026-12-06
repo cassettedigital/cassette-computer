@@ -54,6 +54,9 @@ async function build(t: TauriMenu, given: MenuEntry[]): Promise<Item[]> {
       continue; // settled above
     } else if ("caption" in line) out.push(await t.MenuItem.new({ text: line.caption, enabled: false }));
     else if ("submenu" in line) out.push(await t.Submenu.new({ text: line.label, enabled: !line.disabled, items: await build(t, line.submenu) }));
+    // the kit draws a menu that picks several itself (it stays open; the system's closes on a pick), so a tick line
+    // only arrives here by mistake: it still works, one tick per opening
+    else if ("ticked" in line) out.push(await t.CheckMenuItem.new({ text: line.label, checked: line.ticked, enabled: !line.disabled, action: () => void line.onTick(!line.ticked) }));
     else if (line.checked !== undefined) out.push(await t.CheckMenuItem.new({ text: line.label, checked: line.checked, enabled: !line.disabled, action: () => line.onSelect() }));
     else out.push(await t.MenuItem.new({ text: line.label, enabled: !line.disabled, action: () => line.onSelect() }));
   }

@@ -1631,6 +1631,22 @@ a.hub:focus-visible {
   background: var(--pk-fill-selected);
   color: var(--pk-text-on-fill);
 }
+/* pick several (Menu's tick lines: a song onto several playlists, round Save 12-05): the tick in its own column, drawn
+   by the house on every platform, and every other line set in to the same edge so the words line up */
+.cmenuTick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmenuMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px; /* ICON.small, the tick's own size */
+}
+.cmenu[data-ticks] .cmenuItem:not(.cmenuTick) {
+  padding-left: calc(var(--space-12) + 16px + var(--space-8));
+}
 .cmenuSub {
   position: absolute;
   top: -5px;

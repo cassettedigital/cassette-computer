@@ -153,17 +153,18 @@ export const SCENES: Scene[] = [
   },
   {
     // poster-coloured skin nearly every time (a pitch-black head among them), mostly bald, a strange eye on a loud
-    // ground, and one or two extras: simple and strange beats busy
+    // ground, and one or two extras: simple and strange beats busy. No cat ears (the founder, 2026-12-04: "They just
+    // feel out of place"); Feral keeps them. Every new account's face comes from here (new-face.ts)
     id: "fever", name: "Fever dream",
     hair: [null, null, null, null, null, null, null, "mohawk", "spikes", "flattop"], eye: ["x", "spiral", "reel", "star", "heart", "goggle", "x"], lashes: 0.25,
-    wear: [["visor", 0.25], ["glasses", 0.12]], hat: [["cat", 0.3], ["crown", 0.15], ["tophat", 0.12], ["phones", 0.1]], ear: [["hoop", 0.4], ["cross", 0.1], ["earbud", 0.15]],
+    wear: [["visor", 0.25], ["glasses", 0.12]], hat: [["crown", 0.15], ["tophat", 0.12], ["phones", 0.1]], ear: [["hoop", 0.4], ["cross", 0.1], ["earbud", 0.15]],
     face: [["tache", 0.3], ["goatee", 0.1]], neck: [["choker", 0.15]], mouth: 0.4,
     grounds: ["#fff200", "#ff1e00", "#00d16f", "#ec008c", "#4ae1ff", "#004dff", "#ff6e00", "#000000"], // skin-exempt: face artwork, saved into a picture
     hairC: ["#ec008c", "#fff200", "#00d16f", "#4b8cff", "#ffffff", "#e04734"],
     hatInks: [["#f6f0e4", "#800450"], ["#e8503a", "#f2b84b"], ["#1d1418", "#00d16f"], ["#0d4c9e", "#fff200"]],
     skins: { poster: 0.9, pool: ["#121012", "#121012", "#3f62a3", "#00f0c4", "#ff1e00", "#9f00d9", "#006fff", "#b8b0c8", "#fcab4d"] },
     extras: [1, 2],
-    cover: { hair: null, eye: "x", hat: "cat" },
+    cover: { hair: null, eye: "x", hat: "crown" },
   },
 ];
 

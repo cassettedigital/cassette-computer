@@ -1,6 +1,6 @@
 {
   "name": "cassette",
-  "version": "0.5.55",
+  "version": "0.5.56",
   "private": true,
   "type": "module",
   "description": "Cassette for your computer: the player screens (the desk), served inside the app",
@@ -18,6 +18,8 @@
     "@discovery/utils": "workspace:*",
     "@dnd-kit/core": "6.3.1",
     "@vercel/analytics": "2.0.1",
+    "gifenc": "1.0.3",
+    "gifuct-js": "2.1.2",
     "lucide-react": "1.18.0",
     "next": "15.5.12",
     "next-auth": "5.0.0-beta.30",

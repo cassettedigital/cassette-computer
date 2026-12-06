@@ -64,3 +64,31 @@ export function PictureChoice({
     </button>
   );
 }
+
+/**
+ * A picture still on its way (2026-12-04, the account picture's upload first; the founder: "Pull in a still/preview
+ * asap, and then put a spinner on top of it"): laid over the picture it is about, so the person looks at the picture
+ * and sees it going. The play disc's veil and round face (PlayOver), holding the kit's loading mark turning while
+ * there's no telling how long (as a busy key's glyph turns), and once `done` is known (0 to 1) a ring in the progress
+ * orange drawing round as it goes. It fills the box it is put in, which the caller positions over the picture and
+ * rounds as the picture is; `label` says what is under way.
+ */
+export function PictureBusy({ done, label }: { done?: number | null; label: string }) {
+  const part = typeof done === "number" ? Math.round(Math.min(1, Math.max(0, done)) * 100) : null;
+  return (
+    <span className={c.busy} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={part ?? undefined}>
+      <span className={c.busyFace}>
+        {part === null ? (
+          <span className={c.busyTurn}>
+            <Glyph name="loading" size={ICON.prominent} />
+          </span>
+        ) : (
+          <svg viewBox="0 0 24 24" className={c.busyRing} aria-hidden="true" focusable="false" style={{ "--done": part } as CSSProperties}>
+            <circle cx="12" cy="12" r="8.5" pathLength={100} />
+            <circle cx="12" cy="12" r="8.5" pathLength={100} />
+          </svg>
+        )}
+      </span>
+    </span>
+  );
+}

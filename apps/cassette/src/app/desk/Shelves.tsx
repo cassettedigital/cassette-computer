@@ -57,6 +57,7 @@ import { useStationMenu } from "./station-menu";
 import { useEditRecord } from "./Editors";
 import { tintCover, useRecordDisc, useStartRecord, useStationDisc, useTint } from "./Player";
 import { shareLines } from "./share";
+import { useSavedSongCount } from "./saved-count";
 import { DESK, deskAlbum, deskRecordPage, deskArtist, deskArtistOf, deskPlaylist, type DeskAlbum, type DeskData, type DeskDevice, type DeskDevices, type DeskHeld, type DeskPlaylistPage, type DeskRecordPage, type DeskStation, type OwnedTrack } from "./types";
 import { PageBar, usePageBar } from "./PageBar";
 import { useAbout } from "./Artist";
@@ -249,9 +250,9 @@ export function useSongMenu() {
   return (t: OwnedTrack, at: { play?: MenuEntry[]; extra?: MenuEntry[]; except?: string } = {}): MenuEntry[] => {
     const record = t.albumKey ? deskAlbum({ key: t.albumKey, slug: t.albumSlug }) : t.albumSlug ? deskAlbum(t.albumSlug) : null;
     const lead = [...(at.play ?? []), ...(t.subsonicTrackId ? queue([t]) : [])];
-    // Saved songs (board #1162): a song of yours to come back to, pinned first in Playlists
+    // Save (round Save): a song of yours to come back to, in Saved › Yours › Songs
     const save: MenuEntry[] = t.cassetteLocalId
-      ? [keep.isSaved(t) ? { label: "Remove from Saved songs", onSelect: () => keep.set([t], false) } : { label: "Save", onSelect: () => keep.set([t], true) }]
+      ? [keep.isSaved(t) ? { label: "Remove from Saved", onSelect: () => keep.set([t], false) } : { label: "Save", onSelect: () => keep.set([t], true) }]
       : [];
     return [
       ...(lead.length ? [...lead, "separator" as const] : []),
@@ -282,7 +283,7 @@ export function useSongsMenu() {
     const mine = list.filter((x) => x.subsonicTrackId);
     const unsaved = list.filter((x) => x.cassetteLocalId && !keep.isSaved(x));
     const save: MenuEntry[] = list.some((x) => x.cassetteLocalId)
-      ? [unsaved.length ? { label: "Save", onSelect: () => keep.set(unsaved, true) } : { label: "Remove from Saved songs", onSelect: () => keep.set(list, false) }]
+      ? [unsaved.length ? { label: "Save", onSelect: () => keep.set(unsaved, true) } : { label: "Remove from Saved", onSelect: () => keep.set(list, false) }]
       : [];
     return [
       { caption: `${list.length} songs` },
@@ -1083,7 +1084,7 @@ export function useDeletePlaylist() {
 
 export function Playlists() {
   const { playlists } = useDesk();
-  const keep = useSavedSongs();
+  const savedSongs = useSavedSongCount();
   const made = useMadeForYou();
   const router = useRouter();
   const { showToast } = useShell();
@@ -1114,17 +1115,17 @@ export function Playlists() {
       />
       {/* yours first, with no label: playlists here are yours unless said otherwise (the founder,
           2026-11-06); the ones we make for you are the extra, underneath and named */}
-      {playlists.length === 0 && !keep.ids.length ? (
+      {playlists.length === 0 && !savedSongs ? (
         <ListsEmpty make={make} making={making} />
       ) : (
         <Grid min={168}>
-          {/* Saved songs, pinned first (board #1162): the songs of yours you saved */}
-          {keep.ids.length > 0 && (
+          {/* Saved songs, pinned first (the founder, 12-05): Saved › Yours › Songs, the saved-songs playlist, opened like any playlist */}
+          {savedSongs > 0 && (
             <Tile
-              art={<WordArt name="Saved songs" accent="#6B5A44" />}
+              art={<WordArt name="Saved songs" accent="var(--pk-tint-neutral)" />}
               title="Saved songs"
-              line={`${keep.ids.length} ${keep.ids.length === 1 ? "song" : "songs"}`}
-              href={`${DESK}/saved`}
+              line={`${savedSongs} ${savedSongs === 1 ? "song" : "songs"}`}
+              href={`${DESK}/saved-songs`}
             />
           )}
           {playlists.map((p) => (

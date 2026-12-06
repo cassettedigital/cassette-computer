@@ -1,0 +1,16 @@
+/* Save's one key (SaveKey.tsx): the bookmark, filled once saved. The fill answers the press with the kit's spring
+   (motion, not a fade: the founder, 2026-11-17); under reduced motion the spring's time is 0, so it simply fills. */
+.mark {
+  display: inline-flex;
+}
+.mark[data-spring] {
+  animation: save-spring var(--motion-spring) var(--curve-spring);
+}
+@keyframes save-spring {
+  from {
+    transform: scale(var(--motion-spring-from));
+  }
+  to {
+    transform: scale(1);
+  }
+}

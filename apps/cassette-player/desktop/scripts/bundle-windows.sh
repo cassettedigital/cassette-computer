@@ -163,6 +163,26 @@ STAND_IN="cassette-build-stand-in-$(date +%s)"
     pnpm exec next build --experimental-build-mode=compile )
 [ -f "$STANDALONE/apps/cassette/server.js" ] || { echo "FATAL: no standalone server.js"; exit 1; }
 
+# Compile-only leaves the window's public settings blank: Next writes window.NEXT_PUBLIC_SIDECAR_URL in their
+# place, for a later generate-env step to fill in. Skip that step and the window doesn't know it has a hub, so
+# it acts like the website in a browser: play and Next never reach the hub, a second computer is never asked
+# whether to bring its music, and the shelf is the cloud's (board card 325, BUG-1298). Fill them in, then hand
+# the standalone server the new names of the files that changed. bundle-windows.sh and bundle-linux.sh carry
+# this same step.
+echo "==> [ui] fill in the window's settings (where its hub is)…"
+( cd "$WEB_DIR" && env -u DATABASE_URL -u DATABASE_URL_APP \
+    DESKTOP_BUILD=1 NEXT_PUBLIC_SIDECAR_URL=/sidecar \
+    CASSETTE_PLAYER_TOKEN="$STAND_IN" CASSETTE_CLOUD_BASE=http://127.0.0.1:9 \
+    pnpm exec next build --experimental-build-mode=generate-env )
+SA_DIST="$STANDALONE/apps/cassette/$DISTDIR"
+while IFS= read -r f; do
+  if [ -f "$WEB_DIR/$DISTDIR/$f" ]; then cp "$WEB_DIR/$DISTDIR/$f" "$SA_DIST/$f"; fi
+done < <(cd "$SA_DIST" && find . -type f)
+if grep -rlq 'window\.NEXT_PUBLIC_' "$WEB_DIR/$DISTDIR/static" "$SA_DIST"; then
+  echo "FATAL: the window's settings are still blank (window.NEXT_PUBLIC_ in the build)"; exit 1
+fi
+grep -rlq '"/sidecar"' "$WEB_DIR/$DISTDIR/static" || { echo "FATAL: the window doesn't know where its hub is"; exit 1; }
+
 echo "==> [ui] copy the server tree (links followed, so the installer carries real files)…"
 cp -RL "$STANDALONE" "$RES/server"
 rm -rf "$RES/server/apps/cassette/$DISTDIR/static" "$RES/server/apps/cassette/public"

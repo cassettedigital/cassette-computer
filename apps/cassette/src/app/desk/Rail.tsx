@@ -30,7 +30,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
-import { Glyph, Rows, Segmented, TrackRow, useMenu, type MenuEntry, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
+import { Glyph, Rows, Segmented, TrackRow, useMenu, type MenuEntry, Button, PlayKey, ActionRow, SaveKey } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer } from "@/app/(taste)/_kit/player";
 import { Art, PlaylistArt, albumCovers, trackCovers } from "./Art";
@@ -343,7 +343,7 @@ function StationLook({ slug }: { slug: string }) {
         keys={
           <ActionRow halves>
             <PlayKey job="action" state={on ? "playing" : "idle"} live verb="Tune in" onPress={tune.onClick} />
-            <Button give="keep" look="line" aria-pressed={save.isSaved(s.slug)} icon={<Glyph name={save.isSaved(s.slug) ? "check" : "plus"} size={17} />} states={["Save", "Saved"]} onClick={() => save.toggle(s.slug)}>{save.isSaved(s.slug) ? "Saved" : "Save"}</Button>
+            <SaveKey saved={save.isSaved(s.slug)} onPress={() => save.toggle(s.slug)} name={s.name} give="keep" />
           </ActionRow>
         }
         picture={(src, px, opts) => <Art src={src} sizes={`${px}px`} size={px < 100 ? px : undefined} priority={opts?.priority} />}

@@ -1,6 +1,7 @@
-/* The account picture picker, on the player kit's paper: what you wear at the top, big enough to work on, then the
-   board of choices (faces first, then letters and a photo), or the maker in its place while you edit. Every choice is
-   the kit's PictureChoice, all one size on one set of columns; this sheet only lays them out. No rules anywhere. */
+/* The account picture picker, on the player kit's paper: at rest the picture alone with its pencil; open, what you
+   wear at the top, big enough to work on, the three kinds of picture, then the kind's choices, or the maker in their
+   place while you edit a face. Every choice is the kit's PictureChoice, all one size on one set of columns; this sheet
+   only lays them out. No rules anywhere. */
 
 .picker {
   container-type: inline-size;
@@ -8,7 +9,11 @@
   gap: 24px;
 }
 
-/* ── The top: the preview, its name and its keys ── */
+/* ── The top: the preview, its name and its keys, and the kinds (or the maker's tabs) under them ── */
+.top {
+  display: grid;
+  gap: var(--space-16);
+}
 .head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -27,8 +32,6 @@
   position: sticky;
   top: 0;
   z-index: var(--layer-sticky);
-  display: grid;
-  gap: var(--space-16);
   /* its paper reaches a little past the column, over a lit choice's ring as it scrolls under */
   margin-inline: calc(-1 * var(--space-8));
   padding: 0 var(--space-8) var(--space-12);
@@ -54,6 +57,47 @@
 .pinMark {
   display: block;
   height: 0;
+}
+/* what's worn, with the busy mark over it (PictureBusy fills it) while a picture they picked goes up; only as wide as
+   the picture, in either layout */
+.worn {
+  position: relative;
+  display: inline-grid;
+  justify-self: start;
+  border-radius: 50%;
+  line-height: 0;
+}
+/* the file they picked, from their own computer, round and filled as a photo is (AvatarDisc's photo) */
+.own {
+  display: block;
+  width: var(--own);
+  height: var(--own);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cs-bg3);
+  border: 1px solid var(--cs-border-subtle);
+  box-shadow: var(--cs-raise);
+}
+.own > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* at rest: the pencil over the picture's edge, the kit's key for over a picture. Where there's a pointer it rises as you
+   point at the picture (or reach it from the keyboard); on a touch screen it's always there */
+.pencil {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  z-index: 1;
+  line-height: 0;
+  transition: scale var(--motion-quick) var(--curve-move);
+}
+@media (hover: hover) {
+  .worn:not(:hover, :focus-within) > .pencil {
+    scale: 0;
+  }
 }
 .side {
   display: grid;
@@ -92,6 +136,7 @@
   gap: var(--space-12);
   align-items: end;
 }
+/* a row's name in the maker */
 .groupLabel {
   font: var(--t-label);
   letter-spacing: var(--t-label-track, 0.08em);
@@ -99,43 +144,14 @@
   color: var(--pk-text-secondary);
   white-space: nowrap;
 }
-/* the labels read on one line with the key beside them */
+/* More faces on its own line, ending where the faces end */
 .labels {
   align-items: baseline;
-}
-/* the letters and the photo start a group of their own, a little apart from the faces */
-.nextGroup {
-  margin-top: var(--space-12);
-}
-/* Faces on the left, More faces ending where the faces end */
-.labelStart {
-  grid-row: 1;
-  grid-column: 1 / span 3;
 }
 .labelEnd {
   grid-row: 1;
   grid-column: -4 / -1;
   justify-self: end;
-}
-/* the letters under the first four faces; the photo in the last column, under Make your own face, so the two places
-   for your own sit one above the other */
-.labelLetters,
-.letters {
-  grid-row: 1;
-  grid-column: 1 / span 4;
-}
-.labelPhoto,
-.photo {
-  grid-row: 1;
-  grid-column: -2;
-}
-.labelPhoto {
-  justify-self: end;
-}
-.letters {
-  display: grid;
-  grid-template-columns: repeat(4, var(--choice));
-  gap: var(--space-12);
 }
 /* More faces: four more of each scene, in the scene's own column; six across, one block for each line of faces */
 .more {

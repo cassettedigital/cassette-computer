@@ -1,0 +1,80 @@
+/* Saved (SavedPage.tsx, round Save): two switches of facts (the house's Tabs), then the view's time headers, a section
+   apart, each its head and its rows. A row's keys sit at its end: worded where there's room, their glyphs alone on a
+   phone, Share and the take-out bookmark only where there's room (never a squeezed name). */
+.page {
+  padding-bottom: var(--space-48);
+}
+.view {
+  display: grid;
+  gap: var(--space-32);
+  margin-top: var(--space-8);
+}
+.group {
+  display: grid;
+}
+/* the windows' two switches, side by side (the website's are its Tabs, one under the other) */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-bottom: var(--space-24);
+}
+/* a key and its glyph-alone twin hold one place in the row */
+.pair {
+  display: contents;
+}
+/* every key at the end of a row at one size, the row's own (CoverActions' row form sets the same), so the column of
+   keys reads as one column (review W2) */
+.keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  --key-action: var(--row-key, var(--key-row));
+  --key-letters: var(--t-group-label);
+  --key-track: var(--t-group-label-track);
+  --key-pad: var(--row-key-pad, var(--space-16));
+  --key-gap: var(--space-8);
+}
+/* the source line: the station's name may shorten; the time never does (review W3) */
+.line {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.when {
+  flex: none;
+  white-space: pre;
+}
+.mark {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: var(--r-small);
+  flex: none;
+}
+/* a key, or the same key as its glyph alone: one or the other, by the room the row has */
+.narrow {
+  display: none;
+}
+@container taste (width < 760px) {
+  .more,
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline-flex;
+  }
+}
+/* the filled bookmark that takes a save out stays down to a phone's width (the windows' column, a small browser) */
+@container taste (width < 560px) {
+  .out {
+    display: none;
+  }
+}

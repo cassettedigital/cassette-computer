@@ -17,11 +17,16 @@ const STILL = ".still.jpg";
 const MB = 1024 * 1024;
 
 /**
- * What a moving picture may be. Bytes: a long GIF is mostly repeated frames, and the picture server reads up to
- * 20 MB. Pixels: Cloudflare Images, which makes its sizes, takes an animation up to 50 million pixels with every
- * frame added up (a 480 pixel square GIF of 200 frames); past that it cannot make one, so the picker says so first.
+ * What a moving picture may be once it is stored. Bytes: a long GIF is mostly repeated frames, and the picture server
+ * reads up to 20 MB. Pixels: Cloudflare Images, which makes its sizes, takes an animation up to 50 million pixels with
+ * every frame added up (a 480 pixel square GIF of 200 frames); past that it cannot make one.
+ *
+ * A GIF over either is made to fit in the picker before it goes up (avatar-gif-shrink.ts), never turned away (the
+ * founder, 2026-12-04: "even if it compressed them slightly"): `side` is the longest side it is shrunk to, the size
+ * a featured picture is drawn at on the sharpest screen (the 176 pixel preview, twice over, takes the 480 size).
+ * `readable` is the most the picker will read to do it; past that it says so.
  */
-export const MOVING_LIMITS = { bytes: 10 * MB, pixels: 50_000_000 } as const;
+export const MOVING_LIMITS = { bytes: 10 * MB, pixels: 50_000_000, side: 480, readable: 80 * MB } as const;
 
 /** The two keys one moving picture is stored under. */
 export function movingKeys(userId: string, id: string): { moving: string; still: string } {
@@ -63,9 +68,38 @@ export function gifFacts(b: Uint8Array): GifFacts | null {
   return { frames, width: b[6] | (b[7] << 8), height: b[8] | (b[9] << 8) };
 }
 
-/** Why a GIF can't be a moving picture, in the picker's words, or null when it can. */
-export function movingRefusal(bytes: number, facts: GifFacts): string | null {
-  if (bytes > MOVING_LIMITS.bytes) return `That GIF is over ${MOVING_LIMITS.bytes / MB} MB. Try a shorter one.`;
-  if (facts.frames * facts.width * facts.height > MOVING_LIMITS.pixels) return "That GIF is too long. Try a shorter one.";
-  return null;
+/** A GIF that fits goes up as it came; one over a limit is shrunk first. */
+export function fitsAsIs(bytes: number, facts: GifFacts): boolean {
+  return bytes <= MOVING_LIMITS.bytes && facts.frames * facts.width * facts.height <= MOVING_LIMITS.pixels;
+}
+
+/** How a GIF is shrunk: drawn with its longest side at `side`, keeping every `every`th frame. */
+export type ShrinkStep = { side: number; every: number };
+
+/**
+ * The first try at shrinking a GIF: as large as a featured picture is drawn (never larger than it came), and as many
+ * frames as keep it under nine tenths of the pixel limit, so the picture server can always make it move.
+ */
+export function firstShrink(facts: GifFacts): ShrinkStep {
+  const side = Math.min(MOVING_LIMITS.side, Math.max(facts.width, facts.height));
+  return { side, every: framesEvery(facts, side) };
+}
+
+/**
+ * The next try, after one came out at `bytes`: smaller by as much as the bytes were over (a GIF's bytes go with its
+ * pixels, so the side goes with their square root), with a tenth to spare; below 160 pixels it keeps half the frames
+ * instead. Null when there is nothing left to try.
+ */
+export function nextShrink(facts: GifFacts, tried: ShrinkStep, bytes: number): ShrinkStep | null {
+  const side = Math.floor(tried.side * Math.sqrt((0.9 * MOVING_LIMITS.bytes) / bytes));
+  if (side >= 160 && side < tried.side) return { side, every: Math.max(tried.every, framesEvery(facts, side)) };
+  if (tried.every * 2 >= facts.frames) return null;
+  return { side: Math.max(120, Math.min(side, tried.side)), every: tried.every * 2 };
+}
+
+/** Every how-many-th frame to keep so a GIF drawn at `side` stays under nine tenths of the pixel limit. */
+function framesEvery(facts: GifFacts, side: number): number {
+  const s = side / Math.max(facts.width, facts.height, 1);
+  const each = Math.max(1, Math.round(facts.width * s)) * Math.max(1, Math.round(facts.height * s));
+  return Math.max(1, Math.ceil((facts.frames * each) / (0.9 * MOVING_LIMITS.pixels)));
 }

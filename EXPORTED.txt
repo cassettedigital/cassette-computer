@@ -1,4 +1,4 @@
-# Cassette for your computer 0.5.55, exported from Cassette's own repository at f5871322a9c143514d30e61f7d8f9f3705d127b6.
+# Cassette for your computer 0.5.56, exported from Cassette's own repository at 0cee1b07bd097ebd56991e33b95c69d37316a32a.
 # One line per file: where it came from, then its path.
 #   engine: the computer app's own folder; desk: a player screen or what it imports, as the website runs it;
 #   stand-in / public copy: the public copy's own file in place of the website's; package, config, asset, made.
@@ -544,6 +544,10 @@ desk	apps/cassette/src/app/_taste/records.module.css
 desk	apps/cassette/src/app/_taste/reveal.ts
 desk	apps/cassette/src/app/_taste/rows.ts
 desk	apps/cassette/src/app/_taste/saved-tracks.ts
+desk	apps/cassette/src/app/_taste/saved/client.ts
+desk	apps/cassette/src/app/_taste/saved/playlists.ts
+desk	apps/cassette/src/app/_taste/saved/saved.module.css
+desk	apps/cassette/src/app/_taste/saved/SavedPage.tsx
 desk	apps/cassette/src/app/_taste/searchform.module.css
 desk	apps/cassette/src/app/_taste/SearchForm.tsx
 desk	apps/cassette/src/app/_taste/searchpanel.module.css
@@ -557,6 +561,8 @@ desk	apps/cassette/src/app/_taste/sleeve.module.css
 desk	apps/cassette/src/app/_taste/Sleeve.tsx
 desk	apps/cassette/src/app/_taste/SongList.tsx
 desk	apps/cassette/src/app/_taste/songs.module.css
+desk	apps/cassette/src/app/_taste/tabs.module.css
+desk	apps/cassette/src/app/_taste/Tabs.tsx
 desk	apps/cassette/src/app/_taste/taste.module.css
 desk	apps/cassette/src/app/_taste/TextArea.tsx
 desk	apps/cassette/src/app/_taste/writing/Stars.tsx
@@ -784,10 +790,13 @@ desk	apps/cassette/src/app/desk/Rail.tsx
 desk	apps/cassette/src/app/desk/Reach.tsx
 desk	apps/cassette/src/app/desk/RecordSkeleton.tsx
 desk	apps/cassette/src/app/desk/remove.ts
+desk	apps/cassette/src/app/desk/saved-count.ts
 desk	apps/cassette/src/app/desk/saved-songs.ts
+desk	apps/cassette/src/app/desk/saved-songs/page.tsx
+desk	apps/cassette/src/app/desk/saved-songs/SavedSongs.tsx
 desk	apps/cassette/src/app/desk/saved-stations.ts
 desk	apps/cassette/src/app/desk/saved/page.tsx
-desk	apps/cassette/src/app/desk/SavedSongs.tsx
+desk	apps/cassette/src/app/desk/SavedHere.tsx
 desk	apps/cassette/src/app/desk/Search.tsx
 desk	apps/cassette/src/app/desk/search/page.tsx
 desk	apps/cassette/src/app/desk/session.ts
@@ -817,7 +826,6 @@ desk	apps/cassette/src/app/discover/_feed/lanes.module.css
 desk	apps/cassette/src/app/discover/_feed/order.module.css
 desk	apps/cassette/src/app/discover/_feed/own.tsx
 desk	apps/cassette/src/app/discover/_feed/RadioBand.tsx
-desk	apps/cassette/src/app/discover/_feed/SavedForLater.tsx
 desk	apps/cassette/src/app/discover/_feed/Shelf.tsx
 desk	apps/cassette/src/app/discover/_feed/view.ts
 desk	apps/cassette/src/app/discover/_feed/views.module.css
@@ -858,6 +866,7 @@ desk	apps/cassette/src/lib/artist-own-links-rules.ts
 desk	apps/cassette/src/lib/ask.ts
 desk	apps/cassette/src/lib/audio-lane.ts
 stand-in	apps/cassette/src/lib/auth-helpers.ts
+desk	apps/cassette/src/lib/avatar-gif-shrink.ts
 desk	apps/cassette/src/lib/avatar-heads/engine.ts
 stand-in	apps/cassette/src/lib/avatar-heads/face-library.json
 desk	apps/cassette/src/lib/avatar-heads/heads.ts
@@ -868,8 +877,10 @@ desk	apps/cassette/src/lib/avatar-letters/faces.ts
 desk	apps/cassette/src/lib/avatar-moving.ts
 desk	apps/cassette/src/lib/avatar-sticker-catalog.ts
 desk	apps/cassette/src/lib/avatar-stickers.ts
+desk	apps/cassette/src/lib/avatar-uploads.ts
 desk	apps/cassette/src/lib/avatar.ts
 desk	apps/cassette/src/lib/buy/click.ts
+desk	apps/cassette/src/lib/buy/list-shape.ts
 desk	apps/cassette/src/lib/caa-address.ts
 desk	apps/cassette/src/lib/check-new-music.ts
 desk	apps/cassette/src/lib/cloud-answer.ts
@@ -990,7 +1001,7 @@ desk	apps/cassette/src/lib/radio/live-art.ts
 desk	apps/cassette/src/lib/radio/types.ts
 desk	apps/cassette/src/lib/read-cache.ts
 desk	apps/cassette/src/lib/rip-status.ts
-desk	apps/cassette/src/lib/saves-types.ts
+desk	apps/cassette/src/lib/saved/shape.ts
 desk	apps/cassette/src/lib/search-line.ts
 desk	apps/cassette/src/lib/search/use-typeahead.ts
 desk	apps/cassette/src/lib/share-card.ts
@@ -1061,6 +1072,8 @@ desk	packages/cassette-kit/src/PlayKey.tsx
 desk	packages/cassette-kit/src/playover.module.css
 desk	packages/cassette-kit/src/row-fit.ts
 desk	packages/cassette-kit/src/row-give.ts
+desk	packages/cassette-kit/src/save-key.module.css
+desk	packages/cassette-kit/src/SaveKey.tsx
 desk	packages/cassette-kit/src/Say.tsx
 desk	packages/cassette-kit/src/SectionHead.tsx
 desk	packages/cassette-kit/src/select.ts

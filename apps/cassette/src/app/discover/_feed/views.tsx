@@ -2,14 +2,14 @@
 
 /**
  * Discover's two views and the title that switches them (the founder, 2026-11-23): the two names sit in one row in a
- * fixed order, "DISCOVER" then "SAVED FOR LATER", like tab headers. The open one is the page's big title; the other is
+ * fixed order, "DISCOVER" then "SAVED" (Saved for later until round Save, 2026-12-05), like tab headers. The open one is the page's big title; the other is
  * small on the same baseline in the same face, on the house's underline (the founder's pick, 2026-11-23, over a filled
  * key and an outlined one). A press moves the emphasis, never the order: the small
  * one grows into a title where it stands while the title shrinks into a key where it stands. The way in and the way
- * back are the one control, so Saved for later reads as a place inside Discover, not another page.
+ * back are the one control. The second view is Saved itself (the same page as /saved, round Save), one of its doors.
  *
  *   discover   the day's page (DiscoverBody), which Discover opens on
- *   saved      Saved for later (SavedForLater.tsx SavedPane): what you saved and don't own yet
+ *   saved      Saved (_taste/saved/SavedPage): everything saved, in the founder's piles
  *
  * The open view is in the address (?view=saved), pushed as a step of its own, so the browser's Back returns to the day's
  * page and a link can open straight onto the saved view. Both views stay mounted, so going back finds the day's page
@@ -25,7 +25,7 @@ import x from "./views.module.css";
 
 export type DiscoverView = "discover" | "saved";
 
-const LABEL: Record<DiscoverView, string> = { discover: "Discover", saved: "Saved for later" };
+const LABEL: Record<DiscoverView, string> = { discover: "Discover", saved: "Saved" };
 const viewOf = (search: string): DiscoverView => (new URLSearchParams(search).get("view") === "saved" ? "saved" : "discover");
 
 const Ctx = createContext<{ view: DiscoverView; go: (v: DiscoverView) => void } | null>(null);

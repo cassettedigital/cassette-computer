@@ -4,7 +4,8 @@
  * so wherever a person is, their face takes them anywhere and they learn the menu once. In order of how much a
  * person wants each thing, with lines between kinds and no group heads:
  *
- *   signed in    you (your account), Apps, Studio and Admin when your own door lets you in
+ *   signed in    you (your account), Saved (round Save: yours, under your account), Apps, Studio and Admin when
+ *                your own door lets you in
  *   signed out   Sign in, Apps (and, on a narrow phone, the page's action, Save a seat)
  *   then         the places: Discover, Radio, Search, Journal, Guides, and the page's own links
  *   signed in    last: Feedback (the one door, components/feedback-door), Settings and Sign out
@@ -33,7 +34,7 @@ export type SiteEntry =
     }
   | { kind: "line" };
 
-export type SitePlace = "discover" | "radio" | "search" | "journal" | "guides" | "apps" | null;
+export type SitePlace = "discover" | "radio" | "search" | "journal" | "guides" | "apps" | "saved" | null;
 
 /** Which place a path is in, for the menu's lit row (and the masthead's lifted key). */
 export function sitePlaceOf(path: string): SitePlace {
@@ -44,6 +45,7 @@ export function sitePlaceOf(path: string): SitePlace {
   if (under("/journal")) return "journal";
   if (under("/guides")) return "guides";
   if (under("/apps")) return "apps";
+  if (under("/saved")) return "saved";
   return null;
 }
 
@@ -69,6 +71,7 @@ export function siteMenu(o: {
   const out: SiteEntry[] = [];
   if (o.who === "in") {
     out.push({ kind: "person", href: "/account", name: o.name ?? "Your account" });
+    out.push({ kind: "item", label: "Saved", icon: "bookmark", href: "/saved", current: here === "saved" });
     out.push({ kind: "item", label: "Apps", icon: "devices", href: APPS_PAGE, current: here === "apps" });
     if (o.library) out.push({ kind: "item", label: "Library", icon: "book", href: "/desk" });
     if (o.studio) out.push({ kind: "item", label: o.studioLabel ?? "Studio", icon: "idea", href: "/studio" });

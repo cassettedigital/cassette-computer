@@ -9,9 +9,9 @@
  *                      in the side view, its name opens your copy, and a right click is the record's own menu
  *   any other record   opens its page in the catalog (the window keeps the website's links inside itself, DeskShell),
  *                      and its keys preview it in the booth, the window's preview player
- *   Saved for later    Discover's second view, switched from the title (discover/_feed/views.tsx, the website's too): what
- *                      you saved and don't own, asked of the cloud as the radio's saves are (/api/saves), so it is never
- *                      part of the copy kept for no internet
+ *   Saved              Discover's second view, switched from the title (discover/_feed/views.tsx, the website's too):
+ *                      Saved itself (SavedHere.tsx), asked of the cloud, so it is never part of the copy kept for no
+ *                      internet
  *   the Radio band     the window's station tiles: a click looks into the station in the side view, its disc tunes in
  *   Buy                opens in the browser (BuyMenu's desk surface)
  *
@@ -28,12 +28,11 @@ import { useMenu } from "@discovery/cassette-kit";
 import { DiscoverBody } from "@/app/discover/_feed/DiscoverBody";
 import { DiscoverOwnedProvider, type OwnedHere } from "@/app/discover/_feed/own";
 import { RadioBand } from "@/app/discover/_feed/RadioBand";
-import { SavedPane } from "@/app/discover/_feed/SavedForLater";
 import { DiscoverViewPanes, DiscoverViewProvider, ViewHeading, type DiscoverView as OpenView } from "@/app/discover/_feed/views";
-import { NOTHING_SAVED, type SavedForLater as Saved } from "@/lib/saves-types";
 import { PageTitle } from "@discovery/cassette-kit";
 import type { DiscoverView } from "@/app/discover/_feed/view";
 import { useDesk } from "./DeskShell";
+import { SavedHere } from "./SavedHere";
 import { useOnline } from "./network";
 import { useOwned } from "./owned";
 import { useRecordDisc, useStartRecord } from "./Player";
@@ -51,21 +50,6 @@ export function DeskDiscover({ view, offline, initial = "discover" }: { view: Di
   const cm = useMenu();
   const router = useRouter();
   const online = useOnline();
-  // Saved for later: asked of the cloud each time the page shows, and again when the internet comes back
-  const [saved, setSaved] = useState<Saved>(NOTHING_SAVED);
-  useEffect(() => {
-    if (!online) return;
-    let alive = true;
-    fetch("/api/saves", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<Saved>) : null))
-      .then((d) => {
-        if (alive && d && Array.isArray(d.artists) && Array.isArray(d.records) && Array.isArray(d.songs)) setSaved(d);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [online]);
   // the internet back after it was gone: today's page in place of the kept copy (or of no page at all)
   const was = useRef(online);
   useEffect(() => {
@@ -119,7 +103,7 @@ export function DeskDiscover({ view, offline, initial = "discover" }: { view: Di
         {/* the kept copy: "No internet" only when it is the internet that's gone, not the cloud slow to answer */}
         {offline && <p className={d.quiet}>{online ? "" : "No internet. "}This is Discover as it was the last time it loaded here.</p>}
         <DiscoverViewPanes
-          saved={<SavedPane saved={saved} rowKeys={false} />}
+          saved={<SavedHere />}
           discover={
             <DiscoverOwnedProvider value={ownedHere}>
               <DiscoverBody

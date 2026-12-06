@@ -19,11 +19,20 @@
 
 export type Platform = "macos" | "ios" | "android" | "windows" | "linux";
 
+/** The Linux build out now (bundle-linux.sh's tauri.conf.json version): its download note names the file. */
+const LINUX_VERSION = "0.5.55";
+
 export type PlatformStatus = "available" | "coming_soon";
 
 export interface PlatformRelease {
   platform: Platform;
   label: string;
+  /**
+   * Its short name, set as the download itself where one names it (/apps, Setup): "Mac", "iPhone". In words, never a
+   * logo: Apple's and Microsoft's terms allow theirs only under a written license (read 2026-12-06), and their word
+   * marks only to say what an app is for.
+   */
+  name: string;
   status: PlatformStatus;
   version: string | null;
   sizeLabel: string | null;
@@ -39,6 +48,7 @@ export interface PlatformRelease {
 export const RELEASE: Record<Platform, PlatformRelease> = {
   macos: {
     platform: "macos",
+    name: "Mac",
     label: "macOS",
     status: "available",
     version: "0.5.54", // the release whose disk image /api/desktop/download serves; bump with each published DMG
@@ -51,6 +61,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   ios: {
     platform: "ios",
+    name: "iPhone",
     label: "iOS",
     status: "available", // TestFlight Public beta open since 2026-11-20 (0.1.0 build 7 approved)
     version: "0.1.0",
@@ -62,6 +73,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   android: {
     platform: "android",
+    name: "Android",
     label: "Android",
     status: "available",
     version: "0.1.114", // the APK scripts/publish-android-download.mts placed; a download only, no update feed yet
@@ -76,6 +88,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   windows: {
     platform: "windows",
+    name: "Windows",
     label: "Windows",
     status: "available",
     version: "0.5.54", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
@@ -90,13 +103,19 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   linux: {
     platform: "linux",
+    name: "Linux",
     label: "Linux",
-    status: "coming_soon",
-    version: null,
+    status: "available",
+    version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
     sizeLabel: null,
-    requirement: null,
-    downloadUrl: null,
+    // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer; x86_64 only.
+    requirement: "Ubuntu 22.04 or Mint 21 and later, 64-bit",
+    // Signed-in only, like the others; redirects to the .deb in the private desktop bucket. The AppImage, for any
+    // other Linux, is at /api/desktop/download/linux/x86_64_appimage.
+    downloadUrl: "/api/desktop/download/linux/x86_64",
     setupGuide: null,
+    // The .deb asks Ubuntu for mpv, FFmpeg and the disc tools, which the terminal install fetches with it.
+    note: `Install it from a terminal in your Downloads folder: sudo apt install ./Cassette_${LINUX_VERSION}_amd64.deb`,
   },
 };
 
@@ -104,7 +123,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
 export const PRIMARY_PLATFORMS: Platform[] = ["macos", "ios"];
 
 /** Display-only, always disabled — no functional target. */
-export const COMING_SOON_PLATFORMS: Platform[] = ["android", "linux"];
+export const COMING_SOON_PLATFORMS: Platform[] = ["android"];
 
 /** True once there's a real installable build for at least one primary platform. */
 export function anyPlatformInstallable(): boolean {

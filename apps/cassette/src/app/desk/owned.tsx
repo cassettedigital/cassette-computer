@@ -51,7 +51,8 @@ export type Owned = {
   /** play several records on the Mac in the order given (an artist's), or shuffled */
   playRecords: (keys: string[], opts?: { shuffle?: boolean }) => Promise<void>;
   /** add songs, or a whole record by its key, to one of your playlists: only the ones not on it already */
-  addToPlaylist: (to: { id: string; name: string }, what: { songs: OwnedTrack[] } | { record: string }) => Promise<void>;
+  /** true once the songs are on it */
+  addToPlaylist: (to: { id: string; name: string }, what: { songs: OwnedTrack[] } | { record: string }) => Promise<boolean>;
   toggle: () => void;
   next: () => void;
   previous: () => void;
@@ -288,13 +289,13 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
   // and the note says how many were there already (the founder's wife, 2026-11-21: a second add doubled them)
   const { addTracksToPlaylist } = shell;
   const addToPlaylist = useCallback(
-    async (to: { id: string; name: string }, what: { songs: OwnedTrack[] } | { record: string }) => {
+    async (to: { id: string; name: string }, what: { songs: OwnedTrack[] } | { record: string }): Promise<boolean> => {
       let songs: OwnedTrack[];
       try {
         songs = "songs" in what ? what.songs : await recordTracks(what.record);
       } catch {
         showToast("Couldn't reach that album");
-        return;
+        return false;
       }
       // what's on it now: the cloud's word, else the copy this window last read
       const onIt = await playlistToPlay(to.id).then(
@@ -304,13 +305,13 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
       const { fresh, already } = notOnItYet(songs, onIt);
       if (!fresh.length) {
         showToast(songs.length === 1 ? `${songs[0].title} is already on ${to.name}` : `All ${songs.length} are already on ${to.name}`);
-        return;
+        return false;
       }
-      if (await addTracksToPlaylist(to.id, to.name, fresh.map(toShell), { already })) {
-        // the playlist's songs read again (its page, the side view), and its count in the sidebar
-        void readPlaylistSongs(to.id, () => {});
-        router.refresh();
-      }
+      if (!(await addTracksToPlaylist(to.id, to.name, fresh.map(toShell), { already }))) return false;
+      // the playlist's songs read again (its page, the side view), and its count in the sidebar
+      void readPlaylistSongs(to.id, () => {});
+      router.refresh();
+      return true;
     },
     [recordTracks, addTracksToPlaylist, showToast, router],
   );

@@ -91,6 +91,18 @@
   text-overflow: ellipsis;
   color: var(--ink-3);
 }
+/* where a row came from (Saved: a station and the time, Discover), quieter than its meta */
+.songUnder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  overflow: hidden;
+  font: var(--t-meta);
+  line-height: 1.2;
+  letter-spacing: var(--t-meta-track);
+  white-space: nowrap;
+  color: var(--ink-3);
+}
 .songTime {
   min-width: 34px;
   text-align: right;
@@ -165,8 +177,17 @@
   }
 }
 
+/* one column and no numbers (`one`: Saved, a list not in a running order) */
+.songs[data-one] .song,
+.songs[data-one] .withEnd .song {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.songs[data-one] .withKeys .song {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
 @container taste (width >= 760px) {
-  .songs {
+  .songs:not([data-one]) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: repeat(var(--rows, 5), auto);
     grid-auto-flow: column;

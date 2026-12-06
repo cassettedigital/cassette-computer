@@ -40,9 +40,11 @@ export function fitRow(row: HTMLElement): void {
     !!row.querySelector('[data-give="name"]'),
     !!row.querySelector('[data-give="word"]'),
   ];
+  // the row's end is its last key that is drawn: one the page keeps hidden until it knows who is reading (the
+  // homepage's Save a seat or Get the apps, until the session answers) has no box, and would always "fit"
   let last: Element | null = null;
   for (let i = row.children.length - 1; i >= 0; i--) {
-    if (row.children[i].tagName !== "SCRIPT") {
+    if (row.children[i].tagName !== "SCRIPT" && row.children[i].getClientRects().length > 0) {
       last = row.children[i];
       break;
     }

@@ -19,6 +19,10 @@
  * play triangle and the keys grow in on the spring, in the room between the words and the length that the row always
  * keeps, so nothing in it moves. A touch screen keeps Save in sight. Where the caller doesn't know what the person
  * saved (a page drawn the same for everyone), the list asks once.
+ *
+ * `one`: one column at every width and no numbers, for a list sorted by something other than a running order (Saved,
+ * round Save). `under`: a quiet line under the meta, where a row came from (a station and the time, Discover). A row
+ * whose next step is its own (Saved's Add to playlist, Buy, Look for it) passes it as `end`.
  */
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -49,6 +53,8 @@ export type SongItem = {
   openLabel?: string;
   /** the page's own keys at the end of the row */
   end?: ReactNode;
+  /** a quiet line under the meta: where the row came from */
+  under?: ReactNode;
   /** Buy and Save at the row's end: the song it shows (or one heard on the radio we can't name yet), and whether the
    *  person saved it, where the page knows (left out, the list asks) */
   own?: ({ track: CoverTrack } | { song: CoverSong }) & { saved?: boolean; station?: { name: string; thanks: string | null } | null };
@@ -62,7 +68,7 @@ function time(seconds: number | null): string {
   return r === 60 ? `${m + 1}:00` : `${m}:${String(r).padStart(2, "0")}`;
 }
 
-export function SongList({ items }: { items: SongItem[] }) {
+export function SongList({ items, one = false, label }: { items: SongItem[]; one?: boolean; label?: string }) {
   const { playList, play, isCurrent, status, toggle } = usePlayer();
   const queue = useMemo(() => items.map((x) => x.play).filter((x): x is Playable => !!x), [items]);
   const [found, setFound] = useState<Map<string | number, Playable>>(() => new Map());
@@ -96,7 +102,7 @@ export function SongList({ items }: { items: SongItem[] }) {
   }
 
   return (
-    <ol className={s.songs} style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
+    <ol className={s.songs} data-one={one || undefined} aria-label={label} style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
       {items.map((it, i) => {
         const p = it.play ?? found.get(it.key) ?? null;
         const cur = !!p && isCurrent(p.trackId);
@@ -120,18 +126,22 @@ export function SongList({ items }: { items: SongItem[] }) {
             aria-label={it.open ? (it.openLabel ?? it.title) : cur ? (status === "paused" ? `Resume ${it.title}` : `Pause ${it.title}`) : `Play ${it.title}`}
             onClick={() => void press(it)}
           >
-            <span className={s.songN}>
-              {String(i + 1).padStart(2, "0")}
-              {over && <PlayKey job="number" />}
-            </span>
+            {!one && (
+              <span className={s.songN}>
+                {String(i + 1).padStart(2, "0")}
+                {over && <PlayKey job="number" />}
+              </span>
+            )}
             <span className={s.songArt}>
               <Sleeve src={it.cover} title={it.sleeve.replace(/^the\s+/i, "")} small />
             </span>
             <span className={s.songText}>
               <span className={s.songTitle}>{it.title}</span>
               <span className={s.songMeta}>{none ? "No preview" : it.meta}</span>
+              {it.under ? <span className={s.songUnder}>{it.under}</span> : null}
             </span>
-            {own ? null : tail}
+            {/* a list with no lengths (`one`) keeps no room for one, unless the row is the one playing */}
+            {own || (one && !cur && pending !== it.key && !time(it.seconds)) ? null : tail}
           </button>
         );
         const keys = own ? (
