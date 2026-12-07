@@ -1,6 +1,6 @@
 /**
  * Appearance: light or dark (kept per device). No skins (the founder's D14). Nothing to load, so a thin frame around
- * the client picker. Drawn in the website's Settings window and in the desk's window (`fill`).
+ * the client picker. Drawn in the website's Account window and in the desk's window (`fill`).
  */
 
 import { AppearancePicker } from "@/app/dashboard/appearance/AppearancePicker";

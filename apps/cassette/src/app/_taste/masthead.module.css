@@ -159,7 +159,7 @@
     margin-left: auto;
   }
 }
-/* joined, the menu takes the bar's own width and hangs just under it, as the bar opening */
+/* joined, the menu is the bar grown: its own width, from the bar's own top */
 @container mast (width < 702px) {
   :global(html:not([data-who="in"])) .mast[data-cta] .you [data-align] {
     position: static;
@@ -170,7 +170,8 @@
     width: auto;
     min-width: 0;
     max-width: none;
-    top: calc(100% + 8px);
+    /* grown out of the bar itself: it covers the bar, from the bar's own top (round Account) */
+    top: 0;
   }
 }
 @container mast (width < 484px) {
@@ -185,7 +186,8 @@
     width: auto;
     min-width: 0;
     max-width: none;
-    top: calc(100% + 8px);
+    /* grown out of the bar itself: it covers the bar, from the bar's own top (round Account) */
+    top: 0;
   }
 }
 @container mast (width < 484px) {
@@ -502,9 +504,9 @@
   color: var(--ink-e);
   font: 500 14px/1 var(--f-mono);
 }
-/* the menu hangs a little clear of the pill; the page you're on is a plain lit row, not the record's colour */
+/* the menu is the corner key grown (the kit's grown form: it covers the pill it grew from, round Account); the page
+   you're on is a plain lit row, not the record's colour */
 .mast [role="menu"] {
-  top: calc(100% + 16px);
   max-height: calc(100dvh - 96px - var(--top-dock-h, 0px));
   overflow-y: auto;
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */

@@ -49,6 +49,12 @@ export function Places({ label, folded, children }: { label?: string; folded?: b
   );
 }
 
+/** A line between two groups of a rail's places (the account window: who you are and how the apps look, then your
+ *  listening; round Account, 2026-12-06), for every rail that groups its places. Inside Places, between Place rows. */
+export function PlaceLine() {
+  return <li role="separator" aria-hidden="true" className={s.placeLine} />;
+}
+
 export function Place({
   href,
   label,

@@ -2219,12 +2219,17 @@ button.barMode:focus-visible {
   font: var(--pk-t-caption);
 }
 
-/* the dashboard's own Account, Appearance and Purchases pages, laid in the desk's pane */
+/* the window's Account (desk/account): its views, the website's Account bodies, laid in the desk's pane */
 .settings {
   width: calc(100% - 64px);
   max-width: 760px;
   margin: 0 auto;
   padding: var(--mast-room, 68px) 0 64px;
+}
+/* the switch across Account's top, a section's room above the view's own title */
+.accountSwitch {
+  display: flex;
+  margin-bottom: var(--space-24);
 }
 
 /* no internet: a quiet line under the name (the page that needs it is below) */

@@ -249,7 +249,6 @@ export const SYSTEM = {
       ],
       "frames": [
         "apps/cassette/src/app/account/_parts/AccountWindow.tsx",
-        "apps/cassette/src/app/settings/_parts/SettingsWindow.tsx",
         "apps/cassette/src/app/studio/_kit/StudioWindow.tsx",
         "apps/cassette/src/app/studio/writing/_editor/WritingRoom.tsx",
         "apps/cassette/src/app/admin/_shell/AdminWindow.tsx",

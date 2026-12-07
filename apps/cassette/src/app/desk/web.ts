@@ -28,3 +28,4 @@ export const loadArtistPage = async (_slug: string, _userId?: string | null): Pr
 export const loadDiscover = async (_userId: string): Promise<DiscoverView> => cloudOnly("Discover");
 export const webFlags = async (_userId: string): Promise<[{ show: boolean; label: "Studio" }, boolean]> => cloudOnly("your account");
 export const webHasPurchases = async (_userId: string): Promise<boolean> => cloudOnly("your account");
+export const webHasHiddenAlbums = async (_userId: string): Promise<boolean> => cloudOnly("your account");

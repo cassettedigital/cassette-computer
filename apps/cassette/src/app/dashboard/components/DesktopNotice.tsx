@@ -14,7 +14,7 @@
  *    studio/StudioWebNotice.tsx), rather than leaving them to find it. `web` is the website's address for
  *    it; without one, a notice titled "on the web" opens the page's own address there.
  *      <DesktopNotice pageTitle="Purchases" cardTitle="Available on the web"
- *        body="Your purchase history lives on cassette.digital in your browser." web="/settings/purchases" />
+ *        body="Your purchase history lives on cassette.digital in your browser." web="/account/purchases" />
  *
  *  - Offline: a page that DOES work over the token, shown only when the cloud read fails (no connection).
  *    It invites a reconnect and keeps a key to try again.

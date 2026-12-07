@@ -7,8 +7,9 @@
  * desk, which on the website is the account's landing. Inside the desktop app, where the desk has no copy
  * of them yet, they stay where they are.
  *
- * The account's pages (account, purchases, appearance, hidden albums, imported artists) go to Settings: on
- * the website its own window at /settings, inside the desktop app the desk's copies (/desk/settings). On
+ * The account's pages (account, purchases, appearance, hidden albums, imported artists) go to the Account
+ * window (Settings is Account since round Account, 2026-12-06): on the website /account/*, inside the desktop
+ * app the window's own Account (/desk/account, its views ?view=). On
  * the website every desk page is the "open the app" screen, so the music pages still point to the app
  * there, as the website never reaches it. Imported artists has no desk copy: inside the app the old address
  * stays, and says it lives on the website.
@@ -33,11 +34,11 @@ const RETIRED: Array<[RegExp, (m: RegExpMatchArray) => To]> = [
   [/^\/dashboard\/library\/playlists\/new\/?$/, () => "/desk/playlists"],
   [/^\/dashboard\/library\/playlists\/([0-9a-f-]{36})\/?$/i, (m) => `/desk/playlists/${m[1]}`],
   [/^\/dashboard\/devices(\/.*)?$/, () => "/desk/devices"],
-  [/^\/dashboard\/account\/?$/, () => ({ app: "/desk/settings/account", website: "/settings" })],
-  [/^\/dashboard\/account\/purchases\/?$/, () => ({ app: "/desk/settings/purchases", website: "/settings/purchases" })],
-  [/^\/dashboard\/appearance\/?$/, () => ({ app: "/desk/settings/appearance", website: "/settings/appearance" })],
-  [/^\/dashboard\/library\/hidden\/?$/, () => ({ app: "/desk/settings/hidden", website: "/settings/hidden" })],
-  [/^\/dashboard\/account\/imported-artists\/?$/, () => ({ app: null, website: "/settings/imported-artists" })],
+  [/^\/dashboard\/account\/?$/, () => ({ app: "/desk/account", website: "/account/you" })],
+  [/^\/dashboard\/account\/purchases\/?$/, () => ({ app: "/desk/account?view=purchases", website: "/account/purchases" })],
+  [/^\/dashboard\/appearance\/?$/, () => ({ app: "/desk/account?view=appearance", website: "/account/appearance" })],
+  [/^\/dashboard\/library\/hidden\/?$/, () => ({ app: "/desk/account?view=hidden", website: "/account/hidden" })],
+  [/^\/dashboard\/account\/imported-artists\/?$/, () => ({ app: null, website: "/account/imported-artists" })],
   [/^\/dashboard\/library\/favorites\/?$/, () => ({ app: null, website: "/desk" })],
   [/^\/dashboard\/shop\/wishlist\/?$/, () => ({ app: null, website: "/desk" })],
   [/^\/dashboard\/mixtapes(\/[^/]+)?\/?$/, () => ({ app: null, website: "/desk" })],

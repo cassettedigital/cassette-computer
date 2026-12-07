@@ -45,6 +45,7 @@ import { coerceAvatarPreset, type AvatarPresetId } from "@/lib/avatar";
 import { normalizeCoverImage } from "@/lib/library-cover";
 import { MOVING_LIMITS, fitsAsIs, gifFacts, movingOf, type GifFacts } from "@/lib/avatar-moving";
 import { joinUploads, type PastUpload } from "@/lib/avatar-uploads";
+import { describeTries, pickedFileWays, readInTurn } from "@/lib/read-picked-file";
 import { reportWebError } from "@/lib/diagnostics/web-report";
 import { putSignedUpload } from "@/lib/signed-upload";
 import { isDefaultFaceUrl, isHeadUrl, isLetterUrl, isStickerUrl, stickerName } from "@/lib/avatar-stickers";
@@ -60,6 +61,14 @@ import styles from "./ProfileAvatarPicker.module.css";
 
 const NOT_SAVED = "Your picture didn't save. Try again in a moment.";
 const DIDNT_UPLOAD = "Your picture didn't upload. Check your connection and try again.";
+const COULDNT_OPEN = "Couldn't open that file.";
+const SHRINK_LATE = "Making that GIF smaller took too long. Try a shorter one.";
+/**
+ * How long each way of reading a picked file gets, and making a GIF smaller. The founder's Safari never answered the
+ * first way of reading a 700 KB GIF (2026-12-06, BUG-1295), and with no limit the picker said "Uploading…" for good.
+ */
+const READ_LIMIT = 6_000;
+const SHRINK_LIMIT = 120_000;
 /** Where this browser keeps the draft, one per account. */
 const draftKey = (email: string) => `cassette.avatar-draft:${email}`;
 
@@ -615,8 +624,10 @@ export function ProfileAvatarPicker({
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+    const input = e.target;
+    const file = input.files?.[0];
+    // the box holds the file until the upload is over (emptied at the end, so the same file can be picked again):
+    // emptied at once, a browser could let go of the file before it was read
     if (!file) return;
     setError(null);
     // a photo picked from the maker leaves it: the maker is for a face
@@ -632,30 +643,56 @@ export function ProfileAvatarPicker({
     let at: UploadStep = "reading the file";
     let facts: GifFacts | null = null;
     let gif: Blob | null = null;
+    // what the rest is made from: the page's own copy of the file once it is read
+    let source: Blob = file;
+    // what the big one shows of it
+    let shown = src;
+    // what each way of reading did, when the first didn't read it
+    let read = "";
+    const told = () => [fileFacts(file, facts, gif !== source ? gif : null), read].filter(Boolean).join("; ");
     const reached = (step: UploadStep) => {
       at = step;
       try {
-        localStorage.setItem(UPLOAD_NOTE, JSON.stringify({ step, facts: fileFacts(file, facts, gif) }));
+        localStorage.setItem(UPLOAD_NOTE, JSON.stringify({ step, facts: told() }));
       } catch {
         // no storage here: a page that goes says nothing
       }
     };
     reached("reading the file");
     try {
-      // a GIF is known by its bytes, whatever the browser calls it
-      const bytes = file.size <= MOVING_LIMITS.readable ? new Uint8Array(await file.arrayBuffer()) : null;
+      // a GIF is known by its bytes, whatever the browser calls it; each way of reading them is given a time limit and
+      // the next tried, since the founder's Safari never answered the first (BUG-1295)
+      let bytes: Uint8Array | null = null;
+      if (file.size <= MOVING_LIMITS.readable) {
+        const got = await readInTurn(pickedFileWays(file), READ_LIMIT);
+        if (got.tries.length > 1) read = describeTries(got.tries);
+        if (!got.bytes) throw new Error(COULDNT_OPEN);
+        bytes = got.bytes;
+        source = new Blob([bytes as BlobPart], { type: file.type });
+        // that browser drew nothing of the file either, so the big one shows the copy instead
+        if (got.tries.length > 1) {
+          shown = URL.createObjectURL(source);
+          files.current.push(shown);
+          setPending(shown);
+        }
+        reached("reading the file");
+      }
       facts = bytes ? gifFacts(bytes) : null;
       if (!file.type.startsWith("image/") && !facts) throw new Error("Please choose an image.");
       // a GIF that moves goes up beside its first frame, which the account wears (lib/avatar-moving.ts); one over the
       // limits is shrunk to fit first, never turned away
       const moving = facts && facts.frames > 1 ? facts : null;
       if (moving && bytes) {
-        if (fitsAsIs(file.size, moving)) gif = file;
+        if (fitsAsIs(file.size, moving)) gif = source;
         else {
           reached("making the GIF smaller");
           setGoing({ phase: "shrink", done: null });
           const { shrinkGif } = await import("@/lib/avatar-gif-shrink");
-          gif = await shrinkGif(bytes, moving).catch(() => null);
+          const made = await inTime(shrinkGif(bytes, moving), SHRINK_LIMIT, SHRINK_LATE).catch((err: unknown) =>
+            err instanceof Error && err.message === SHRINK_LATE ? SHRINK_LATE : null,
+          );
+          if (made === SHRINK_LATE) throw new Error(SHRINK_LATE);
+          gif = made;
           if (!gif) throw new Error("That GIF is too long to use. Try a shorter one.");
           setGoing({ phase: "ready", done: null });
         }
@@ -665,7 +702,7 @@ export function ProfileAvatarPicker({
       // the still the account wears, drawn by the browser from the file; it had no time limit, so a browser that never
       // finished drawing a big GIF left the picker saying "Uploading…" for good
       reached("making its still");
-      const norm = await inTime(normalizeCoverImage(file, 800), 30_000, "Couldn't read that image.");
+      const norm = await inTime(normalizeCoverImage(source, 800), 30_000, "Couldn't read that image.");
       if (!norm) throw new Error("Couldn't read that image.");
       reached("asking for a link");
       const presignRes = await fetch("/api/account/avatar/presign", {
@@ -706,7 +743,9 @@ export function ProfileAvatarPicker({
         ...(gif && movingLink ? [putSignedUpload(movingLink.presignedUrl, gif, "image/gif", heard(1))] : []),
       ]);
       if (puts.some((ok) => !ok)) throw new Error(DIDNT_UPLOAD);
-      setLocal({ url: publicUrl, src });
+      // it went, but only by another way of reading: said once, so the next fix knows which way that browser answers
+      if (read) reportWebError(new Error(`Account picture upload went by another way of reading: ${told()}`), { source: "avatar-upload" });
+      setLocal({ url: publicUrl, src: shown });
       const still = URL.createObjectURL(norm.blob);
       files.current.push(still);
       setStills((s) => ({ ...s, [publicUrl]: still }));
@@ -715,13 +754,14 @@ export function ProfileAvatarPicker({
     } catch (err) {
       const said = err instanceof Error ? err.message : "Couldn't upload that.";
       setError(said);
-      reportWebError(new Error(`Account picture upload stopped while ${at}: ${said} (${fileFacts(file, facts, gif)})`), { source: "avatar-upload" });
+      reportWebError(new Error(`Account picture upload stopped while ${at}: ${said} (${told()})`), { source: "avatar-upload" });
     } finally {
       try {
         localStorage.removeItem(UPLOAD_NOTE);
       } catch {
         // nothing noted
       }
+      input.value = "";
       setPending(null);
       setGoing(null);
     }

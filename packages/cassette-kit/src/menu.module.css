@@ -81,13 +81,15 @@
 }
 /* the menu key: the masthead's corner key, the menu's two lines and the person's face (or the empty face),
    one pill. Pointed at, a flat wash; open, it lifts out of the pill (the masthead's lift, --lift-*) */
+/* the two lines sit evenly between the pill's edge and the face, 12 and 12 (round Account, the founder 2026-12-06:
+   they sat "a little closer to the avatar than to the left side of the bauble"); the key keeps its 72 */
 .menuKey {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-12);
   height: 38px;
-  padding: 0 4px 0 12px;
+  padding: 0 var(--space-4) 0 6px;
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;
@@ -303,6 +305,8 @@
   --key-r: calc(var(--row-r) - 6px);
   --chip-r: calc(var(--row-r) - 3px);
   /* the lift: the current choice, the page you're on, your store (the masthead's own) */
+  /* the glass: the panel's paper, named once so the grown key's close glyph patches with the same */
+  --menu-paper: var(--own-menu-paper, rgba(21, 17, 14, 0.94));
   --lift-bg: var(--own-menu-lift, linear-gradient(180deg, rgba(239, 231, 218, 0.15), rgba(239, 231, 218, 0.07)));
   --lift-shadow: var(
     --own-menu-lift-shadow,
@@ -321,7 +325,7 @@
   max-width: calc(100cqi - 2 * var(--gutter, 20px));
   padding: var(--menu-pad);
   border-radius: var(--menu-r);
-  background: var(--own-menu-paper, rgba(21, 17, 14, 0.94));
+  background: var(--menu-paper);
   color: var(--own-menu-ink, var(--ink-e));
   box-shadow: var(
     --own-menu-shadow,
@@ -545,17 +549,19 @@
   width: 28px !important;
   height: 28px !important;
 }
-/* a person's own row: their name in the serif, mixed case, over a small line, in the column every row's words start
-   in (past the rows' glyphs); their picture at the row's end, centred on the two lines and under the key's own picture,
-   so it stays on the side it sits on in the key and has room from the name (the founder, 2026-11-28: it "switches
-   sides", and sat too close) */
+/* the person, in the grown corner menu's top row: their name in the serif, mixed case, left of their one picture,
+   which sits exactly where it sat in the key (the inset from the corner); the two are one press, to their account.
+   It never reaches the close glyph: it stops one inset short of it, and a long name ends in an ellipsis */
 .panel .person {
-  min-height: 56px;
-  padding-inline: calc(var(--own-menu-row-pad, 14px) + 32px) var(--space-4, 4px);
-}
-.personText {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  top: calc((var(--grown-top) - var(--grown-face)) / 2);
+  right: var(--grown-inset);
+  gap: var(--grown-inset);
+  width: auto;
+  max-width: calc(100% - 3 * var(--grown-inset) - var(--grown-close));
+  min-height: 30px;
+  padding: 0 0 0 var(--space-8);
+  border-radius: var(--r-pill);
 }
 .personFace {
   display: grid;
@@ -573,12 +579,124 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.personSub {
-  display: block;
-  margin-top: 2px;
-  font: var(--t-label);
-  letter-spacing: var(--t-label-track);
-  color: var(--ink-3);
+
+/* ── the grown form (the corner key's menu, round Account, the founder 2026-12-06): the key's own glass grows from
+      its corner into the menu, so there is never a second pane, nor a second picture. Its top row is the key's row
+      (the pill's height); the face stays where it sat; one inset, the face's own distance from the corner (10), for
+      the top row, the rows and the lines; the rows' lift 4 in; the corner the pill's own (25), concentric with the
+      face. It grows on the panel's move: the clip opens from the closed key's glass (the key's 72 and its pill's
+      padding either side), and the two lines ride the growing edge as the close glyph. Closing runs it back. ── */
+.panel[data-grown] {
+  --menu-r: 25px;
+  --menu-pad: var(--space-4);
+  --grown-inset: 10px;
+  --grown-top: calc(38px + 2 * var(--menu-grow-at, 6px));
+  --grown-key: calc(72px + 2 * var(--menu-grow-at, 6px));
+  /* the one picture, the size it is in the key; the close glyph, the size of the key's lines */
+  --grown-face: 30px;
+  --grown-close: 20px;
+  /* solid: the key sits in its bar's own glass, and a glass inside a glass blurs none of the page (the browser blurs
+     only what the outer glass holds), so the page read through the rows. The dark stock's own paper (the panel wears
+     the dark stock) covers any page in any browser; over the key it grew from it reads as it did */
+  --menu-paper: var(--own-menu-paper, var(--bg));
+  container-type: inline-size;
+  top: calc(-1 * var(--menu-grow-at, 6px));
+  width: 288px;
+  min-width: 0;
+  max-width: calc(100vw - 2 * var(--space-12));
+  padding-top: calc(var(--grown-top) + var(--menu-pad));
+  clip-path: inset(0 round var(--menu-r));
+  transform: none;
+  transition:
+    clip-path var(--motion-panel) var(--curve-move),
+    visibility var(--motion-panel);
+}
+.wrap[data-align="end"] .panel[data-grown] {
+  right: calc(-1 * var(--menu-grow-at, 6px));
+}
+@starting-style {
+  .panel[data-grown] {
+    opacity: 1;
+    scale: 1;
+    translate: 0;
+    clip-path: inset(0 0 calc(100% - var(--grown-top)) calc(100% - var(--grown-key)) round var(--menu-r));
+  }
+}
+/* closed, it stays drawn but unseen, folded back into the key, so it grows out and folds back the same way (never by
+   display, which a row's steps set: actionrow-steps.test.ts) */
+.panel[data-grown][hidden] {
+  display: grid;
+  visibility: hidden;
+  clip-path: inset(0 0 calc(100% - var(--grown-top)) calc(100% - var(--grown-key)) round var(--menu-r));
+}
+.panel[data-grown] .item {
+  padding-inline: calc(var(--grown-inset) - var(--menu-pad));
+}
+/* the person row keeps its own: its picture sits at the inset itself, with no row padding past it */
+.panel[data-grown] .item.person {
+  padding-inline: var(--space-8) 0;
+}
+.panel[data-grown] .line {
+  margin-inline: calc(var(--grown-inset) - var(--menu-pad));
+}
+/* the close glyph: the key's two lines, riding the growing edge from where they sat into the row's start. Its own
+   patch of the glass covers the name only while it passes, so the name is uncovered behind it, never under it; once
+   it lands the patch is gone (where a page sets its own see-through paper, a second layer would read as a darker
+   disc), and folding back it is there from the first frame */
+.growClose {
+  position: absolute;
+  top: calc((var(--grown-top) - var(--grown-close)) / 2);
+  left: var(--grown-inset);
+  display: grid;
+  place-items: center;
+  width: var(--grown-close);
+  height: var(--grown-close);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 var(--space-8) transparent;
+  color: var(--own-menu-ink, var(--ink-e));
+  cursor: pointer;
+  /* the patch has no motion of its own: it switches, no time taken, once the glass lands (folding back, at once) */
+  --patch-wait: var(--motion-panel);
+  transition:
+    translate var(--motion-panel) var(--curve-move),
+    rotate var(--motion-panel) var(--curve-move),
+    background-color calc(var(--motion-panel) * 0) var(--patch-wait),
+    box-shadow calc(var(--motion-panel) * 0) var(--patch-wait);
+}
+@starting-style {
+  .growClose {
+    translate: calc(100cqi - var(--grown-key) + 2px) 0;
+    rotate: -90deg;
+    background: var(--menu-paper);
+    box-shadow: 0 0 0 var(--space-8) var(--menu-paper);
+  }
+}
+.panel[data-grown][hidden] .growClose {
+  translate: calc(100cqi - var(--grown-key) + 2px) 0;
+  rotate: -90deg;
+  background: var(--menu-paper);
+  box-shadow: 0 0 0 var(--space-8) var(--menu-paper);
+  --patch-wait: calc(var(--motion-panel) * 0);
+}
+/* no one signed in: the key's empty face, where it sat */
+.growFace {
+  position: absolute;
+  top: calc((var(--grown-top) - var(--grown-face)) / 2);
+  right: var(--grown-inset);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--own-menu-quiet, var(--ink-2));
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-grown],
+  .growClose {
+    transition: none;
+  }
 }
 
 /* a store (Buy): its name, and at the right the price when the store gave us one. Pointing at it (or

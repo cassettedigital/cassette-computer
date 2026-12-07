@@ -175,9 +175,9 @@ function Account({ account, paired }: { account: DeskAccount | null; paired: boo
   const doors: Door[] = [
     ...(studio ? [{ href: "/studio", name: "Studio", line: "Your artist pages, releases and writing." }] : []),
     ...(isAdmin ? [{ href: "/admin/pipeline", name: "Admin", line: "The catalog, the people and the journal's inbox." }] : []),
-    { href: "/settings", name: "Name, photo and password", line: "How you appear, and how you sign in." },
-    { href: "/settings/appearance", name: "Appearance", line: "Light, dark or your device's setting, and your colours." },
-    { href: "/settings/purchases", name: "Purchases", line: "Records you bought here, ready to download again." },
+    { href: "/account/you", name: "Name, photo and password", line: "How you appear, and how you sign in." },
+    { href: "/account/appearance", name: "Appearance", line: "Light, dark or your device's setting, and your colours." },
+    { href: "/account/purchases", name: "Purchases", line: "Records you bought here, ready to download again." },
     ...(paired ? [{ href: "/apps", name: "Apps", line: "Cassette on another computer, and the phones." }] : []),
   ];
   return (
@@ -191,8 +191,8 @@ function Account({ account, paired }: { account: DeskAccount | null; paired: boo
             {user.email && <p className={a.email}>{user.email}</p>}
           </div>
           <div className={a.keys}>
-            <Link className={buttonClass("line")} href="/settings">
-              Settings
+            <Link className={buttonClass("line")} href="/account/you">
+              Account
             </Link>
             <button type="button" className={buttonClass("line")} onClick={() => void signOut()}>
               Sign out

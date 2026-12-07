@@ -11,8 +11,7 @@
  * `context` decides which workspace jumps show: every jump except the one
  * matching your current context appears (so library shows Studio/Admin,
  * admin shows Library/Studio, etc). Studio shows for anyone with a room in it
- * (an artist, a writer) and every site admin. Everything else (Account / Appearance / Purchases / Feedback /
- * Sign out) is
+ * (an artist, a writer) and every site admin. Everything else (Account / Feedback / Sign out) is
  * the same everywhere.
  *
  * The desk (/desk, the desktop library, beta) is a fourth context. It has
@@ -95,12 +94,9 @@ export function RailAccountMenu({
     };
   }, [open]);
 
-  // the desk keeps its own copies of the account pages inside its window; everywhere else they are the
-  // website's Settings (/settings), outside the old library
-  const settings =
-    context === "desk"
-      ? { account: "/desk/settings/account", appearance: "/desk/settings/appearance", purchases: "/desk/settings/purchases" }
-      : { account: "/settings", appearance: "/settings/appearance", purchases: "/settings/purchases" };
+  // one Account row (Account and Settings are one place, round Account 2026-12-06), opening on You: the desk keeps
+  // its own copy inside its window; everywhere else it is the website's Account window, outside the old library
+  const accountHref = context === "desk" ? "/desk/account" : "/account/you";
 
   // Canvases, not actions — name the place, drop the verb.
   const jumps: Jump[] = [];
@@ -142,14 +138,8 @@ export function RailAccountMenu({
             </Link>
           ))}
           {jumps.length > 0 && <div className={styles.divider} />}
-          <Link href={settings.account} onClick={() => setOpen(false)} className={styles.item}>
+          <Link href={accountHref} onClick={() => setOpen(false)} className={styles.item}>
             Account
-          </Link>
-          <Link href={settings.appearance} onClick={() => setOpen(false)} className={styles.item}>
-            Appearance
-          </Link>
-          <Link href={settings.purchases} onClick={() => setOpen(false)} className={styles.item}>
-            Purchases
           </Link>
           {/* a member's three links (BUG-957). The page is the website's own: the desktop app has no database to
               make them, so there it opens in the browser, which asks them to sign in if it hasn't been */}

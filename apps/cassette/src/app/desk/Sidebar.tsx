@@ -140,16 +140,16 @@ function LibraryRow({ i, slim, kindWord, onMenu }: { i: Item; slim: boolean; kin
 /**
  * The account, beside the search key: the avatar opens the desk's own menu (the kit's, as every menu
  * here is, kept inside the window), not the old library's pop-up. The same places as every rail's
- * account menu: the other workspaces you can go to, then the desk's settings, then Feedback (the one door every
- * menu shares, components/feedback-door) and signing out. The artist
+ * account menu: the other workspaces you can go to, then one Account row (Account and Settings are one place,
+ * round Account, the founder 2026-12-06: it opens the window's own Account on You), then Feedback (the one door
+ * every menu shares, components/feedback-door) and signing out. The artist
  * studio lives on the website, so it opens in the browser rather than in a window that can't draw it.
- * Purchases shows once the account has bought something (the founder, 2026-11-21: until then it's a door to nothing).
  */
 function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string } }) {
   const router = useRouter();
   const cm = useMenu();
   // isCreator: anyone Studio lets in (an artist, a writer, a site admin); studioLabel: "Studio" for everyone
-  const { user, isCreator, isAdmin, hasPurchases, studioLabel = "Studio" } = account;
+  const { user, isCreator, isAdmin, studioLabel = "Studio" } = account;
   const name = user.name?.trim() || user.email?.split("@")[0] || "Account";
   const items: MenuEntry[] = [
     ...(user.email ? ([{ caption: user.email }] as MenuEntry[]) : []),
@@ -157,10 +157,7 @@ function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string
     ...(isCreator ? ([{ label: studioLabel, onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/studio`) : router.push("/studio")) }] as MenuEntry[]) : []),
     ...(isAdmin ? ([{ label: "Admin", onSelect: () => (inDesktopApp() ? openOutside(`${PUBLIC_SITE_URL}/admin/pipeline`) : router.push("/admin/pipeline")) }] as MenuEntry[]) : []),
     ...(isCreator || isAdmin ? (["separator"] as MenuEntry[]) : []),
-    { label: "Account", onSelect: () => router.push(`${DESK}/settings/account`) },
-    { label: "Appearance", onSelect: () => router.push(`${DESK}/settings/appearance`) },
-    ...(hasPurchases ? ([{ label: "Purchases", onSelect: () => router.push(`${DESK}/settings/purchases`) }] as MenuEntry[]) : []),
-    { label: "Hidden", onSelect: () => router.push(`${DESK}/settings/hidden`) },
+    { label: "Account", onSelect: () => router.push(`${DESK}/account`) },
     "separator",
     feedbackMenuItem(),
     { label: "Sign out", onSelect: signOut },

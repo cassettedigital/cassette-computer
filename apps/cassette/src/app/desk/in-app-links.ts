@@ -27,8 +27,11 @@ const APP_OWN = /^\/(desk|desktop|sidecar|api|_next|sign-in|dashboard)(\/|$)/;
 /** The album and artist pages, under the taste prefix while they had one. */
 const PAGE = new RegExp(`^(?:${TASTE.replace(/[/]/g, "\\/")})?/(album|artist)/(.+)$`);
 
-/** The website's settings panes the desk has its own copy of (app/desk/settings/*). */
-const DESK_SETTINGS = new Set(["account", "appearance", "hidden", "purchases"]);
+/** The website's Account places the window's Account has as its views (app/desk/account, one page, ?view=), and the
+ *  old Settings addresses that went to them (Account and Settings are one place since round Account, 2026-12-06). */
+const DESK_ACCOUNT = new Map([["you", "you"], ["appearance", "appearance"], ["hidden", "hidden"], ["purchases", "purchases"]]);
+const OLD_SETTINGS = new Map([["account", "you"], ["appearance", "appearance"], ["hidden", "hidden"], ["purchases", "purchases"]]);
+const accountView = (view: string | undefined) => (!view || view === "you" ? `${DESK}/account` : `${DESK}/account?view=${view}`);
 
 const STATION = /^[a-z0-9-]{1,120}$/;
 
@@ -54,7 +57,8 @@ export function inAppTarget(href: string, inApp: boolean): InApp {
   if (path === "/discover") return { to: "desk", path: `${DESK}/discover` };
   if (path === "/saved") return { to: "desk", path: `${DESK}/saved` };
   if (path === "/search") return { to: "desk", path: `${DESK}/search${query}` };
-  if (path === "/settings") return { to: "desk", path: `${DESK}/settings/account` };
-  if (parts[0] === "settings" && parts.length === 2 && DESK_SETTINGS.has(parts[1])) return { to: "desk", path: `${DESK}/settings/${parts[1]}` };
+  if (path === "/settings") return { to: "desk", path: accountView(undefined) };
+  if (parts[0] === "settings" && parts.length === 2 && OLD_SETTINGS.has(parts[1])) return { to: "desk", path: accountView(OLD_SETTINGS.get(parts[1])) };
+  if (parts[0] === "account" && parts.length === 2 && DESK_ACCOUNT.has(parts[1])) return { to: "desk", path: accountView(DESK_ACCOUNT.get(parts[1])) };
   return { to: "outside", path: href };
 }

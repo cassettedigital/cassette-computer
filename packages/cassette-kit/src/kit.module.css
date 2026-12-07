@@ -2322,6 +2322,13 @@ a.qBody .qTitle:hover {
   padding: 0;
   list-style: none;
 }
+/* a line between two groups of places: the row's own side room, and a step of air either side */
+.placeLine {
+  height: 1px;
+  margin: var(--space-8) var(--space-8);
+  background: var(--pk-hairline);
+  list-style: none;
+}
 .places .place {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;

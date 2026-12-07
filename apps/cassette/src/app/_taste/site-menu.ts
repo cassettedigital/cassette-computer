@@ -1,14 +1,17 @@
 /**
  * The site's menu, written once (the founder, 2026-11-16): the masthead's corner menu and the account menu in
- * every app-style rail (the account window, Settings, Studio, Admin) offer the same places in the same order,
+ * every app-style rail (the account window, Studio, Admin) offer the same places in the same order,
  * so wherever a person is, their face takes them anywhere and they learn the menu once. In order of how much a
  * person wants each thing, with lines between kinds and no group heads:
  *
- *   signed in    you (your account), Saved (round Save: yours, under your account), Apps, Studio and Admin when
- *                your own door lets you in
+ *   signed in    you (your account: the masthead draws it as its grown key's top row, your name left of your
+ *                picture; a rail's menu says Account), Saved (round Save: yours, under your account), Apps, Studio
+ *                and Admin when your own door lets you in
  *   signed out   Sign in, Apps (and, on a narrow phone, the page's action, Save a seat)
  *   then         the places: Discover, Radio, Search, Journal, Guides, and the page's own links
- *   signed in    last: Feedback (the one door, components/feedback-door), Settings and Sign out
+ *   signed in    last: Feedback (the one door, components/feedback-door) and Sign out. Settings is no row of its own:
+ *                Account and Settings are one place, called Account (round Account, the founder 2026-12-06: "I'm also
+ *                unclear the differences between \"your account\" and settings"), reached by the person's row
  *
  * While the session loads, the places alone. The masthead draws it with the shared menu (_taste/Menu.tsx, its
  * icons and the pill's glass); a rail draws it with the kit's own menu (railMenu below), the app's look.
@@ -94,7 +97,6 @@ export function siteMenu(o: {
     out.push(
       { kind: "line" },
       { kind: "item", label: FEEDBACK.label, icon: FEEDBACK.icon, action: "feedback" },
-      { kind: "item", label: "Settings", icon: "gear", href: "/settings" },
       { kind: "item", label: "Sign out", icon: "leave", action: "signOut" },
     );
   }

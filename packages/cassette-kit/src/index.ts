@@ -24,7 +24,7 @@ export { Tip, TIP_MAX } from "./Tip";
 export { BUDGET } from "./budgets";
 export { pick, pickForMenu, pickHow, NOTHING_PICKED, type Picked, type PickHow } from "./select";
 export { SongTable, ShelfSection, QuickCard, Volume, Segmented, type SongRow } from "./Desktop";
-export { Places, Place, DataTable, Stats, Stat, Facts, Fact, Tag, Field, Input, Select, Toggle, Check, Dialog, Panel, Code, type Tone, type Column } from "./Pages";
+export { Places, Place, PlaceLine, DataTable, Stats, Stat, Facts, Fact, Tag, Field, Input, Select, Toggle, Check, Dialog, Panel, Code, type Tone, type Column } from "./Pages";
 export { Notice, Note, Toast } from "./Notice";
 export { Fold } from "./Fold";
 export { EmptyInvite, ReadingColumn, AdviceList, NextStepCard, type Advice, type NextStep } from "./Empty";

@@ -1,10 +1,12 @@
 /**
- * Account: who you are on Cassette and how you sign in, then how the apps behave, the computers and phones
+ * You: who you are on Cassette and how you sign in (the Account window's first place since round Account, the
+ * founder 2026-12-06: Account and Settings are one place; its head says You, so its first part needs no title of its
+ * own), then how the apps behave, the computers and phones
  * signed in, and the quiet way to leave (DeleteAccount: deleting is self-serve, BUG-884). Read-first and calm:
  * each setting shows what it is now and opens its form on a key, rather than every field in edit mode at once.
  *
- * Drawn in two places from this one body: the website's Settings window (/settings) and the desktop app's
- * desk window (/desk/settings/account, `fill`). In the app (token mode, no database) the account comes from
+ * Drawn in two places from this one body: the website's Account window (/account/you) and the desktop app's
+ * desk window (/desk/account, `fill`). In the app (token mode, no database) the account comes from
  * the cloud over the device token; the email, the password and deleting the account happen on the website,
  * where the person has a session (BUG-783), so their keys open it in the browser. The iPhone app opens this
  * page in its own web view for Delete Account, with a session made from the phone's sign-in.
@@ -46,11 +48,11 @@ export async function AccountBody({ here, fill }: { here: string; fill?: boolean
   if (!data) redirect(`/sign-in?callbackUrl=${encodeURIComponent(here)}`);
 
   const hasPassword = data.hasPassword;
-  const onWebsite = isTokenMode() ? `${CLOUD_BASE}/settings` : undefined;
+  const onWebsite = isTokenMode() ? `${CLOUD_BASE}/account/you` : undefined;
 
   return (
-    <SettingsPage title="Account" fill={fill}>
-      <StudioSection title="You">
+    <SettingsPage title="You" fill={fill}>
+      <StudioSection>
         <ProfileAvatarPicker currentImage={data.image ?? null} currentPreset={data.avatarPreset} name={data.name} email={data.email} />
         <SettingList label="You">
           <CollapsibleField label="Display name" value={data.name?.trim() || "Not set"} action="Edit">

@@ -12,11 +12,11 @@
  *   the corner pill: the page's one action (the homepage's Save a seat), only for people not yet in, then
  *     the menu key: the menu's lines and the person's face (or the empty face for no one). Its menu says
  *     every place in words with the icon it wears in the pill (Discover, Radio, Search, Journal, Guides),
- *     the page's own links (the homepage's How it works) and Help, then the account: signed in, their name
- *     over Account (/account, the website's account window: the founder 2026-11-08, it is no longer the
- *     library, whose music plays only in the app), Apps (the downloads), Studio for anyone the Studio door
- *     lets in (StudioEntry below), Admin for an admin (the website is the only way into either), Settings
- *     and Sign out; signed out, Sign in. While the session loads the menu holds the places alone and the
+ *     the page's own links (the homepage's How it works) and Help, then the account: signed in, the key grows
+ *     into the menu and its top row is their name beside their picture, which opens Account (/account, the
+ *     website's account window, Settings with it since round Account, 2026-12-06), then Saved, Apps (the
+ *     downloads), Studio for anyone the Studio door lets in (StudioEntry below), Admin for an admin (the website
+ *     is the only way into either), and Feedback and Sign out last; signed out, Sign in. While the session loads the menu holds the places alone and the
  *     key the empty face, so nothing in the pill moves when it lands.
  *
  * Narrow windows (masthead.module.css): the pills join into one bar, then the name's word goes, then Save
@@ -172,7 +172,7 @@ function MainMenu({
         e.kind === "line" ? (
           <MenuLine key={`line-${i}`} />
         ) : e.kind === "person" ? (
-          <MenuPerson key="person" href={e.href} face={<Face image={user?.image} name={user?.name} email={user?.email} />} name={e.name} sub="Your account" />
+          <MenuPerson key="person" href={e.href} face={<Face image={user?.image} name={user?.name} email={user?.email} />} name={e.name} place="Account" />
         ) : e.seat ? (
           // Only when the masthead is too narrow for its own seat: the wrapper shows or hides the kit's line.
           <div key={e.label} role="none" className={s.seat}>

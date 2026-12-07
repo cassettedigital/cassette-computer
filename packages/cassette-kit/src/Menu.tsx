@@ -28,8 +28,13 @@
  * page's "If you like Radiohead for their *sound*"); it needs the head's row to set `inline`. "avatar" is the
  * masthead's round account key,
  * the person's own face (`face`) in it; its spoken name is `buttonLabel`. "menu" is the masthead's corner key:
- * the menu's two lines and, after them, `face` (the person's face, or the empty face for no one); it lifts
- * out of the pill while the menu is open. "split" is a split button (Buy): `primary` is its main half (a link
+ * the menu's two lines and, after them, `face` (the person's face, or the empty face for no one), the lines evenly
+ * between the pill's edge and the face. Its menu is the grown form (round Account, the founder 2026-12-06: "we have the
+ * top right button expand instead of a pane open below it, then the user name can just appear left of the current
+ * avatar"): the key's own glass grows from its corner into the menu, one motion on the panel's move, and its top row is
+ * the key's row, the two lines become the close glyph riding the growing edge, the face stays exactly where it was, and
+ * MenuPerson puts the name left of it. One inset, the face's own distance from the corner, for the top row, the rows
+ * and the lines (10, the rows' lift 4 in, the corner 25), in the glass's ink on either paper. "split" is a split button (Buy): `primary` is its main half (a link
  * the page draws, with `splitMainClass`), and the menu opens from the chevron half beside it. "cover" is a key over a
  * picture (Buy on a record's cover): the glass key (`look`, or a host's own fill, or the quiet line a song row's keys
  * are) with its word and the chevron, its
@@ -258,6 +263,9 @@ export function Menu({
   };
 
   const menuId = `${id}-menu`;
+  // the corner key's menu grows out of the key itself (the grown form)
+  const grown = trigger === "menu";
+  const hasPerson = grown && Children.toArray(children).some((c) => isValidElement(c) && c.type === MenuPerson);
   // the masthead's keys are on its dark pill, so their panel is the dark glass; every other trigger sits on the paper
   const ink = trigger === "avatar" || trigger === "menu" || (trigger === "cover" && stock === "dark");
   const buttonProps = {
@@ -343,10 +351,26 @@ export function Menu({
           data-tone={ink ? "ink" : "paper"}
           data-layer={page ? "page" : undefined}
           data-held={held || undefined}
+          data-grown={grown || undefined}
           popover={page ? "manual" : undefined}
           hidden={held ? asked && !open : !open}
           onKeyDown={onMenuKey}
         >
+          {grown ? (
+            <>
+              {/* the key's two lines, become the close glyph where the key's row starts: a pointer's close (the key
+                  itself and Escape are the menu's own), so it stays out of the list the keys walk */}
+              <button type="button" className={m.growClose} tabIndex={-1} aria-hidden="true" onClick={() => close(true)}>
+                <Glyph name="close" size={ICON.control} />
+              </button>
+              {/* no one signed in: the key's empty face stays where it was */}
+              {hasPerson ? null : (
+                <span className={m.growFace} aria-hidden="true">
+                  {face}
+                </span>
+              )}
+            </>
+          ) : null}
           {children}
         </div>
         )}
@@ -492,16 +516,14 @@ export function MenuLine({ hidden }: { hidden?: boolean }) {
   return <div className={m.line} role="separator" hidden={hidden} />;
 }
 
-/** The signed-in person, first in the masthead's menu: their face and name, going to their account. */
-export function MenuPerson({ href, face, name, sub }: { href: string; face: ReactNode; name: string; sub: string }) {
+/** The signed-in person, in the grown corner menu's top row: their name left of their one picture, which stays exactly
+ *  where it sat in the key; pressing either goes to their account (round Account: no second picture, no caption).
+ *  `place` names where it goes, read after the name ("Riley, Account"), since the row shows only the name. */
+export function MenuPerson({ href, face, name, place }: { href: string; face: ReactNode; name: string; place: string }) {
   const { close } = usePanel();
   return (
-    <a role="menuitem" tabIndex={-1} className={`${m.item} ${m.person}`} href={href} onClick={() => close(false)}>
-      <span className={m.personText}>
-        <span className={m.personName}>{name}</span>
-        <span className={m.personSub}>{sub}</span>
-      </span>
-      {/* at the row's end, under the key's own picture: it stays on the side it sits on in the key */}
+    <a role="menuitem" tabIndex={-1} className={`${m.item} ${m.person}`} href={href} aria-label={`${name}, ${place}`} onClick={() => close(false)}>
+      <span className={m.personName}>{name}</span>
       <span className={m.personFace} aria-hidden="true">
         {face}
       </span>

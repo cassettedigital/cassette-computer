@@ -1,4 +1,4 @@
-# Cassette for your computer 0.5.56, exported from Cassette's own repository at 0cee1b07bd097ebd56991e33b95c69d37316a32a.
+# Cassette for your computer 0.5.57, exported from Cassette's own repository at c53187826f9886c247cb3a37b7de357027bb5ca7.
 # One line per file: where it came from, then its path.
 #   engine: the computer app's own folder; desk: a player screen or what it imports, as the website runs it;
 #   stand-in / public copy: the public copy's own file in place of the website's; package, config, asset, made.
@@ -727,6 +727,9 @@ desk	apps/cassette/src/app/dashboard/library/components/CoverCropper.tsx
 desk	apps/cassette/src/app/dashboard/library/components/PlaylistCoverPicker.module.css
 desk	apps/cassette/src/app/dashboard/library/components/PlaylistCoverPicker.tsx
 desk	apps/cassette/src/app/dashboard/library/hidden/UnhideButton.tsx
+desk	apps/cassette/src/app/desk/account/AccountSwitch.tsx
+desk	apps/cassette/src/app/desk/account/page.tsx
+desk	apps/cassette/src/app/desk/account/views.ts
 desk	apps/cassette/src/app/desk/actions.ts
 desk	apps/cassette/src/app/desk/album/[id]/loading.tsx
 desk	apps/cassette/src/app/desk/album/[id]/page.tsx
@@ -801,10 +804,7 @@ desk	apps/cassette/src/app/desk/Search.tsx
 desk	apps/cassette/src/app/desk/search/page.tsx
 desk	apps/cassette/src/app/desk/session.ts
 desk	apps/cassette/src/app/desk/SetArt.tsx
-desk	apps/cassette/src/app/desk/settings/account/page.tsx
-desk	apps/cassette/src/app/desk/settings/appearance/page.tsx
-desk	apps/cassette/src/app/desk/settings/hidden/page.tsx
-desk	apps/cassette/src/app/desk/settings/purchases/page.tsx
+desk	apps/cassette/src/app/desk/settings/[[...rest]]/page.tsx
 desk	apps/cassette/src/app/desk/share.ts
 desk	apps/cassette/src/app/desk/shell-widths.ts
 desk	apps/cassette/src/app/desk/Shelves.tsx
@@ -1000,6 +1000,7 @@ desk	apps/cassette/src/lib/radio/give.ts
 desk	apps/cassette/src/lib/radio/live-art.ts
 desk	apps/cassette/src/lib/radio/types.ts
 desk	apps/cassette/src/lib/read-cache.ts
+desk	apps/cassette/src/lib/read-picked-file.ts
 desk	apps/cassette/src/lib/rip-status.ts
 desk	apps/cassette/src/lib/saved/shape.ts
 desk	apps/cassette/src/lib/search-line.ts

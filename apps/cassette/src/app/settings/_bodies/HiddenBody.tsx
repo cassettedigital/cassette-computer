@@ -3,7 +3,7 @@
  * /api/sync/library/unhide. Deleted albums never show here (getHiddenAlbumCards): Delete moved their files
  * to the computer's Trash and can't be undone.
  *
- * Drawn in the website's Settings window and in the desk's window (`fill`). In the app (token mode, no
+ * Drawn in the website's Account window and in the desk's window (`fill`). In the app (token mode, no
  * database) the list comes from the cloud over the device token; on the website the SAME read runs here.
  */
 

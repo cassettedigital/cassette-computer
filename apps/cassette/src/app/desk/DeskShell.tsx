@@ -507,7 +507,7 @@ function Window({ children }: { children: ReactNode }) {
   onMenu.current = (id) => {
     switch (id) {
       case "settings":
-        router.push(`${DESK}/settings/account`);
+        router.push(`${DESK}/account`);
         break;
       case "update":
         void update
