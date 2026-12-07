@@ -157,14 +157,25 @@ STANDALONE="$WEB_DIR/$DISTDIR/standalone"
 # ─── The UI server ──────────────────────────────────────────────────────────────────────────────────────────
 echo "==> [ui] Next.js standalone, compile-only, no database, from ${SCREENS_FROM}…"
 STAND_IN="cassette-build-stand-in-$(date +%s)"
-# Git Bash rewrites an environment value that looks like a path when it starts a Windows program, so
-# NEXT_PUBLIC_SIDECAR_URL=/sidecar would reach Next as C:/Program Files/Git/sidecar (the 0.5.57 release run
-# stopped at the hub check below for it). The two MSYS settings keep the value as written.
-export MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL=NEXT_PUBLIC_SIDECAR_URL
-( cd "$WEB_DIR" && env -u DATABASE_URL -u DATABASE_URL_APP \
-    DESKTOP_BUILD=1 NEXT_PUBLIC_SIDECAR_URL=/sidecar \
-    CASSETTE_PLAYER_TOKEN="$STAND_IN" CASSETTE_CLOUD_BASE=http://127.0.0.1:9 \
-    pnpm exec next build --experimental-build-mode=compile )
+# The window's hub address is set inside Node, never in Git Bash: Git Bash rewrites an environment value that
+# looks like a path when it starts a Windows program, so NEXT_PUBLIC_SIDECAR_URL=/sidecar reached Next as a
+# Windows folder (the 0.5.57 release run stopped at the hub check below for it). MSYS_NO_PATHCONV is no way
+# around it: it also stops the rewrite pnpm's own launcher needs (the 0.5.58 run).
+cat > "$WORK/next-build.cjs" <<'JS'
+// next build in the current folder, in the mode given, with the window's hub address set here, inside Node.
+process.env.NEXT_PUBLIC_SIDECAR_URL = "/sidecar";
+const { spawnSync } = require("node:child_process");
+const next = require.resolve("next/dist/bin/next", { paths: [process.cwd()] });
+const r = spawnSync(process.execPath, [next, "build", `--experimental-build-mode=${process.argv[2]}`], { stdio: "inherit" });
+if (r.error) throw r.error;
+process.exit(r.status ?? 1);
+JS
+next_build() {
+  ( cd "$WEB_DIR" && env -u DATABASE_URL -u DATABASE_URL_APP -u NEXT_PUBLIC_SIDECAR_URL \
+      DESKTOP_BUILD=1 CASSETTE_PLAYER_TOKEN="$STAND_IN" CASSETTE_CLOUD_BASE=http://127.0.0.1:9 \
+      node "$(win "$WORK/next-build.cjs")" "$1" )
+}
+next_build compile
 [ -f "$STANDALONE/apps/cassette/server.js" ] || { echo "FATAL: no standalone server.js"; exit 1; }
 
 # Compile-only leaves the window's public settings blank: Next writes window.NEXT_PUBLIC_SIDECAR_URL in their
@@ -174,10 +185,7 @@ export MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL=NEXT_PUBLIC_SIDECAR_URL
 # the standalone server the new names of the files that changed. bundle-windows.sh and bundle-linux.sh carry
 # this same step.
 echo "==> [ui] fill in the window's settings (where its hub is)…"
-( cd "$WEB_DIR" && env -u DATABASE_URL -u DATABASE_URL_APP \
-    DESKTOP_BUILD=1 NEXT_PUBLIC_SIDECAR_URL=/sidecar \
-    CASSETTE_PLAYER_TOKEN="$STAND_IN" CASSETTE_CLOUD_BASE=http://127.0.0.1:9 \
-    pnpm exec next build --experimental-build-mode=generate-env )
+next_build generate-env
 SA_DIST="$STANDALONE/apps/cassette/$DISTDIR"
 while IFS= read -r f; do
   if [ -f "$WEB_DIR/$DISTDIR/$f" ]; then cp "$WEB_DIR/$DISTDIR/$f" "$SA_DIST/$f"; fi
@@ -190,7 +198,6 @@ if ! grep -rlq '"/sidecar"' "$WEB_DIR/$DISTDIR/static"; then
   grep -rhoE '.{0,40}sidecar.{0,12}' "$WEB_DIR/$DISTDIR/static" | sort -u | head -5 || true
   echo "FATAL: the window doesn't know where its hub is"; exit 1
 fi
-unset MSYS_NO_PATHCONV MSYS2_ENV_CONV_EXCL
 
 echo "==> [ui] copy the server tree (links followed, so the installer carries real files)…"
 cp -RL "$STANDALONE" "$RES/server"

@@ -1,4 +1,4 @@
-# Cassette for your computer 0.5.58, exported from Cassette's own repository at 7613ff90c37d5348a6b4895da77006339431692c.
+# Cassette for your computer 0.5.59, exported from Cassette's own repository at 74c8c61e0c53c1b5a25e66cbb758311dddcc490d.
 # One line per file: where it came from, then its path.
 #   engine: the computer app's own folder; desk: a player screen or what it imports, as the website runs it;
 #   stand-in / public copy: the public copy's own file in place of the website's; package, config, asset, made.
