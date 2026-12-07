@@ -157,6 +157,10 @@ STANDALONE="$WEB_DIR/$DISTDIR/standalone"
 # ─── The UI server ──────────────────────────────────────────────────────────────────────────────────────────
 echo "==> [ui] Next.js standalone, compile-only, no database, from ${SCREENS_FROM}…"
 STAND_IN="cassette-build-stand-in-$(date +%s)"
+# Git Bash rewrites an environment value that looks like a path when it starts a Windows program, so
+# NEXT_PUBLIC_SIDECAR_URL=/sidecar would reach Next as C:/Program Files/Git/sidecar (the 0.5.57 release run
+# stopped at the hub check below for it). The two MSYS settings keep the value as written.
+export MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL=NEXT_PUBLIC_SIDECAR_URL
 ( cd "$WEB_DIR" && env -u DATABASE_URL -u DATABASE_URL_APP \
     DESKTOP_BUILD=1 NEXT_PUBLIC_SIDECAR_URL=/sidecar \
     CASSETTE_PLAYER_TOKEN="$STAND_IN" CASSETTE_CLOUD_BASE=http://127.0.0.1:9 \
@@ -181,7 +185,12 @@ done < <(cd "$SA_DIST" && find . -type f)
 if grep -rlq 'window\.NEXT_PUBLIC_' "$WEB_DIR/$DISTDIR/static" "$SA_DIST"; then
   echo "FATAL: the window's settings are still blank (window.NEXT_PUBLIC_ in the build)"; exit 1
 fi
-grep -rlq '"/sidecar"' "$WEB_DIR/$DISTDIR/static" || { echo "FATAL: the window doesn't know where its hub is"; exit 1; }
+if ! grep -rlq '"/sidecar"' "$WEB_DIR/$DISTDIR/static"; then
+  echo "    what the window's code says about its hub instead:"
+  grep -rhoE '.{0,40}sidecar.{0,12}' "$WEB_DIR/$DISTDIR/static" | sort -u | head -5 || true
+  echo "FATAL: the window doesn't know where its hub is"; exit 1
+fi
+unset MSYS_NO_PATHCONV MSYS2_ENV_CONV_EXCL
 
 echo "==> [ui] copy the server tree (links followed, so the installer carries real files)…"
 cp -RL "$STANDALONE" "$RES/server"

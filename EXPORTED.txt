@@ -1,4 +1,4 @@
-# Cassette for your computer 0.5.57, exported from Cassette's own repository at c53187826f9886c247cb3a37b7de357027bb5ca7.
+# Cassette for your computer 0.5.58, exported from Cassette's own repository at 7613ff90c37d5348a6b4895da77006339431692c.
 # One line per file: where it came from, then its path.
 #   engine: the computer app's own folder; desk: a player screen or what it imports, as the website runs it;
 #   stand-in / public copy: the public copy's own file in place of the website's; package, config, asset, made.
@@ -960,6 +960,7 @@ desk	apps/cassette/src/lib/diagnostics/web-report.ts
 desk	apps/cassette/src/lib/discover/lane-playable.ts
 desk	apps/cassette/src/lib/discovery/review-line-pick.ts
 desk	apps/cassette/src/lib/first-paint.ts
+desk	apps/cassette/src/lib/gifenc.d.ts
 stand-in	apps/cassette/src/lib/hidden-player-data.ts
 desk	apps/cassette/src/lib/home-shelves/listening.ts
 desk	apps/cassette/src/lib/home/types.ts
