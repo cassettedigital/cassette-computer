@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { PAPERS, DEFAULT_PAPER, loadPaper, savePaper, type PaperId } from "@/lib/appearance";
 import taste from "@/app/_taste/taste.module.css";
-import { StudioSection } from "@/app/studio/_kit/parts";
+import { PaneSection } from "@discovery/cassette-kit";
 import styles from "./appearance.module.css";
 
 function CheckBadge() {
@@ -49,7 +49,7 @@ export function AppearancePicker() {
   return (
     <>
       {/* ── Light or dark ───────────────────────────────────────────────── */}
-      <StudioSection title="Light or dark">
+      <PaneSection title="Light or dark" find="paper">
         <div className={styles.grid}>
           {PAPERS.map((p) => {
             const selected = mounted && paper === p.id;
@@ -81,7 +81,7 @@ export function AppearancePicker() {
             );
           })}
         </div>
-      </StudioSection>
+      </PaneSection>
 
     </>
   );

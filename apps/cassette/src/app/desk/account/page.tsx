@@ -42,13 +42,13 @@ export default async function DeskAccount({ searchParams }: { searchParams: Prom
     <div className={d.settings}>
       <AccountSwitch view={view} hidden={hidden} />
       {view === "appearance" ? (
-        <AppearanceBody fill />
+        <AppearanceBody />
       ) : view === "purchases" ? (
-        <PurchasesBody here={here} fill />
+        <PurchasesBody here={here} />
       ) : view === "hidden" ? (
-        <HiddenBody here={here} fill />
+        <HiddenBody here={here} />
       ) : (
-        <AccountBody here={here} fill />
+        <AccountBody here={here} />
       )}
     </div>
   );

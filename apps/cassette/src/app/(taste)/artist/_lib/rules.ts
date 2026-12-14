@@ -16,6 +16,8 @@ import { siteLabel } from "../../../../lib/artist-own-links-rules";
 
 type GalleryRowLike = {
   url: string;
+  width?: number | null;
+  height?: number | null;
   author?: string | null;
   licenseShort?: string | null;
   licenseUrl?: string | null;
@@ -67,7 +69,12 @@ export function pickPhoto(
   if (!src) return null;
   const isRenderable = renderable(src);
   return {
-    photo: { src: https(src) ?? src, renderable: isRenderable, thumb: isRenderable ? null : commonsThumb(https(src) ?? src, THUMB_PX) },
+    photo: {
+      src: https(src) ?? src,
+      renderable: isRenderable,
+      thumb: isRenderable ? null : commonsThumb(https(src) ?? src, THUMB_PX),
+      ...(row?.width && row.height && row.width > 0 && row.height > 0 ? { size: { w: row.width, h: row.height } } : {}),
+    },
     credit:
       row && row.attributionRequired === true
         ? { author: row.author ?? null, license: row.licenseShort ?? null, licenseUrl: row.licenseUrl ?? null, sourceUrl: row.sourceUrl ?? null }

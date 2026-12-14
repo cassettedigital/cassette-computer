@@ -32,7 +32,7 @@ import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer, usePlayerTime, useFrameHooks } from "@/app/(taste)/_kit/player";
 import { YouTubeFrame } from "@/app/(taste)/_kit/YouTubeFrame";
 import { ladderSrc } from "@/lib/images/picture";
-import { Ambient, Glyph, PlayerArt, PlayerTitle, PlayerTransport, QueueModes, Rows, Scrubber, Segmented, StationLine, TrackRow, useMenu, Volume, WordArt, type PlayState, type TilePlay, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
+import { Ambient, Glyph, PlayerArt, PlayerTitle, PlayerTransport, QueueModes, Rows, Scrubber, Segmented, StationLine, TrackRow, useMenu, Volume, WordArt, type PlayState, type TilePlay, Button, PlayKey, fromGlyph, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { Art, albumCovers, trackCovers } from "./Art";
 import { PreviewSlot, useAside, useDesk, useLeaveRoom } from "./DeskShell";
 import { useOwned, useOwnedTime } from "./owned";
@@ -191,8 +191,8 @@ export function UpNext({ cap }: { cap?: number }) {
             label={`Play ${x.title}`}
             selected={picks.isPicked(i)}
             onSelect={picks.onSelect(i)}
-            onPlay={() => playList(queue, i)}
-            onContextMenu={(e) => cm.open(e, songsMenu(picks.take(i), { play: [{ label: "Play", onSelect: () => playList(queue, i) }] }))}
+            onPlay={() => playList(queue, i, { from: "queue" })}
+            onContextMenu={(e) => cm.open(e, songsMenu(picks.take(i), { play: [{ label: "Play", onSelect: () => playList(queue, i, { from: "queue" }) }] }))}
           />
         ))}
       </Rows>
@@ -215,7 +215,7 @@ export function UpNext({ cap }: { cap?: number }) {
                 length={`${pick.length} songs`}
                 label={`Play ${pick[0].album} now`}
                 onSelect={() => {}}
-                onPlay={() => playList(queue, pickAt)}
+                onPlay={() => playList(queue, pickAt, { from: "queue" })}
               />
             ) : (
               pick.slice(0, cap ?? 8).map((x, i) => (
@@ -229,8 +229,8 @@ export function UpNext({ cap }: { cap?: number }) {
                   label={`Play ${x.title}`}
                   selected={picks.isPicked(pickAt + i)}
                   onSelect={picks.onSelect(pickAt + i)}
-                  onPlay={() => playList(queue, pickAt + i)}
-                  onContextMenu={(e) => cm.open(e, songsMenu(picks.take(pickAt + i), { play: [{ label: "Play", onSelect: () => playList(queue, pickAt + i) }] }))}
+                  onPlay={() => playList(queue, pickAt + i, { from: "queue" })}
+                  onContextMenu={(e) => cm.open(e, songsMenu(picks.take(pickAt + i), { play: [{ label: "Play", onSelect: () => playList(queue, pickAt + i, { from: "queue" }) }] }))}
                 />
               ))
             )}
@@ -259,6 +259,8 @@ type Face = {
   /** the line and its times: under the title (the full window), or either side (the bar) */
   scrubber: (inline?: boolean) => ReactNode;
   state: PlayState;
+  /** waiting on the music to start: the key shows what a press does (play) with the loading arc round it */
+  busy?: boolean;
   playing: boolean;
   onToggle: () => void;
   onPrevious?: () => void;
@@ -302,7 +304,9 @@ function useFace(): Face | null {
       title: t.title,
       artist: <Link href={deskArtist(t.artistSlug)}>{t.artist}</Link>,
       scrubber: (inline) => <PreviewScrubber inline={inline} />,
-      state: preview.status === "paused" ? "play" : "pause",
+      // a loading preview plays on a press, so its key shows play, with the loading arc (round play)
+      state: preview.status === "playing" ? "pause" : "play",
+      busy: preview.status === "loading",
       playing: preview.status === "playing",
       onToggle: preview.toggle,
       onNext: preview.queue.length ? preview.next : undefined,
@@ -498,9 +502,9 @@ export function PlayerBar() {
             <button type="button" className={d.topKey} aria-label={face?.previousLabel ?? "Previous"} disabled={!face?.onPrevious} onClick={face?.onPrevious}>
               <Glyph name="previous" size={ICON.row} />
             </button>
-            <button type="button" className={d.miniPlay} aria-label={face?.state === "pause" ? "Pause" : face?.state === "stop" ? "Stop" : "Play"} disabled={!face} onClick={face?.onToggle}>
-              <Glyph name={face?.state ?? "play"} size={ICON.row} />
-            </button>
+            <span className={d.miniPlay}>
+              <PlayKey job="card" {...fromGlyph(face?.state ?? "play")} busy={face?.busy} label={face?.state === "pause" ? "Pause" : face?.state === "stop" ? "Stop" : "Play"} disabled={!face} onPress={face?.onToggle} />
+            </span>
             <button type="button" className={d.topKey} aria-label={face?.nextLabel ?? "Next"} disabled={!face?.onNext} onClick={face?.onNext}>
               <Glyph name="next" size={ICON.row} />
             </button>
@@ -736,7 +740,7 @@ export function Room() {
         </div>
         {face.scrubber()}
         <div className={d.deckTransport}>
-          <PlayerTransport state={face.state} onToggle={face.onToggle} onPrevious={face.onPrevious} onNext={face.onNext} previousLabel={face.previousLabel} nextLabel={face.nextLabel} />
+          <PlayerTransport state={face.state} busy={face.busy} onToggle={face.onToggle} onPrevious={face.onPrevious} onNext={face.onNext} previousLabel={face.previousLabel} nextLabel={face.nextLabel} />
         </div>
         {face.queue && <UpNext cap={10} />}
       </div>

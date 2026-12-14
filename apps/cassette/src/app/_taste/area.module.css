@@ -8,7 +8,7 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--control-h) * 1.5);
+  min-height: calc(var(--key-action) * 1.5);
   padding: 14px 20px;
   border: 1px solid var(--ink-4);
   border-radius: var(--r-area);

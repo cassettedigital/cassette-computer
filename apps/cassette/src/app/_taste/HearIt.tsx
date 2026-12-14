@@ -35,7 +35,7 @@ export function HearIt({
   if (!start) return null;
   const mine = !!track && playables.some((x) => x.trackId === track.trackId);
   const small = mine && track ? track.title : start.title;
-  const aria = !mine
+  const aria = !mine || status === "loading"
     ? `Preview album${record ? `, ${record}` : ""}, starting with ${start.title}`
     : status === "paused"
       ? `Resume ${small}`

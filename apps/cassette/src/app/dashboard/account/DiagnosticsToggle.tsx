@@ -71,17 +71,9 @@ export function DiagnosticsToggle({ initial }: { initial: boolean }) {
   }
 
   return (
-    <Setting
-      name="Send diagnostics"
-      about={
-        <>
-          Automatically send anonymous crash and error reports so we can fix problems you never had to describe.
-          No personal data, and this follows you across your devices. Turning it off never affects a note you
-          send yourself. Those always reach us.
-        </>
-      }
-      end={<Toggle on={on} onChange={toggle} label="Send diagnostics" disabled={pending} />}
-    >
+    // round Panes (2026-12-06): the name says what goes, so no paragraph under it (W1). What it sends and what it
+    // never touches (a note you send yourself) is the privacy policy's to say.
+    <Setting name="Send crash reports" find="crash-reports" end={<Toggle on={on} onChange={toggle} label="Send crash reports" disabled={pending} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
     </Setting>
   );

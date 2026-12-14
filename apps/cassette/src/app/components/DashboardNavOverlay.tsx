@@ -13,16 +13,29 @@
  *
  * Intra-dashboard navigations are intentionally ignored — those are already
  * covered by the dashboard's route-level loading.tsx.
+ *
+ * Only the listener rides on every page. What it draws (DashboardNavOverlayView: the old dashboard's skeletons and
+ * their styling) loads on its own the first time a pointer or the keyboard reaches a dashboard link, so it is ready
+ * by the click, and no page waits on its styling before it paints (board #1454).
  */
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { DashboardShellSkeleton } from "./skeleton";
-import styles from "./DashboardNavOverlay.module.css";
+
+const loadView = () => import("./DashboardNavOverlayView");
+const OverlayView = dynamic(loadView, { ssr: false });
 
 // Failsafe: if a navigation never commits (cancelled, error, blocked), don't trap
 // the user under the overlay forever.
 const MAX_VISIBLE_MS = 12000;
+
+/** The /dashboard link an event happened on, if any. */
+function dashboardLink(e: Event): HTMLAnchorElement | null {
+  const anchor = (e.target as Element | null)?.closest?.("a");
+  const href = anchor?.getAttribute("href");
+  return anchor && href && href.startsWith("/dashboard") ? anchor : null;
+}
 
 export function DashboardNavOverlay() {
   const pathname = usePathname();
@@ -34,18 +47,29 @@ export function DashboardNavOverlay() {
     setActive(false);
   }, [pathname]);
 
+  // A pointer over, a press on or the focus on a dashboard link fetches the skeleton, once.
+  useEffect(() => {
+    if (pathname.startsWith("/dashboard")) return;
+    const warm = (e: Event) => {
+      if (!dashboardLink(e)) return;
+      void loadView();
+      for (const type of WARM) document.removeEventListener(type, warm, true);
+    };
+    for (const type of WARM) document.addEventListener(type, warm, true);
+    return () => {
+      for (const type of WARM) document.removeEventListener(type, warm, true);
+    };
+  }, [pathname]);
+
   useEffect(() => {
     function onClick(e: MouseEvent) {
       if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-      const anchor = (e.target as Element | null)?.closest?.("a");
+      const anchor = dashboardLink(e);
       if (!anchor) return;
       if (anchor.target && anchor.target !== "_self") return;
       if (anchor.hasAttribute("download")) return;
-
-      const href = anchor.getAttribute("href");
-      if (!href || !href.startsWith("/dashboard")) return;
       // Already inside the dashboard → the route's loading.tsx handles it.
       if (pathname.startsWith("/dashboard")) return;
 
@@ -68,11 +92,7 @@ export function DashboardNavOverlay() {
     };
   }, [active]);
 
-  if (!active) return null;
-
-  return (
-    <div className={styles.overlay} role="status" aria-busy="true" aria-label="Loading your library">
-      <DashboardShellSkeleton />
-    </div>
-  );
+  return active ? <OverlayView /> : null;
 }
+
+const WARM = ["pointerover", "pointerdown", "focusin"] as const;

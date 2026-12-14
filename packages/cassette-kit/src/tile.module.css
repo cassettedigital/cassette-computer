@@ -1,0 +1,586 @@
+/*
+ * The kit's tiles (Tile.tsx: Tile and its waiting form; RecordTile.tsx) and the lists that hold them (Shelf.tsx, Grid.tsx,
+ * and the windows' ShelfSection in Desktop.tsx). One sheet, because their rules name each other's classes (.shelf .tile).
+ *
+ * Every kit part is drawn from the tokens (tokens.module.css, generated from tokens.json) with the iPhone app's geometry,
+ * and every value names its iPhone source in tokens.json's `component` block. The record's colour arrives on any ancestor
+ * as --pk-tint-text (text-safe, 4.5:1) and --pk-tint-glow; the neutral tint stands in until it does. Pointer hovers are
+ * the desktop's addition (a phone has none): a wash on rows, nothing that moves.
+ *
+ * Each part brings only its own sheet, so a page waits only for the parts it draws (boards #1454, #1479): the song rows
+ * (rows.module.css, with the windows' song table), the waveform (wave.module.css), the station row
+ * (station.module.css), the hub row (hub.module.css), the strip (strip.module.css), the hero (hero.module.css), the wash
+ * (ambient.module.css), the now-playing card (nowcard.module.css) and the word art (wordart.module.css); the menu, the
+ * play disc, the now-playing screen, the controls, the desk's parts and the pages' parts keep theirs beside them too.
+ */
+/* ── the heading is SectionHead (heads.module.css), one part on every surface (design wave 5) ── */
+
+/* ── tiles (AlbumCollectionCell & co): 150pt, the disc 8pt in from the art's corner ── */
+.shelf,
+.grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--pk-tile-width);
+  gap: var(--pk-tile-gap);
+  padding-bottom: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+.shelf > li {
+  scroll-snap-align: start;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--min, 150px), 1fr));
+  gap: 26px var(--pk-tile-gap);
+}
+.tile {
+  position: relative;
+  min-width: 0;
+}
+.tileLink {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+.tileArt {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pk-r-artwork-tile);
+  background: var(--pk-surface-elevated);
+}
+.tileArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) calc(var(--pk-tile-ring) * 100%), transparent);
+  pointer-events: none;
+}
+.tileArt[data-shape="loose"] {
+  overflow: visible;
+  background: transparent;
+}
+.tileArt[data-shape="loose"]::after {
+  display: none;
+}
+/* a station's own mark, shaped like the app icon it is (the founder, 2026-10-22): rounded well past a
+   cover's corner. What a station is playing (a show's art, a record) keeps a cover's corners. */
+.tileArt[data-shape="app"] {
+  border-radius: var(--pk-shape-station);
+}
+.tileArt[data-shape="circle"] {
+  border-radius: 50%;
+  margin: 0 4px;
+}
+.tileArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* a count on the picture (Tile count; an artist's albums, the founder 2026-11-07): a small pill laid on
+   the art's lower-right edge, ringed in the page's paper. On a circle it sits where the edge runs at 45
+   degrees, half on and half off, so the grid keeps its footprint. Read aloud after the name */
+.tileCountAt {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.tileCountAt[data-shape="circle"] {
+  inset: 0 4px auto; /* the circle's own square: it keeps 4px from each side (above) */
+}
+.tileCount {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-fill-selected);
+  box-shadow: 0 0 0 3px var(--surface, var(--pk-surface-base));
+  color: var(--pk-text-on-fill);
+  font: 700 15px/28px var(--pk-f-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.tileCountAt[data-shape="circle"] .tileCount {
+  right: auto;
+  bottom: auto;
+  left: 85.36%; /* 50% + 50% of the radius at 45 degrees */
+  top: 85.36%;
+  translate: -50% -50%;
+}
+.tileCountSay {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tileTitle {
+  /*
+ room for the tails: the face's line is shorter than its letters, so the name's last line keeps the face's drop (--pk-drop, generate.mjs) underneath and takes it back from the margin, and nothing below moves
+ */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
+  display: -webkit-box;
+  margin-top: var(--pk-tile-title-gap);
+  overflow: hidden;
+  font: var(--pk-t-row-title);
+  color: var(--pk-text-primary);
+  -webkit-line-clamp: var(--hold-caption-grid);
+  -webkit-box-orient: vertical;
+}
+/* R2-shelf.caption (the founder, 11-24: "Shelves cut, grids full"): a sideways shelf cuts a name to one line; a grid
+   takes two, then cuts, so no long name grows a row by more than two lines ("I don't ever want to be in a situation
+   where one long album name expands an entire row in a grid by more than two lines"). In a grid a name alone holds two
+   lines' room; a name with a line under it holds none (below) */
+.shelf .tileTitle {
+  -webkit-line-clamp: var(--hold-caption-shelf);
+}
+/* a tile in a grid with a line under its name (a record, a playlist and its songs, an artist and their genre) holds no
+   empty line: the name takes the lines it needs, two at most, and its line sits right under it (the founder, 2026-11-29,
+   of records: "way far apart, leaving that extra line of padding"; of the account window's artists, 2026-12-07, each
+   genre line "far under its name"). A name alone (an artist with only a count) holds two lines of the row title, since
+   nothing sits under it to drift. Tile marks the line it carries (data-line) */
+.grid .tile:not([data-record]):not([data-line]) .tileTitle {
+  min-height: calc(var(--hold-caption-grid) * 1.05em); /* two lines of the row title, its line 1.05 (tokens.json hold.caption) */
+}
+.tileLine {
+  margin-top: 2px;
+  overflow: hidden;
+  font: var(--pk-t-card-subtitle);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-secondary);
+}
+/* Every line of the title underlines, 1px under the letters. The title is clipped under its last line by
+   the face's drop (the top of this file): room for the underline and a "g", short of a hidden third
+   line's brackets (only an accented capital up there can show a hair, a fair trade for every tail). */
+/* a name goes to its page (a click on the picture looks): only the name underlines, under the pointer */
+a.tileLink .tileTitle:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 1px;
+}
+.tileLink:focus-visible {
+  outline: none;
+}
+/* a tile with nowhere to go (a station) is a button that selects */
+button.tileLink {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+/* the picture pointed at, a soft ring says a click selects it: the ring a selected tile wears, faint (the
+   name underlines: it opens) */
+.tile[data-looks]:not([data-selected]):has(.tileArt:hover) .tileArt {
+  outline: 2px solid color-mix(in srgb, var(--pk-text-primary) 28%, transparent);
+  outline-offset: 3px;
+}
+/* the one the desktop's side view is showing */
+.tile[data-selected] .tileArt {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 3px;
+}
+/* music held over it, to go on it (the desk's drag onto a playlist) */
+.tile[data-drop] .tileArt {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 3px;
+  transform: scale(1.03);
+}
+.tileLink:focus-visible .tileArt {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 3px;
+}
+/* the disc over the art, in its bottom-right corner. On a touch screen it is the phone's: always there.
+   With a pointer it is the desktop's: big in the middle of the art while the tile is pointed at (the
+   website's one hover-play, 2026-11-06; until then Spotify's bottom-right corner, 2026-10-22), and
+   "more" in the top-left, both on dark glass with light glyphs, both waiting for the pointer (or the
+   keyboard, or the music). Play is the bigger and the brighter of the two; "more" stays clear of the
+   title. */
+/* the box is the art's square with no padding, and the disc is placed in its corner: WebKit (the
+   desktop app's webview, and Safari) sizes a padded, absolutely placed aspect-ratio box short by its
+   padding, which had set the disc 20px in from the corner (measured in the app, 2026-10-22) */
+.tileDisc {
+  --disc-at: max(0px, calc(var(--pk-play-disc-inset) - (max(var(--pk-play-disc-hit), var(--disc, 0px)) - var(--disc, var(--pk-play-disc-size))) / 2));
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.tileDisc[data-shape="circle"] {
+  --disc-at: 0px;
+}
+.tileDisc > button {
+  position: absolute;
+  right: var(--disc-at);
+  bottom: var(--disc-at);
+  pointer-events: auto;
+}
+.tileMoreAt {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile {
+    --tile-key-inset: 10px;
+  }
+  /* the play disc, big and in the middle of the art while the tile is pointed at or focused, the
+     website's one hover-play (the founder, 2026-11-06: "make the existing play disc big and centred on
+     hover"; PlayOver.tsx): about three quarters of the art, at most 64 across, over a light dimming of
+     the art. A press on it plays; a double click anywhere on the picture still plays. At rest only a
+     playing tile shows it, small in its corner as before, so the pause is at hand without covering the
+     art; pointed at, it grows into the middle like any other */
+  .tileDisc {
+    --disc-at: var(--tile-key-inset);
+    --d: min(64px, 72%);
+  }
+  .tileDisc > [data-play-disc] {
+    top: calc(50% - var(--d) / 2);
+    right: auto;
+    bottom: auto;
+    left: calc(50% - var(--d) / 2);
+    width: var(--d);
+    height: var(--d);
+  }
+  .tileDisc > [data-play-disc] [data-play-face] {
+    width: 100%;
+    height: 100%;
+  }
+  .tile[data-playing]:not(:hover, :focus-within) .tileDisc {
+    --d: var(--disc, var(--pk-play-disc-size));
+  }
+  .tile[data-playing]:not(:hover, :focus-within) .tileDisc > [data-play-disc] {
+    top: calc(100% - var(--disc-at) - var(--d));
+    left: calc(100% - var(--disc-at) - var(--d));
+  }
+  .tile:has(> .tileDisc) .tileArt::after {
+    transition: background-color 0.18s;
+  }
+  .tile:has(> .tileDisc):is(:hover, :focus-within) .tileArt::after {
+    background-color: rgba(10, 8, 6, 0.2);
+  }
+  /* the Mac app's tiles (disc="corner"): the rest of the picture shows the thing in the side view, so the
+     disc keeps to its corner, small, and the art isn't dimmed; only the disc plays */
+  .tile[data-disc="corner"] .tileDisc {
+    --d: var(--disc, var(--pk-play-disc-size));
+  }
+  .tile[data-disc="corner"] .tileDisc > [data-play-disc] {
+    top: calc(100% - var(--disc-at) - var(--d));
+    left: calc(100% - var(--disc-at) - var(--d));
+  }
+  .tile[data-disc="corner"]:has(> .tileDisc):is(:hover, :focus-within) .tileArt::after {
+    background-color: transparent;
+  }
+  /* the play key is PlayKey's own, over a picture, and "more" wears the same paper glass (C-cover-glass; the founder,
+     2026-12-10: "Yes, all paper glass"): each colour the paper's own, the glyph in its ink. clip-path keeps the blur to
+     the circle (without it the blurred backdrop can show as a square while the key grows in); the play key's glass is
+     clipped the same way, on its own layer (play.css [data-play-glass]::before), so its shadow isn't cut */
+  .tileMore {
+    background:
+      linear-gradient(155deg, var(--pk-glass-sheen, var(--play-glass-sheen)), transparent var(--play-glass-sheen-stop)),
+      var(--pk-glass-wash, var(--play-glass-wash));
+    -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
+    backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
+    clip-path: circle(50%);
+    box-shadow: inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim));
+    color: var(--pk-text-primary, var(--ink-e));
+  }
+  /* "more": the art's top-left corner */
+  .tileMoreAt {
+    position: absolute;
+    inset: 0 0 auto;
+    display: block;
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .tileMore {
+    position: absolute;
+    top: var(--tile-key-inset);
+    left: var(--tile-key-inset);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .tileMore:hover {
+    background:
+      linear-gradient(155deg, var(--pk-glass-sheen, var(--play-glass-sheen)), transparent var(--play-glass-sheen-stop)),
+      linear-gradient(var(--pk-glass-wash, var(--play-glass-wash)), var(--pk-glass-wash, var(--play-glass-wash))),
+      var(--pk-glass-wash, var(--play-glass-wash));
+  }
+  .tileMore:focus-visible {
+    outline: 2px solid var(--pk-text-primary);
+    outline-offset: 2px;
+  }
+  /* both wait for the pointer and grow in where they sit, on the system's spring: the one way every key over a cover
+     comes in (the play disc, "more", and the website's Buy and Save, CoverActions), so nothing on a cover slides while
+     something else scales (the founder, 2026-11-25). A playing disc also moves from its corner to the middle and back */
+  .tileDisc > button,
+  .tileMore {
+    opacity: 0;
+    scale: var(--motion-spring-from);
+    transition:
+      opacity var(--motion-quick) var(--curve-move),
+      scale var(--motion-spring) var(--curve-spring),
+      background-color var(--motion-quick) var(--curve-move);
+  }
+  .tileDisc > [data-play-disc] {
+    transition:
+      opacity var(--motion-quick) var(--curve-move),
+      scale var(--motion-spring) var(--curve-spring),
+      top var(--motion-move) var(--curve-move),
+      left var(--motion-move) var(--curve-move),
+      width var(--motion-move) var(--curve-move),
+      height var(--motion-move) var(--curve-move);
+  }
+  .tile:hover .tileDisc > button,
+  .tile:focus-within .tileDisc > button,
+  .tile[data-playing] .tileDisc > [data-play-disc],
+  .tileDisc > button[data-busy],
+  .tile:hover .tileMore,
+  .tile:focus-within .tileMore {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .tileDisc > [data-play-disc],
+  .tile:has(> .tileDisc) .tileArt::after {
+    transition: none;
+  }
+}
+
+/* a shelf's head with its paddles */
+/* a computer's shelf shows whole tiles, as many as the width holds (a mouse pages with the paddles; a
+   cut-off cover at the edge read as a clipped one), with room around them for a lit tile's ring */
+.shelfSection {
+  margin-bottom: 10px;
+  container: shelf / inline-size;
+}
+/* on an account pane's page (Pane.tsx) the page's one rhythm holds a shelf apart from what follows (round Panes) */
+:global(:where([data-pane])) .shelfSection {
+  margin-bottom: 0;
+}
+.shelfSection .shelf {
+  --cols: 2;
+  --ring-room: 6px;
+  grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--pk-tile-gap)) / var(--cols));
+  margin: calc(-1 * var(--ring-room));
+  margin-bottom: 0;
+  padding: var(--ring-room) var(--ring-room) 6px;
+  scroll-padding-inline: var(--ring-room);
+  scroll-snap-type: x mandatory;
+}
+@container shelf (width >= 350px) {
+  .shelfSection .shelf {
+    --cols: 3;
+  }
+}
+@container shelf (width >= 530px) {
+  .shelfSection .shelf {
+    --cols: 4;
+  }
+}
+@container shelf (width >= 710px) {
+  .shelfSection .shelf {
+    --cols: 5;
+  }
+}
+@container shelf (width >= 890px) {
+  .shelfSection .shelf {
+    --cols: 6;
+  }
+}
+@container shelf (width >= 1070px) {
+  .shelfSection .shelf {
+    --cols: 7;
+  }
+}
+@container shelf (width >= 1250px) {
+  .shelfSection .shelf {
+    --cols: 8;
+  }
+}
+/* a shelf holds its height. Inside a tile the line always sits right under its name ("It should always be next to
+   it"), and the row is its tallest tile. A shelf that pages holds every tile at once, so its tallest never changes. A
+   shelf of versions (flip) swaps its tiles, so its row keeps room for the tallest tile any version could bring (a
+   cover, its name on two lines, the line under it) and a turn to shorter names never pulls the page up under the
+   reader (the founder, 2026-11-18: "I care more about a stabilized page"). Only that shelf keeps the room: on any
+   other it would be empty space under the tiles, a shelf further from the next than its neighbours ("I care a lot
+   about even padding"). A tile is its column's width tall; the type is --pk-t-row-title (18px / 1.05, two lines)
+   and --pk-t-card-subtitle (13px / 1.3, one line, 2px under). */
+.shelfSection .shelf {
+  align-items: start;
+}
+.shelfSection[data-flip] .shelf {
+  --tile-w: calc((100cqi - (var(--cols) - 1) * var(--pk-tile-gap)) / var(--cols));
+  min-height: calc(var(--ring-room) + var(--tile-w) + var(--pk-tile-title-gap) + 2 * 18px * 1.05 + 2px + 13px * 1.3 + 6px);
+}
+/* a shelf on a computer shows whole pages only: a page the tiles can't fill is left off (Desktop.tsx cull), so a turn
+   never moves by a tile or two (the founder, 2026-11-18: "Don't make carousels with so little extra to show") */
+.shelf > li[data-cull] {
+  display: none;
+}
+/* a page or a turn: the tiles now in view come in one after another, a fade, nothing sliding (Desktop.tsx
+   cascade) */
+.shelf > li[data-in] {
+  animation: shelf-tile-in 0.36s var(--pk-ease-out, ease-out) both;
+  animation-delay: calc(var(--in, 0) * 40ms);
+}
+@keyframes shelf-tile-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf > li[data-in] {
+    animation: none;
+  }
+}
+/* a shelf of versions (flip): a computer shows one whole row of each, and the paddles turn the version; the
+   tiles past the row wait for the version's own page. A phone swipes it as any shelf. */
+@media (hover: hover) {
+  .shelfSection[data-flip] .shelf {
+    overflow: hidden;
+  }
+  @container shelf (width < 350px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @container shelf (350px <= width < 530px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @container shelf (530px <= width < 710px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container shelf (710px <= width < 890px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 6) {
+      display: none;
+    }
+  }
+  @container shelf (890px <= width < 1070px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container shelf (1070px <= width < 1250px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 8) {
+      display: none;
+    }
+  }
+  @container shelf (width >= 1250px) {
+    .shelfSection[data-flip] .shelf > li:nth-child(n + 9) {
+      display: none;
+    }
+  }
+}
+
+/* ───────── RecordTile: the Tile's record form (RecordTile.tsx; design wave 5 stop 3d), one look in the website's grids and
+   the windows'. The cover's own tokens (taste: its shadow, its lift, its 2px corner, the sleeve's paper) and the type
+   roles, which the website's frames and the windows' shell both carry ───────── */
+.tile[data-record] .tileArt {
+  border-radius: var(--r-cover);
+  background: var(--sleeve);
+  box-shadow: var(--cover-shadow);
+}
+/* the name and its line sit together on every shelf and in every grid: a name takes the lines it needs (two at most in a
+   grid, R2-shelf.caption: "Shelves cut, grids full"; one in a sideways shelf) and holds no empty one for a longer
+   neighbour (the founder, 2026-11-29, of "Albums like" on a phone: "way far apart, leaving that extra line of padding").
+   The rule covers any tile with a line, a plain one too (.grid .tileTitle above) */
+.tile[data-record] .tileTitle {
+  margin-top: var(--space-12);
+  font: var(--t-name);
+  color: var(--ink-e);
+}
+.shelf .tile[data-record] .tileTitle,
+.tile[data-record][data-shelf] .tileTitle {
+  -webkit-line-clamp: var(--hold-caption-shelf);
+}
+/* the name role's compact step (the founder's B, 2026-11-28: "Let's go with B, compact size"): in the compact frames
+   (the account panes, the Mac and Windows windows), and in a one-line shelf under 560 */
+:global(:where([data-density="compact"])) .tile[data-record] .tileTitle {
+  font: var(--t-name-compact);
+}
+@container taste (width < 560px) {
+  .shelf .tile[data-record] .tileTitle,
+  .tile[data-record][data-shelf] .tileTitle {
+    font: var(--t-name-compact);
+  }
+}
+/* the record you are on, on its own page's band: a short bar in its colour under the cover (CoverMark's); a tile that
+   holds the mark's room without it keeps its name level with its neighbours */
+.tileMark {
+  display: block;
+  height: 3px; /* the bar's own weight, the cover's corner under it */
+  margin-top: var(--space-8);
+  border-radius: var(--r-cover);
+  background: transparent;
+}
+.tileMark[data-on] {
+  background: var(--accent-c);
+}
+.tile[data-record] .tileMark + .tileTitle {
+  margin-top: var(--space-8);
+}
+.tile[data-record] .tileLine {
+  margin-top: var(--space-4);
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+/* why this record is here, when the page says (a vibe search's pick) */
+.tileNote {
+  margin-top: var(--space-4);
+  font: var(--t-caption);
+  color: var(--ink-2);
+}
+/* the record's own actions (the website's Buy and Save, CoverActions) over the cover's square: the part draws itself
+   in it, and the square rides the cover's lift */
+.tileOverAt {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+/* a pointer: the cover lifts, CoverArt's one hover lift, and every key over it rides up with it, growing in where it
+   sits. The tile is what's pointed at, keys included, so moving onto a key never drops the cover */
+@media (hover: hover) and (pointer: fine) {
+  .tile[data-record] :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
+    transition: translate var(--motion-spring) var(--curve-spring);
+  }
+  .tile[data-record]:is(:hover, :focus-within) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
+    translate: 0 var(--cover-lift);
+  }
+}

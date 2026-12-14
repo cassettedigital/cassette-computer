@@ -36,21 +36,6 @@
   max-width: 100%;
 }
 
-/* the shelf's play key (the shared play button, its glyph alone) at the end of the head's words (the head's trail):
-   a box exactly as tall as the words' first line, the key centred on it and standing past it above and below, so the
-   key sits on the first line however many lines the words take on a phone, and a head with its key is no taller
-   than one without (the shelves keep their rhythm). Room under it keeps the key clear of the covers where the head's
-   own room is less than the key stands past its line (a one-line head on a phone) */
-.key {
-  flex: none;
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  height: 1lh;
-  margin-bottom: calc(var(--key-shelf) / 2 + 8px - 0.5lh);
-  font: var(--t-head-small);
-}
-
 /* Saved for later (SavedForLater.tsx): its sections at the page's section gap, each head close over what it names */
 .saved {
   display: flex;

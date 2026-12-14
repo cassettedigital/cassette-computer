@@ -80,6 +80,9 @@ export type AlbumPage = {
   cover: string | null;
   coverSmall: string | null;
   accentSrc: string | null;
+  /** The record's colour read off accentSrc where the page was built (_taste/colour-server.ts), so the page draws in it
+   *  from its first frame; absent when it couldn't be read there, and the browser reads it as before. */
+  colour?: string;
   titleWord: number;
   titleMax: number;
   facts: FactBox[];
@@ -89,9 +92,11 @@ export type AlbumPage = {
   /** The Buy menu's rows, the store it leads with before a person has picked one, and whether to ask
    *  Apple for its download once a person points at Buy (buy.ts). */
   buy: { options: BuyOption[]; pick: string | null; apple: boolean };
-  /** Signed in: Want it can save, and Cassette Direct goes straight to checkout. */
+  /** Signed in: the Save key can save, and Cassette Direct goes straight to checkout. Only the desk's record view
+   *  knows it from the server; the website's pages are built for everyone (false) and ask the browser. */
   signedIn: boolean;
-  /** For Want it: the record's id and whether it is on this person's list already. */
+  /** For the Save key: the record's id and, on the desk's record view, whether this person has saved it already
+   *  (false on the website's pages, whose Save key asks the browser's one read of what is saved). */
   albumId: number;
   wishlisted: boolean;
   /** The record is the person's own already: no Save key. */
@@ -130,5 +135,6 @@ export type AlbumPage = {
 /** The page's payload and, for the server only, its structured data (never handed to the client). `leftOff` is
  *  the songs its list leaves off with an edition's bonus disc, for a ?song= link that names one (BUG-715): kept
  *  on the object but not enumerable, so a copy or a spread of the page (the desk's, a client body's, a JSON
- *  answer) never carries it. */
-export type AlbumLoad = AlbumPage & { jsonLd: Record<string, unknown>; readonly leftOff?: LeftOffSong[] };
+ *  answer) never carries it. `warmVideos`, kept the same way: the record can still be asked of Discogs for its
+ *  songs' videos, which the visitor's browser does after the page has loaded (WarmVideos.tsx). */
+export type AlbumLoad = AlbumPage & { jsonLd: Record<string, unknown>; readonly leftOff?: LeftOffSong[]; readonly warmVideos?: boolean };

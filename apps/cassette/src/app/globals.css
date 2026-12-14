@@ -513,26 +513,7 @@ body {
   overflow-x: hidden;
 }
 
-/* ═══════ Flair utilities — compose the faceplate vocabulary onto any surface ═══════
-   .cs-raised      a raised surface: crisp hairline edge + rim light + soft shadow.
-   .cs-pressable   add for a surface that depresses: on press the rim recedes and
-                   the face drops ~1px (raised = available, pressed = active).
-   Both read off the tunable knobs in :root, so the founder dials the whole kit
-   from one place. NEVER combine .cs-pressable with a surface that owns its own
-   transform/motion (e.g. the album hover .cs-art-hover) — flag and leave those. */
-.cs-raised {
-  border-radius: var(--cs-flair-radius);
-  border: 1px solid var(--cs-border-subtle);
-  box-shadow: var(--cs-raise);
-}
-.cs-pressable {
-  transition: box-shadow 0.12s var(--cs-ease), transform 0.08s var(--cs-ease);
-}
-.cs-pressable:active,
-.cs-pressable[data-pressed] {
-  box-shadow: var(--cs-recess);
-  transform: translateY(var(--cs-press-drop));
-}
+/* ═══════ The raised surface (.cs-raised): brand/raised.css, beside the brand page that draws it (board #1479) ═══════ */
 
 /* ═══════ Analog utilities (UA/Output POV) — hardware motifs for the CHROME ═══════
    .cs-led       a hardware status LED: a warm radial core seated in a 1px-dark
@@ -556,21 +537,6 @@ body {
               0 0 var(--cs-led-amber-bloom) 0 var(--cs-led-amber-glow);
 }
 
-.cs-faceplate {
-  position: relative;
-  background: linear-gradient(180deg, var(--cs-bg3) 0%, var(--cs-bg) 100%);
-  border-radius: var(--cs-flair-radius);
-  border: 1px solid var(--cs-border-subtle);
-  box-shadow: var(--cs-raise);
-}
-/* the grain — sub-perceptual fractal noise, big surfaces only, ceiling-capped */
-.cs-faceplate::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  border-radius: inherit;
-  opacity: var(--cs-grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 .cs-legend {
   font-family: var(--cs-font-mono);
   font-size: var(--cs-text-meta);
@@ -578,33 +544,6 @@ body {
   text-transform: uppercase;
   color: var(--cs-ink2);
   text-shadow: var(--cs-emboss);
-}
-
-/* double-well control (slider/fader): a recessed groove with a raised cap cut
-   into it — the authentic UA knob-in-panel gesture. The fill is the live amber.
-   Static here (compose width/left in the markup); real sliders wire the value. */
-.cs-slider {
-  position: relative;
-  height: 6px;
-  border-radius: var(--cs-radius-pill);
-  background: var(--cs-bg);
-  box-shadow: var(--cs-recess);
-}
-.cs-slider-fill {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  border-radius: var(--cs-radius-pill);
-  background: var(--cs-led-amber);
-  box-shadow: 0 0 var(--cs-led-amber-bloom) 0 var(--cs-led-amber-glow);
-}
-.cs-slider-thumb {
-  position: absolute;
-  top: 50%;
-  width: 14px; height: 14px;
-  border-radius: 50%;
-  background: var(--cs-bg4);
-  box-shadow: var(--cs-raise);
-  transform: translate(-50%, -50%);
 }
 
 /* ═══════ Page title — one canonical h1 ═══════
@@ -658,63 +597,7 @@ body {
   margin: 0;
 }
 
-/* ═══════ Pill tab — machined cap (LibraryTabs, PillTabs) ═══════ */
-.cs-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cs-space-2);
-  padding: var(--cs-space-2) var(--cs-space-4);
-  border-radius: var(--cs-radius-pill); /* round everywhere (the founder, 2026-10-29) */
-  font-family: var(--cs-font-display);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--cs-ink2);
-  background: var(--cs-bg3);
-  border: 1px solid var(--cs-border-subtle);
-  box-shadow: var(--cs-raise);
-  cursor: pointer;
-  /* Same compact control scale as .cs-btn-primary--sm / .cs-btn-action, so a
-     segmented key and the button beside it are ALWAYS the same height. A tab
-     row and an action button share one line more often than not. */
-  min-height: var(--cs-button-height-sm);
-  box-sizing: border-box;
-  line-height: 1;
-  white-space: nowrap;
-  line-height: 1;
-  flex: none;
-  transition: box-shadow 0.1s var(--cs-ease), transform 0.08s var(--cs-ease),
-              color 0.15s var(--cs-ease), background 0.15s var(--cs-ease);
-}
-.cs-tab:hover { color: var(--cs-ink); }
-.cs-tab:active { box-shadow: var(--cs-recess); transform: translateY(var(--cs-press-drop)); }
-.cs-tab:focus-visible { outline: none; box-shadow: var(--cs-raise), var(--cs-focus-ring); }
-.cs-tab--active,
-.cs-tab--active:hover {
-  color: var(--cs-led-amber);
-  background: var(--cs-bg);
-  border-color: var(--cs-border-subtle);
-  box-shadow: var(--cs-recess);
-  transform: translateY(var(--cs-press-drop));
-}
-/* Previewed (not selected) — an external hover (e.g. a DeviationScope radar
-   node) lighting the matching segment. A quiet orange-tinted edge ties them. */
-.cs-tab--preview {
-  color: var(--cs-ink);
-  border-color: color-mix(in srgb, var(--cs-orange) 50%, var(--cs-border-subtle));
-}
-/* A status LED seated inside a tab key: the .cs-led base is a dark well; when its
-   tab is the active one it lights amber (same core as .cs-led.is-live). One lamp
-   on across a row of keys — the stereo-panel gesture. Opt-in: only tabs that
-   render a .cs-led child show it, so every other .cs-tab is untouched. */
-.cs-tab--active .cs-led {
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cs-orange), white 45%), var(--cs-led-amber) 45%, var(--cs-led-amber-rim) 100%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4),
-              0 0 var(--cs-led-amber-bloom) 0 var(--cs-led-amber-glow);
-}
-.cs-tab-count { font-family: var(--cs-font-mono); font-size: var(--cs-text-meta); opacity: 0.7; }
+/* ═══════ Pill tab (.cs-tab): components/pill-tab.css, beside the parts that draw it (board #1479) ═══════ */
 
 /* Secondary button — same faceplate as pill tabs; size via --sm / --lg modifiers. */
 .cs-btn-outline {
@@ -776,346 +659,12 @@ body::after {
   mix-blend-mode: screen;
 }
 
-/* ═══════ Shared Interaction Patterns ═══════ */
-
-/*
- * Hover lift — opt-in class for interactive cards.
- * Uses the --cs-hover-lift-* tokens so all lifted cards move identically.
- */
-.cs-hover-lift {
-  transition: transform var(--cs-hover-dur) var(--cs-ease), box-shadow var(--cs-hover-dur) var(--cs-ease);
-}
-@media (hover: hover) {
-  .cs-hover-lift:hover {
-    transform: translateY(var(--cs-hover-lift-y)) scale(var(--cs-hover-lift-scale));
-    box-shadow: var(--cs-shadow-hover);
-  }
-}
-
-/* ═══════ Shared art-hover system (.cs-art-hover) ═══════
-   One treatment across album/playlist (square) + artist (circle) cards;
-   supersedes the flat dialed-down card hover (775d96a). Markup:
-     .cs-art-hover > .lift > (.glow + .tilt > .cover > [art] + .wash + .tri), then .meta
-   Shape is the only per-type difference (--cover-radius; .is-circle → 50%).
-   Fires on :hover AND :focus-visible. Tilt is JS (pointer, album/playlist only). */
-.cs-art-hover {
-  position: relative; display: block; cursor: pointer;
-  text-decoration: none; color: inherit;
-  border: 0; background: none; padding: 0; text-align: left; min-width: 0;
-  --cover-radius: var(--cs-radius-md);
-}
-.cs-art-hover:focus { outline: none; }
-.cs-art-hover.is-circle { --cover-radius: 50%; }
-.cs-art-hover.is-circle .meta { text-align: center; }
-
-.cs-art-hover .lift {
-  position: relative; will-change: transform;
-  transition: transform var(--cs-hover-dur) cubic-bezier(.2,.7,.2,1);
-}
-.cs-art-hover .glow {
-  position: absolute; inset: -6%; z-index: 0; pointer-events: none;
-  border-radius: var(--cover-radius);
-  overflow: hidden;
-  filter: blur(var(--cs-hover-glow-blur));
-  opacity: 0; transform: scale(.96); will-change: opacity;
-  transition: opacity var(--cs-hover-dur) ease, transform var(--cs-hover-dur) ease;
-}
-/* Backlight = a blurred duplicate of the cover art (img / mosaic) filling the box,
-   so the art's own colours bleed out around the cover. No --dc, no extraction. */
-.cs-art-hover .glow > * { width: 100%; height: 100%; }
-.cs-art-hover .glow img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* Art-less placeholder covers fall back to a faint warm wash, not an art backlight. */
-.cs-art-hover .glow--fallback { background: var(--cs-hover-glow-fallback); }
-.cs-art-hover .tilt {
-  position: relative; z-index: 1; will-change: transform;
-  transition: transform .5s cubic-bezier(.2,.7,.2,1);
-}
-.cs-art-hover .cover {
-  position: relative; aspect-ratio: 1; overflow: hidden;
-  border-radius: var(--cover-radius);
-  background: var(--cs-vinyl);
-  box-shadow: 0 9px 22px rgba(0,0,0,.4);
-  transition: box-shadow var(--cs-hover-dur) ease;
-}
-.cs-art-hover .cover::after {
-  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
-  border-radius: var(--cover-radius);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
-}
-/* Persistent selected state (e.g. the album the rail is currently sourced
-   from) — identifiable at a glance independent of hover, and through a grid
-   reflow when a side panel opens/closes. */
-.cs-art-hover--selected .cover::after {
-  box-shadow: inset 0 0 0 2px var(--cs-orange);
-}
-.cs-art-hover .cover img { width: 100%; height: 100%; object-fit: cover; }
-/* Album covers render at their NATIVE shape (no square crop, no baked bar) —
-   ONE treatment shared by web and the desktop app (no platform fork). .cover
-   shrink-wraps the art, so its shadow, hover sheen (clipped by the cover's own
-   overflow:hidden), glow, and selection ring (::after) all keep hugging the REAL
-   cover — completely untouched. To keep every title + artist ALIGNED across the
-   grid no matter a cover's height, only .tilt changes: it reserves a consistent
-   SQUARE footprint and CENTERS the cover within it; the empty footprint space is
-   just transparent page (blends with the gutters), used only to align the meta.
-   Scoped to .cs-native-covers (the album grid) so other grids are untouched. */
-.cs-native-covers .cover:has(img) { aspect-ratio: auto; }
-/* display:block is load-bearing: an inline <img> reserves descender space below
-   itself, which (with height:auto shrink-wrapping .cover) exposes the cover's
-   dark background as a thin sliver under every cover. block removes the gap so
-   .cover hugs the image exactly. */
-.cs-native-covers .cover:has(img) img { height: auto; object-fit: contain; display: block; }
-.cs-native-covers .tilt {
-  aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.cs-art-hover .wash {
-  position: absolute; inset: -30%; z-index: 4; pointer-events: none; opacity: 0;
-  background: linear-gradient(315deg,
-    transparent calc(50% - var(--cs-hover-sheen-spread)),
-    rgba(255,255,255,var(--cs-hover-sheen-peak)) 50%,
-    transparent calc(50% + var(--cs-hover-sheen-spread)));
-}
-.cs-art-hover .tri {
-  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
-  background: linear-gradient(315deg, transparent 55%,
-    rgba(255,255,255,calc(var(--cs-hover-sheen-peak) * .4)) 100%);
-  transition: opacity .35s ease;
-}
-.cs-art-hover .meta {
-  padding-top: 14px;
-  transition: transform var(--cs-hover-dur) cubic-bezier(.2,.7,.2,1);
-}
-/* Card title — the name of whatever the card is about (album / artist /
-   playlist), the primary find-it target, so it takes the display face like the
-   phones do. Sits on --cs-text-section because the scale has nothing between
-   21 and 15; the token is serving beyond its name here (alias it if a third
-   role lands on it, don't add a size). Authored casing kept — a work's title
-   is not ours to uppercase. */
-.cs-art-hover .ttl {
-  font-family: var(--cs-font-display);
-  font-size: var(--cs-text-section); font-weight: 600; line-height: 1.12; color: var(--cs-ink);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  overflow: hidden; text-overflow: ellipsis;
-}
-/* Square cards (album + playlist — not the circular artist card): title and
-   artist/subtitle POOL their reserved space instead of the title alone owning
-   a fixed two-line box. .ttlGroup reserves the combined budget (title's two
-   lines + subtitle's one line — the same total height this block has always
-   used, so no card in a grid grows).
-   The redistribution: .ttl never shrinks (flex-shrink: 0), so a two-line
-   title always gets its two lines. .by is the one that gives — a short title
-   leaves it room to grow up to two lines itself (fixing the opposite failure:
-   a long band name jammed onto one line under a short album title), while a
-   two-line title leaves it exactly one line, same as it's always had.
-   Centering: the title (or title+badge row) gets auto top/bottom margins, so
-   IT specifically floats in whatever slack is left — the negative space
-   between the cover and the subtitle, same as before this block existed —
-   rather than justify-content centering the (title, subtitle) PAIR as one
-   rigid block, which packed them together and dumped all the slack above the
-   title instead (reported as "title looks bottom-aligned").
-   -webkit-line-clamp anchors its lines to the top and can't be centered
-   directly, so the clamp lives on an inner .ttl-line and the auto margins
-   live on .ttlGroup's own children instead. */
-.cs-art-hover:not(.is-circle) .ttlGroup {
-  display: flex;
-  flex-direction: column;
-  height: calc(var(--cs-text-section) * 2.24 + 22.9px); /* title's 2 lines + subtitle's 1 line + its margin */
-}
-.cs-art-hover:not(.is-circle) .ttlGroup > * {
-  flex: 0 0 auto; /* natural height by default — only .by opts into shrinking below */
-}
-.cs-art-hover:not(.is-circle) .ttlGroup > :first-child {
-  margin-top: auto;
-  margin-bottom: auto;
-}
-.cs-art-hover:not(.is-circle) .ttl-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* A trailing badge tucked to the right of a card title, in a slim fixed column,
-   so it rides the title line instead of reserving a whole meta row. The title
-   keeps its two-line clamp (min-width:0 lets it ellipsis inside the row). */
-.cs-ttl-priced {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.cs-ttl-priced .ttl {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* Subtitle line — attribution under a title (artist under an album name).
-   Mono on purpose, matching iOS .cardSubtitle / Android CassetteMono: it must
-   lose the focus contest to the title above it. Square cards let it wrap to a
-   second line and give up that line first when .ttlGroup runs out of room
-   (flex-shrink: 1, below) — circular artist cards keep the original hard
-   single-line clamp. */
-.cs-art-hover .by {
-  font-family: var(--cs-font-mono);
-  font-size: 13px; letter-spacing: .05em; text-transform: uppercase;
-  color: var(--cs-ink2); margin-top: 6px; line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.cs-art-hover:not(.is-circle) .ttlGroup > .by {
-  flex: 0 1 auto;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* Active — hover + keyboard-focus parity. (.is-static opts out — placeholders.) */
-.cs-art-hover.is-static { cursor: default; }
-/* Scale in place — the art grows from its own centre, no upward lift, so cards
-   never jump and any corner overlay can track the same scale (see .cs-art-overlay).
-   The caption below stays perfectly static. */
-.cs-art-hover:not(.is-static):hover .lift,
-.cs-art-hover:not(.is-static):focus-visible .lift { transform: scale(var(--cs-hover-scale)); }
-.cs-art-hover:not(.is-static):hover .glow,
-.cs-art-hover:not(.is-static):focus-visible .glow { opacity: var(--cs-hover-glow-opacity); transform: scale(1.02); }
-.cs-art-hover:not(.is-static):hover .cover,
-.cs-art-hover:not(.is-static):focus-visible .cover { box-shadow: 0 18px 38px rgba(0,0,0,.46); }
-.cs-art-hover:focus-visible .cover { outline: 2px solid var(--cs-orange); outline-offset: 2px; }
-.cs-art-hover:not(.is-static):hover .wash,
-.cs-art-hover:not(.is-static):focus-visible .wash { animation: cs-art-wash var(--cs-hover-sheen-dur) cubic-bezier(.3,.5,.3,1) both; }
-.cs-art-hover:not(.is-static):hover .tri,
-.cs-art-hover:not(.is-static):focus-visible .tri { opacity: 1; transition: opacity .42s ease .18s; }
-
-@keyframes cs-art-wash {
-  0%   { opacity: 0;  transform: translate(60%, 60%); }
-  22%  { opacity: 1; }
-  70%  { opacity: .7; }
-  100% { opacity: 0;  transform: translate(-46%, -46%); }
-}
-
-/* Reduced motion: drop wash sweep + tilt; keep a static subtle glow. */
-@media (prefers-reduced-motion: reduce) {
-  .cs-art-hover .lift, .cs-art-hover .glow, .cs-art-hover .cover,
-  .cs-art-hover .meta, .cs-art-hover .tilt { transition: none !important; }
-  .cs-art-hover:hover .wash, .cs-art-hover:focus-visible .wash { animation: none; }
-  .cs-art-hover:hover .tri, .cs-art-hover:focus-visible .tri { transition: none; }
-}
-
-/* ═══════ Card corner overlays — ownership badge + overflow menu ═══════
-   Rendered as a SIBLING of the card link (never nested inside the anchor), in a
-   square layer that exactly covers the art. It scales by the same factor from the
-   same centre as the cover, so overlays TRACK the hover scale instead of floating
-   over a moving card. The layer is click-through (pointer-events:none) — only the
-   controls inside take pointer events, so they never interrupt the card's hover.
-   The overflow menu stays hidden until hover/focus so it isn't visual litter. */
-.cs-art-card { position: relative; }
-/* Overlays are HIDDEN at rest. On hover/focus the whole layer fades in AND scales
-   by the same factor from the same centre as the cover, so the badge + menu grow
-   in locked to the art; on leave they scale back down and fade off together. */
-.cs-art-overlay {
-  position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1;
-  z-index: 7; pointer-events: none;
-  opacity: 0; transform: scale(1); transform-origin: center;
-  transition: opacity var(--cs-hover-dur) ease,
-              transform var(--cs-hover-dur) cubic-bezier(.2, .7, .2, 1);
-}
-.cs-art-card:hover .cs-art-overlay,
-.cs-art-card:focus-within .cs-art-overlay {
-  opacity: 1; transform: scale(var(--cs-hover-scale));
-}
-.cs-art-overlay > * { position: absolute; top: 8px; }
-.cs-art-ov--tl { left: 8px; }
-.cs-art-ov--tr { right: 8px; pointer-events: auto; }
-/* Bottom-right play button (dashboard album cards) — unset the shared top:8px. */
-.cs-art-ov--br { top: auto; bottom: 8px; right: 8px; pointer-events: auto; }
-.cs-art-play {
-  display: flex; align-items: center; justify-content: center;
-  width: 42px; height: 42px; border-radius: 50%;
-  background: var(--cs-orange); color: var(--cs-on-accent, #fff);
-  border: none; cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .42);
-  transition: filter .15s ease, transform .1s ease;
-}
-.cs-art-play:hover { filter: brightness(1.08); }
-.cs-art-play:active { transform: scale(.94); }
-.cs-art-play:focus-visible { outline: 2px solid var(--cs-orange); outline-offset: 3px; }
-/* Optically center the triangle in the circle. */
-.cs-art-play svg { margin-left: 1px; }
-/* Circular cards (artist) tuck the corner inward so it rides the circle edge. */
-.cs-art-hover.is-circle ~ .cs-art-overlay > * { top: 10%; }
-.cs-art-hover.is-circle ~ .cs-art-overlay .cs-art-ov--tl { left: 10%; }
-.cs-art-hover.is-circle ~ .cs-art-overlay .cs-art-ov--tr { right: 10%; }
-/* Keep the card animating as one unit even when the pointer sits on a control
-   inside the overlay (which doesn't :hover the card link beneath it). */
-.cs-art-card:hover .cs-art-hover:not(.is-static) .lift,
-.cs-art-card:focus-within .cs-art-hover:not(.is-static) .lift { transform: scale(var(--cs-hover-scale)); }
-.cs-art-card:hover .cs-art-hover:not(.is-static) .glow,
-.cs-art-card:focus-within .cs-art-hover:not(.is-static) .glow { opacity: var(--cs-hover-glow-opacity); transform: scale(1.02); }
-.cs-art-card:hover .cs-art-hover:not(.is-static) .cover,
-.cs-art-card:focus-within .cs-art-hover:not(.is-static) .cover { box-shadow: 0 18px 38px rgba(0,0,0,.46); }
-/* Touch / no-hover devices: there's no hover to reveal on, so keep overlays
-   visible and static (no fade, no scale). */
-@media (hover: none) {
-  .cs-art-overlay { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cs-art-overlay { transition: opacity var(--cs-hover-dur) ease; }
-}
-
-/*
- * Focus ring — applies to every keyboard-interactive element.
- * Matches the HomepageTuner card baseline: orange outline, 2px offset.
- */
-.cs-focus-ring:focus-visible,
-a.cs-focus-ring:focus-visible,
-button.cs-focus-ring:focus-visible {
-  outline: 2px solid var(--cs-orange);
-  outline-offset: 2px;
-  box-shadow: var(--cs-focus-ring);
-}
-
-/* 1. Plastic Sheen — diagonal triangle highlight, slides in from upper-left */
-.cs-sheen {
-  position: relative;
-}
-.cs-sheen::after {
-  content: '';
-  position: absolute; inset: 0;
-  z-index: 5;
-  background: linear-gradient(
-    135deg,
-    rgba(255,255,255,0.07) 0%,
-    rgba(255,255,255,0.07) 38%,
-    transparent 38.5%,
-    transparent 100%
-  );
-  opacity: 0;
-  transform: translate(-6px, -6px);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-  pointer-events: none;
-}
-.cs-sheen:hover::after {
-  opacity: 1;
-  transform: translate(0, 0);
-}
+/* ═══════ The cover card (.cs-art-hover) and its corner overlays: components/art-hover.css, beside ArtHover.tsx (board #1479) ═══════ */
 
 /* 3-dot loading pulse */
 @keyframes cs-loadPulse {
   0%, 100% { opacity: 0.2; }
   50% { opacity: 0.8; }
-}
-
-/* Expand slide-in */
-@keyframes cs-expandIn {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-/* Result card staggered slide */
-@keyframes cs-resultSlide {
-  from { opacity: 0; transform: translateX(10px); }
-  to   { opacity: 1; transform: translateX(0); }
 }
 
 /* Hero fade-up */
@@ -1131,12 +680,6 @@ button.cs-focus-ring:focus-visible {
 }
 
 /* ═══════ Scrollbar Hiding ═══════ */
-.cs-hide-scrollbar {
-  scrollbar-width: none;
-}
-.cs-hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
 
 /* Windows and Linux draw thick default bars where macOS draws thin overlay ones, so those two systems get thin
    bars everywhere (lib/platform-scrollbars puts data-os on <html>; Apple systems are not marked and keep their
@@ -1160,16 +703,6 @@ button.cs-focus-ring:focus-visible {
   :root {
     --cs-pad: 16px;
   }
-}
-
-@media (max-width: 1100px) {
-  .cs-grid-6 { grid-template-columns: repeat(3, 1fr) !important; }
-  .cs-hide-1100 { display: none !important; }
-}
-@media (max-width: 700px) {
-  .cs-grid-6 { grid-template-columns: repeat(2, 1fr) !important; }
-  .cs-hide-800 { display: none !important; }
-  .cs-manifesto-grid { grid-template-columns: 1fr !important; }
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1238,216 +771,15 @@ button.cs-focus-ring:focus-visible {
   }
 }
 
-.cs-album-art-initial {
-  font-family: var(--cs-font-display);
-  font-weight: 900; font-size: 2.2rem; letter-spacing: -0.02em;
-  opacity: 0.18; user-select: none;
-  position: relative; z-index: 1;
-}
-.cs-album-info-year {
-  font-family: var(--cs-font-mono); font-size: var(--cs-text-meta); color: var(--cs-orange);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.cs-album-info-label {
-  font-family: var(--cs-font-mono); font-size: var(--cs-text-meta); color: var(--cs-ink3);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.cs-album-info-why {
-  font-family: var(--cs-font-display); font-weight: 300; font-size: 12px;
-  color: var(--cs-ink2); line-height: 1.35; margin-top: 4px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
+/* the album card's own lines (initial, year, label, why overlay, placeholder): components/art-hover.css (board #1479) */
 
-/*
- * "Why" overlay — fades in over album art on hover when showDescription is set.
- * Bug fix: these classes were referenced in AlbumCard.tsx but never defined,
- * causing AI-generated copy to overflow the card boundary.
- */
-.cs-album-why-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: flex-end;
-  padding: 10px 10px 8px;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(20, 16, 10, 0.55) 40%,
-    rgba(20, 16, 10, 0.88) 100%
-  );
-  opacity: 0;
-  transition: opacity 0.25s var(--cs-ease);
-  pointer-events: none;
-}
-.cs-art-hover:hover .cs-album-why-overlay,
-.cs-art-hover:focus-visible .cs-album-why-overlay {
-  opacity: 1;
-}
-.cs-album-why-text {
-  font-family: var(--cs-font-display);
-  font-weight: 300;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--cs-ink);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0;
-}
-
-/* ─── Placeholder Cards (editorial grid, not-yet-enriched) ─── */
-.cs-placeholder-icon {
-  display: block;
-  width: 40%; height: 40%;
-  border: 1.5px solid var(--cs-text-muted, #706860);
-  border-radius: 50%;
-  opacity: 0.15;
-  position: relative; z-index: 1;
-}
-.cs-album-info-coming-soon {
-  font-family: var(--cs-font-mono); font-size: 11px;
-  color: var(--cs-text-muted, #706860);
-  margin-top: 4px;
-}
-
-
-/* ─── Hero Tape Frame (larger, for album page) ─── */
-.cs-album-frame-hero {
-  border-radius: 6px; padding: 10px 10px 0 10px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
-  max-width: 300px; width: 100%;
-  position: relative; z-index: 1;
-  animation: cs-fadeUp 0.6s ease both;
-}
-.cs-album-art-hero {
-  aspect-ratio: 1; border-radius: 3px; overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-  position: relative;
-}
-.cs-album-art-hero img {
-  width: 100%; height: 100%; object-fit: cover;
-  position: relative; z-index: 1;
-}
-.cs-album-art-hero-initial {
-  font-family: var(--cs-font-display);
-  font-weight: 900; font-size: 5rem; opacity: 0.15;
-  user-select: none; position: relative; z-index: 1;
-}
-.cs-album-frame-hero-bottom { height: 14px; margin-top: 6px; border-radius: 0 0 4px 4px; }
-/* Hero tape variants */
-.cs-hero-tape-worn .cs-album-frame-hero { background: #D8CDBA; }
-.cs-hero-tape-worn .cs-album-frame-hero-bottom { background: #C8B898; border-top: 3px solid var(--accent, var(--cs-orange)); }
-.cs-hero-tape-sleeve .cs-album-frame-hero { background: #2A2824; border: 1px solid #3E3830; }
-.cs-hero-tape-sleeve .cs-album-frame-hero-bottom { background: #222018; border-top: 2px solid var(--accent, #484038); }
-.cs-hero-tape-kraft .cs-album-frame-hero { background: #8C7858; }
-.cs-hero-tape-kraft .cs-album-frame-hero-bottom { background: #7A6848; border-top: 3px solid var(--accent, #5A4A32); }
-.cs-hero-tape-liner .cs-album-frame-hero { background: #9A9080; }
-.cs-hero-tape-liner .cs-album-frame-hero-bottom { background: #8A8070; position: relative; }
-.cs-hero-tape-liner .cs-album-frame-hero-bottom::after { content: ''; position: absolute; bottom: 2px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, var(--cs-red)); }
-.cs-hero-tape-cartridge .cs-album-frame-hero { background: #343028; border-radius: 10px 10px 6px 6px; }
-.cs-hero-tape-cartridge .cs-album-art-hero { border-radius: 5px 5px 3px 3px; }
-.cs-hero-tape-cartridge .cs-album-frame-hero-bottom { background: #2A2620; border-radius: 0 0 4px 4px; position: relative; }
-.cs-hero-tape-cartridge .cs-album-frame-hero-bottom::after { content: ''; position: absolute; top: 4px; right: 12px; width: 20px; height: 5px; border-radius: 2px; background: var(--accent, var(--cs-orange)); }
-.cs-hero-tape-scotch .cs-album-frame-hero { background: #C4BAA8; }
-.cs-hero-tape-scotch .cs-album-frame-hero-bottom { background: linear-gradient(180deg, var(--accent, var(--cs-red)) 0% 40%, #1A1410 40% 100%); border-radius: 0 0 4px 4px; }
-.cs-hero-tape-basf .cs-album-frame-hero { background: #302C28; position: relative; }
-.cs-hero-tape-basf .cs-album-frame-hero::before { content: ''; position: absolute; top: 10px; left: 0; bottom: 14px; width: 6px; background: repeating-linear-gradient(90deg, #302C28 0px, #302C28 1px, #484038 1px, #484038 2px); z-index: 5; }
-.cs-hero-tape-basf .cs-album-frame-hero-bottom { background: #282420; position: relative; }
-.cs-hero-tape-basf .cs-album-frame-hero-bottom::after { content: ''; position: absolute; top: 2px; left: 10px; width: 10px; height: 8px; border-radius: 2px; background: var(--accent, var(--cs-amber)); }
-.cs-hero-tape-maxell .cs-album-frame-hero { background: #D0C8B8; }
-.cs-hero-tape-maxell .cs-album-frame-hero-bottom { background: #C0B8A8; display: flex; align-items: center; gap: 3px; padding: 0 10px; border-radius: 0 0 4px 4px; }
-.cs-hero-tape-rca .cs-album-frame-hero { background: #1E1C18; position: relative; }
-.cs-hero-tape-rca .cs-album-frame-hero::after { content: ''; position: absolute; top: 10px; left: 10px; width: 12px; height: 12px; border-radius: 2px; background: var(--accent, var(--cs-amber)); z-index: 5; opacity: 0.85; }
-.cs-hero-tape-rca .cs-album-frame-hero-bottom { background: #161410; }
-.cs-hero-tape-fuji .cs-album-frame-hero { background: #484038; }
-.cs-hero-tape-fuji .cs-album-frame-hero-bottom { background: #3E3830; border-bottom: 4px solid var(--accent, var(--cs-blue)); border-radius: 0 0 4px 4px; }
-
-/* ─── Dimension Chips ─── */
-.cs-dim-chips {
-  display: flex; flex-wrap: nowrap; gap: 8px;
-  overflow: hidden;
-}
-.cs-dim-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 7px 14px 7px 10px;
-  border: 1px solid var(--cs-border); border-radius: var(--cs-radius-pill);
-  background: var(--cs-bg2);
-  font-family: var(--cs-font-display);
-  font-weight: 700; font-size: 0.8rem; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--cs-ink2);
-  cursor: pointer; flex-shrink: 0;
-  transition: all 0.25s;
-  box-shadow: var(--cs-raise); /* standardized onto the shared flair token */
-}
-.cs-dim-chip::before {
-  content: ''; width: 6px; height: 6px; border-radius: 50%;
-  flex-shrink: 0; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
-  transition: all 0.3s;
-}
-.cs-dim-chip.cs-w1 { color: var(--cs-ink); border-color: var(--cs-ink3); }
-.cs-dim-chip.cs-w1::before { width: 7px; height: 7px; }
-.cs-dim-chip.cs-w3 { color: var(--cs-ink3); border-color: color-mix(in srgb, var(--cs-ink4) 60%, transparent); }
-.cs-dim-chip.cs-w3::before { opacity: 0.5; }
-.cs-dim-chip:nth-child(6n+1)::before { background: var(--cs-blue); }
-.cs-dim-chip:nth-child(6n+2)::before { background: var(--cs-green); }
-.cs-dim-chip:nth-child(6n+3)::before { background: var(--cs-orange); }
-.cs-dim-chip:nth-child(6n+4)::before { background: var(--cs-purple); }
-.cs-dim-chip:nth-child(6n+5)::before { background: var(--cs-yellow); }
-.cs-dim-chip:nth-child(6n+6)::before { background: var(--cs-red); }
-.cs-dim-chip.cs-w1:nth-child(6n+1)::before { box-shadow: 0 0 4px 1px rgba(40,120,208,0.3), inset 0 1px 1px rgba(255,255,255,0.15); }
-.cs-dim-chip.cs-w1:nth-child(6n+2)::before { box-shadow: 0 0 4px 1px rgba(56,160,56,0.3), inset 0 1px 1px rgba(255,255,255,0.15); }
-.cs-dim-chip.cs-w1:nth-child(6n+3)::before { box-shadow: 0 0 4px 1px color-mix(in srgb, var(--cs-orange) 30%, transparent), inset 0 1px 1px rgba(255,255,255,0.15); }
-.cs-dim-chip:hover { border-color: var(--cs-ink3); color: var(--cs-ink); background: var(--cs-bg3); }
-.cs-dim-chip:active { box-shadow: 0 0 1px rgba(0,0,0,0.3), inset 0 2px 4px rgba(0,0,0,0.25); transition-duration: 0.06s; }
-.cs-dim-chip:focus-visible {
-  outline: 2px solid var(--cs-orange); outline-offset: 2px;
-  box-shadow: var(--cs-focus-ring);
-}
-
-/* ─── Purchase Row ─── */
-.cs-buy-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-/* .cs-buy-btn* removed (Pass 2 Job 3): PurchaseRow now uses the canonical
-   buttonClass("primary"/"secondary"). The layout row + note are still used. */
-.cs-buy-note { font-family: var(--cs-font-mono); font-size: var(--cs-text-meta); color: var(--cs-ink3); margin-left: 4px; }
+/* ─── Dimension Chips: components/dimension-chips.css, beside DimensionChips.tsx (board #1479) ─── */
 
 /* ─── Tracklist ─── */
 /* Legacy .cs-track-* globals removed: the unified <TrackRow> (TrackRow.module.css)
    now owns every track-row surface. */
 
-/* ─── Content Advisory ─── */
-.cs-advisory {
-  border-bottom: 1px solid var(--cs-border); padding: 20px 40px;
-  display: flex; align-items: center; gap: 12px;
-}
-.cs-advisory-icon {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--cs-amber); box-shadow: 0 0 6px 2px rgba(212,160,32,0.3);
-  flex-shrink: 0;
-}
-.cs-advisory-text { font-family: var(--cs-font-mono); font-size: 11px; color: var(--cs-ink3); }
-
-/* ─── Breadcrumb Bar ─── */
-.cs-breadcrumb-bar {
-  height: 36px; border-bottom: 1px solid var(--cs-border);
-  background: var(--cs-bg2);
-}
-.cs-breadcrumb-inner {
-  display: flex; align-items: center;
-  height: 100%; gap: 8px;
-}
-.cs-breadcrumb-bar a, .cs-breadcrumb-bar span {
-  font-family: var(--cs-font-mono); font-size: 11px;
-  text-transform: uppercase; color: var(--cs-ink3);
-}
-.cs-breadcrumb-bar a:hover { color: var(--cs-ink); }
-.cs-breadcrumb-sep { color: var(--cs-ink3); }
-.cs-breadcrumb-current { color: var(--cs-ink2); }
+/* ─── Breadcrumb Bar: components/breadcrumb.css, beside Breadcrumb.tsx (board #1479) ─── */
 
 /* ─── Review Row ─── */
 /* Legacy .cs-review-* globals removed: reviews now render via the unified
@@ -1498,7 +830,6 @@ main[data-hub-offline="true"] .cs-artist-grid img {
 }
 .cs-artist-row::-webkit-scrollbar { display: none; }
 .cs-artist-row > * { flex: 0 0 140px; }
-
 
 /* ═══════════════════════════════════════════════════════
    MATERIAL SURFACE TEXTURES
@@ -1611,13 +942,6 @@ main[data-hub-offline="true"] .cs-artist-grid img {
 .cs-btn-action[disabled],
 .cs-btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
 .cs-btn-action:focus-visible { outline: none; box-shadow: var(--cs-raise), var(--cs-focus-ring); }
-/* Buy variant — the orange accent on the same frame */
-.cs-btn-action--buy {
-  border-color: var(--cs-orange); color: var(--cs-orange);
-}
-.cs-btn-action--buy:hover {
-  border-color: var(--cs-orange); color: var(--cs-orange);
-}
 
 /* Split key — one raised faceplate key holding a primary action + a chevron
    picker zone, divided by a machined detent. Same skin and scale as
@@ -1736,17 +1060,6 @@ main[data-hub-offline="true"] .cs-artist-grid img {
   box-shadow: var(--cs-recess), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* Button rows wrap (stack) instead of compressing when the pane is tight. */
-.cs-btn-row { display: flex; flex-wrap: wrap; gap: var(--cs-space-3); }
-
-/* ═══════════════════════════════════════════════════════
-   TAPE PULSE animation (for CSS cassette icon LED)
-   ═══════════════════════════════════════════════════════ */
-@keyframes cs-tapePulse {
-  0%, 100% { opacity: 0.5; box-shadow: 0 0 4px 1px var(--cs-sage); }
-  50%       { opacity: 1;   box-shadow: 0 0 8px 2px var(--cs-sage); }
-}
-
 /* ═══════════════════════════════════════════════════════
    JOURNEY v0.7 emphasis (renderEmphasis → [[lead]] / [[key]])
    NEVER orange (orange is reserved for live / now-playing).
@@ -1798,16 +1111,22 @@ html[data-shell="mac"]:not(:has([data-titlebar="own"])) body {
   display: none !important;
 }
 
-/* ═══════ Covers land softly (the founder, 2026-11-11) ═══════
-   A cover AlbumCover draws is marked data-lands; the root layout's early script marks it data-landed once it has
-   loaded. Until then it is clear and its frame (the kit's plain sleeve) shows; then it fades in. Only while that
-   script has run (data-pics-land), so a page whose script never ran still shows every cover. An animation, not a
-   transition, so it never takes over a cover's own transitions. */
+/* ═══════ Covers land softly (the founder, 2026-11-11; again 2026-12-14) ═══════
+   A cover AlbumCover draws, and an artist photo ArtistPhoto draws ("Same as covers", the founder, 2026-12-09), is
+   marked data-lands; the root layout's early script (lib/covers-land.ts) marks it data-landed once it has loaded. Until
+   then it is clear over its frame. One that was on screen and still empty 100 ms later (data-waited) has the kit's bone
+   standing in its frame (Bone's "picture" shape) and fades in over it (data-landed="soft"), the page's main picture
+   included; one already loaded when it is drawn appears at once (board #1459). The fade is the kit's for a cover
+   landing (tokens.json motion: the `fade` curve at `cover`, 500ms): a slow start, so 1% of it shows in its first
+   50ms, half by 250ms, settled by 500ms. It ran on --cs-ease until 2026-12-14, a copy of the retired abrupt curve that
+   put 36% of the picture on screen in the first 50ms, so even a soft landing read as popping in. Only while that script
+   has run (data-pics-land), so a page whose script never ran still shows every cover. An animation, not a transition,
+   so it never takes over a cover's own transitions. scripts/ci/cover-landing.test.mjs holds all of this. */
 :root[data-pics-land] img[data-lands]:not([data-landed]) {
   opacity: 0;
 }
-:root[data-pics-land] img[data-lands][data-landed] {
-  animation: cs-land 0.5s var(--cs-ease);
+:root[data-pics-land] img[data-lands][data-landed="soft"] {
+  animation: cs-land var(--motion-cover) var(--curve-fade);
 }
 @keyframes cs-land {
   from {
@@ -1815,7 +1134,7 @@ html[data-shell="mac"]:not(:has([data-titlebar="own"])) body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-pics-land] img[data-lands][data-landed] {
+  :root[data-pics-land] img[data-lands][data-landed="soft"] {
     animation: none;
   }
 }

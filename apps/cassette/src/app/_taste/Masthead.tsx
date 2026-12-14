@@ -9,7 +9,7 @@
  *     and the search key. The page you're on is the key that lifts out of the pill (the lens), and a key
  *     you press sinks it a touch and sends it over to that key before the page changes. Pointing at a key
  *     names it under the pill.
- *   the corner pill: the page's one action (the homepage's Save a seat), only for people not yet in, then
+ *   the corner pill: the page's one action (the homepage's Sign up), only for people not yet in, then
  *     the menu key: the menu's lines and the person's face (or the empty face for no one). Its menu says
  *     every place in words with the icon it wears in the pill (Discover, Radio, Search, Journal, Guides),
  *     the page's own links (the homepage's How it works) and Help, then the account: signed in, the key grows
@@ -234,7 +234,7 @@ export function Masthead({
   // the action is for people not yet in, so it steps aside for someone signed in
   const showCta = !!cta && !(account && status === "authenticated");
   // Until the session answers, the page draws for whoever this browser was last time: the root layout's script
-  // put that on <html> as data-who before the first paint, and the stylesheet keeps Save a seat (and the room
+  // put that on <html> as data-who before the first paint, and the stylesheet keeps Sign up (and the room
   // it takes) away while it says "in". Once the session answers, the mark is made true for this page and the
   // next one.
   useEffect(() => {

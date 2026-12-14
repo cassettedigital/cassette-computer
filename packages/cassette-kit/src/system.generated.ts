@@ -259,7 +259,8 @@ export const SYSTEM = {
         "apps/cassette/src/app/proto/states/keys/page.tsx",
         "apps/cassette/src/app/proto/states/menus/page.tsx",
         "apps/cassette/src/app/preview/avatar-picker/page.tsx",
-        "apps/cassette/src/app/proto/music-server/MusicServerSample.tsx"
+        "apps/cassette/src/app/proto/music-server/MusicServerSample.tsx",
+        "apps/cassette/src/app/proto/grid-tiles/GridTiles.tsx"
       ]
     },
     "phone": {
@@ -274,6 +275,7 @@ export const SYSTEM = {
     "display": {
       "job": "the page's name",
       "web": "--t-display",
+      "track": "--t-display-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -285,6 +287,7 @@ export const SYSTEM = {
     "poster": {
       "job": "guide titles only, a named exception",
       "web": "--t-poster",
+      "track": "--t-poster-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -296,6 +299,7 @@ export const SYSTEM = {
     "heroName": {
       "job": "the name atop a record, artist or station, fitted to its line",
       "web": "--t-hero-name",
+      "track": "--t-hero-name-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -307,6 +311,7 @@ export const SYSTEM = {
     "head": {
       "job": "a big section heading on a product page (Discover's top pick, a radio pitch, a writer's piece)",
       "web": "--t-head",
+      "track": "--t-head-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -318,6 +323,7 @@ export const SYSTEM = {
     "headSmall": {
       "job": "a section or shelf heading: SectionHead's one size on the website (design wave 5)",
       "web": "--t-head-small",
+      "track": "--t-head-small-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -329,6 +335,7 @@ export const SYSTEM = {
     "groupLabel": {
       "job": "a group's label under a heading (Radio's grey group names, 11-16)",
       "web": "--t-group-label",
+      "track": "--t-group-label-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 700,
@@ -340,6 +347,7 @@ export const SYSTEM = {
     "voice": {
       "job": "the italic answer; words a person wrote",
       "web": "--t-voice",
+      "track": "--t-voice-track",
       "same": null,
       "face": "Newsreader",
       "weight": 500,
@@ -351,6 +359,7 @@ export const SYSTEM = {
     "name": {
       "job": "a person, band, station or door in a list",
       "web": "--t-name",
+      "track": "--t-name-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 700,
@@ -362,6 +371,7 @@ export const SYSTEM = {
     "item": {
       "job": "a fact in a list",
       "web": "--t-item",
+      "track": "--t-item-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -373,6 +383,7 @@ export const SYSTEM = {
     "body": {
       "job": "reading text",
       "web": "--t-body",
+      "track": "--t-body-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -384,6 +395,7 @@ export const SYSTEM = {
     "reading": {
       "job": "a reading page's own lines, at the guides' reading size: a guide's lists, an advice list (design wave 5, the gate's report 2)",
       "web": "--t-reading",
+      "track": "--t-reading-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -395,6 +407,7 @@ export const SYSTEM = {
     "line": {
       "job": "one explaining sentence",
       "web": "--t-line",
+      "track": "--t-line-track",
       "same": "caption",
       "face": "Newsreader",
       "weight": 400,
@@ -406,6 +419,7 @@ export const SYSTEM = {
     "label": {
       "job": "a caps label, never a sentence",
       "web": "--t-label",
+      "track": "--t-label-track",
       "same": null,
       "face": "DM Mono",
       "weight": 500,
@@ -417,6 +431,7 @@ export const SYSTEM = {
     "link": {
       "job": "an arrow link",
       "web": "--t-link",
+      "track": "--t-link-track",
       "same": null,
       "face": "DM Mono",
       "weight": 500,
@@ -428,6 +443,7 @@ export const SYSTEM = {
     "figures": {
       "job": "years, lengths, counts, prices",
       "web": "--t-figures",
+      "track": "--t-figures-track",
       "same": "meta",
       "face": "DM Mono",
       "weight": 500,
@@ -437,8 +453,9 @@ export const SYSTEM = {
       "italic": false
     },
     "button": {
-      "job": "words on a key",
-      "web": "--t-button",
+      "job": "words on a key: a key reads the frame's --key-letters and --key-track (16px on the website, 13px in the panes and windows), never --t-button, which is the website's in every frame (round discover-window, 2026-12-13; frame-keys.test.ts)",
+      "web": "--key-letters",
+      "track": "--key-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 700,
@@ -459,6 +476,7 @@ export const SYSTEM = {
     "emphasis": {
       "job": "the italic condensed capitals of the FROM RADIO RAHEEM band: emphasis, starting with a press headline's key line (C-emphasis)",
       "web": "--t-emphasis",
+      "track": "--t-emphasis-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,
@@ -470,6 +488,7 @@ export const SYSTEM = {
     "lede": {
       "job": "a reading page's opening line under its title, and the words after a band's quote",
       "web": "--t-lede",
+      "track": "--t-lede-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -481,6 +500,7 @@ export const SYSTEM = {
     "claim": {
       "job": "a reading page's point, said as a sentence: a claim, a big line's lead",
       "web": "--t-claim",
+      "track": "--t-claim-track",
       "same": null,
       "face": "Newsreader",
       "weight": 600,
@@ -492,6 +512,7 @@ export const SYSTEM = {
     "quote": {
       "job": "words someone else said, quoted on a reading page: an answer, a quip, voices",
       "web": "--t-quote",
+      "track": "--t-quote-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -503,6 +524,7 @@ export const SYSTEM = {
     "bigQuote": {
       "job": "a reading piece's one big line, on its band",
       "web": "--t-big-quote",
+      "track": "--t-big-quote-track",
       "same": null,
       "face": "Newsreader",
       "weight": 400,
@@ -514,6 +536,7 @@ export const SYSTEM = {
     "readingHead": {
       "job": "a reading page's section heading, huge, on the column's one left edge (a proposal until the founder picks: the reading round of 2026-11-29)",
       "web": "--t-reading-head",
+      "track": "--t-reading-head-track",
       "same": null,
       "face": "Barlow Condensed",
       "weight": 800,

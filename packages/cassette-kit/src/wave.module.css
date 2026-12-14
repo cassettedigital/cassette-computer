@@ -1,0 +1,67 @@
+/*
+ * The waveform (Waveform.tsx) and a place's live line, which sizes it (Pages.tsx's places). Its own sheet, so only a page
+ * that draws the waveform waits for it (board #1479).
+ */
+
+/* the waveform (WaveformAnimatedView): three 3pt bars, 4 to 18pt, in the record's tint */
+.wave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pk-waveform-gap);
+  width: var(--pk-waveform-box);
+  height: var(--pk-waveform-box);
+}
+.wave i {
+  width: var(--pk-waveform-bar);
+  height: var(--pk-waveform-max);
+  border-radius: 1px;
+  background: var(--pk-tint-text, var(--pk-tint-neutral-text));
+  transform: scaleY(0.5);
+}
+.wave[data-live] i {
+  animation: wave 0.9s ease-in-out infinite alternate;
+}
+.wave[data-live] i:nth-child(2) {
+  animation-duration: 0.7s;
+  animation-delay: -0.3s;
+}
+.wave[data-live] i:nth-child(3) {
+  animation-duration: 1.1s;
+  animation-delay: -0.6s;
+}
+@keyframes wave {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave[data-live] i {
+    animation: none;
+  }
+}
+/* a place's live line (Pages.tsx's places, pages.module.css): kept here beside the waveform it sizes */
+/* what's on there: the bars small and in the accent (it's live), then its name */
+.placeLive {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  font: var(--pk-t-caption);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-tertiary);
+}
+.placeLive .wave {
+  flex: none;
+  --pk-waveform-box: 14px;
+  --pk-waveform-max: 11px;
+  --pk-waveform-bar: 2px;
+  --pk-waveform-gap: 2px;
+  --pk-tint-text: var(--pk-accent-text);
+}

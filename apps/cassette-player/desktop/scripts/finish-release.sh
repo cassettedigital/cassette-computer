@@ -9,8 +9,8 @@
 #
 #   1. tar the notarized, stapled Cassette.app (same flags as bundle-macos.sh, so
 #      no AppleDouble sidecars sneak in and the updater can unpack it),
-#   2. `tauri signer sign` it - prompts for the key password unless
-#      TAURI_SIGNING_PRIVATE_KEY_PASSWORD is already in the environment,
+#   2. `tauri signer sign` it - the key password comes from the login Keychain
+#      (scripts/lib/updater-sign.sh), else TAURI_SIGNING_PRIVATE_KEY_PASSWORD, else a prompt,
 #   3. upload archive + feed manifest to R2 (publish-desktop-release.mts, which
 #      reads the R2 creds from apps/cassette/.env.local), plus the notarized disk
 #      image /download hands to new people when the build made one,
@@ -60,8 +60,8 @@ done
 [[ -s "$APP_OUT/Contents/Resources/Licenses/THIRD-PARTY-NOTICES.txt" ]] \
   || { echo "built app has no Licenses folder (BUG-780) - rebuild" >&2; exit 1; }
 
-# Signing key: default to the founder's key file; the password is prompted for
-# by `tauri signer sign` when TAURI_SIGNING_PRIVATE_KEY_PASSWORD is unset.
+# Signing key: default to the founder's key file; the password comes from the
+# Keychain, else the environment, else a prompt (scripts/lib/updater-sign.sh, #69).
 if [[ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" && -z "${TAURI_SIGNING_PRIVATE_KEY_PATH:-}" ]]; then
   export TAURI_SIGNING_PRIVATE_KEY_PATH="$HOME/.cassette/updater.key"
 fi
@@ -72,8 +72,10 @@ echo "==> Archiving $(basename "$TARBALL")…"
 COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$TARBALL" \
   -C "$(dirname "$APP_OUT")" "$(basename "$APP_OUT")"
 
-echo "==> Signing the archive (minisign) - enter the updater key password if asked…"
-pnpm -C "$DESKTOP_DIR" tauri signer sign "$TARBALL"
+echo "==> Signing the archive (minisign)…"
+# shellcheck source=lib/updater-sign.sh
+source "$DESKTOP_DIR/scripts/lib/updater-sign.sh"
+updater_sign "$TARBALL"
 [[ -f "$TARBALL.sig" ]] || { echo "signer produced no .sig" >&2; exit 1; }
 
 # The disk image bundle-macos.sh --notarize built beside the app, if it is this

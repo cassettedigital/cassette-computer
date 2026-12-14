@@ -69,6 +69,8 @@
   --motion-cover: 500ms;
   --motion-tutorial: 8000ms;
   --motion-spring-from: 0.86;
+  --rise-by: 24px;
+  --rise-run: 25vh;
   /* corners by role (D8): a card's is the frame's density's, set again below */
   --corner-card: 5px;
   --corner-picture: 18px;
@@ -123,6 +125,26 @@
   --hero-line-to-meta: 10px;
   --hero-meta-to-keys: 18px;
   --hero-bottom: 24px;
+  --key-over-cover: 0.75;
+  --key-over-cover-max: 64px;
+  /* the one play key (tokens.json play, round play; the founder's B, paper glass): the triangle's share of its key's room,
+     where its optical centre sits across its own box, the ink's wash while pointed at, and the glass's blur and shadow
+     (its colours on each paper: --pk-glass-* beside the ink in the kit's frames, --play-glass-* here for the taste stocks;
+     never a bare --glass-*, which the station marks' rim already reads as a thickness: one name, one meaning) */
+  --play-share: 0.4;
+  --play-aspect: 0.875;
+  --play-anchor: 0.411;
+  --play-hover: 9%;
+  --play-glass-blur: 18px;
+  --play-glass-saturate: 1.8;
+  --play-glass-sheen-stop: 52%;
+  --play-glass-drop: 0 3px 12px;
+  --play-glass-wash: light-dark(rgba(250, 245, 236, 0.56), rgba(28, 25, 20, 0.64));
+  --play-glass-sheen: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+  --play-glass-rim: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.2));
+  --play-glass-shade: light-dark(rgba(40, 25, 10, 0.22), rgba(0, 0, 0, 0.35));
+  --play-loading-stroke: 1.5px;
+  --play-loading-turn: 1200ms;
 }
 
 /* the compact density: the account panes and the Mac and Windows windows (their frames stamp it) */
@@ -146,6 +168,7 @@
     --motion-spring: 0ms;
     --motion-cover: 0ms;
     --motion-tutorial: 0ms;
+    --rise-by: 0px;
     --wash-lift: 0ms;
   }
 }

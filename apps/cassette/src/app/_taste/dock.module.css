@@ -141,32 +141,18 @@
   height: 100%;
   object-fit: cover;
 }
-.cueDisc {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  padding-left: 3px; /* the play glyph's weight sits left of its box */
-  border-radius: 50%;
-  background: rgba(18, 15, 12, 0.66);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-    0 8px 24px rgba(0, 0, 0, 0.4);
-  color: #fff;
-  transition:
-    scale 0.25s var(--spring),
-    background-color 0.2s;
-}
-.cue:hover .cueDisc {
-  scale: 1.06;
-  background: rgba(18, 15, 12, 0.8);
-}
+/* the frame clips the still (overflow hidden), so a ring on the still's own edge would be cut away: the keyboard's
+   ring goes on the key in its middle instead, the paper's gap then its ink, so it reads on a dark still or a pale one */
 .cue:focus-visible {
   outline: none;
+  box-shadow: none;
 }
-.cue:focus-visible .cueDisc {
-  box-shadow: var(--ring);
+.cue:focus-visible [data-play-glass] {
+  outline: 2px solid var(--pk-text-primary, var(--ink-e));
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--pk-surface-base, var(--bg)),
+    var(--play-glass-drop) var(--pk-glass-shade, var(--play-glass-shade));
 }
 
 /* ── the song and the keys ──
@@ -268,8 +254,8 @@
 }
 /* every key a round ghost key, its glyph at ink-2, lit when pointed at. The element and two classes, so a
    part's own key in the row (the share key) takes the dock's size whichever sheet loads first. The song's own Buy and
-   Save (.own) keep their own shape: the same outlined pair as a song row's */
-.dock .keys button:not(.own *),
+   Save (.own) are the kit's: Buy a key with words in its line, Save bare among the bare glyph keys (C-glyph-keys) */
+.dock .keys button:not(.own *, [data-play-disc]),
 .dock .dismiss button {
   width: 40px;
   height: 40px;
@@ -285,43 +271,28 @@
     background-color 0.2s,
     color 0.2s;
 }
-.dock .keys button:not(.own *):focus-visible,
+.dock .keys button:not(.own *, [data-play-disc]):focus-visible,
 .dock .dismiss button:focus-visible {
   outline: none;
   box-shadow: var(--ring);
 }
-.dock .keys button:not(.own *):hover,
+.dock .keys button:not(.own *, [data-play-disc]):hover,
 .dock .dismiss button:hover {
   background: var(--wash);
   color: var(--ink-e);
 }
-.dock .keys button:not(.own *):disabled {
+.dock .keys button:not(.own *, [data-play-disc]):disabled {
   opacity: 0.35;
   cursor: default;
 }
-.dock .keys button:not(.own *):disabled:hover {
+.dock .keys button:not(.own *, [data-play-disc]):disabled:hover {
   background: transparent;
   color: var(--ink-2);
 }
-.dock .keys svg:not(.own *),
+.dock .keys svg:not(.own *, [data-play-disc] *),
 .dock .dismiss svg {
   width: 18px;
   height: 18px;
-}
-/* the play key: big and filled, the one thing in the row that is plainly pressed to play */
-.dock .keys .play {
-  width: 52px;
-  height: 52px;
-  background: var(--fill);
-  color: var(--on-fill, var(--bg));
-}
-.dock .keys .play:hover {
-  background: var(--fill-hover, var(--fill));
-  color: var(--on-fill, var(--bg));
-}
-.dock .keys .play svg {
-  width: 22px;
-  height: 22px;
 }
 
 /* along the top: one row, Close at the far end */
@@ -365,14 +336,10 @@
   line-height: 1;
   -webkit-line-clamp: 1;
 }
-.dock[data-mode="top"] .keys button:not(.own *),
+.dock[data-mode="top"] .keys button:not(.own *, [data-play-disc]),
 .dock[data-mode="top"] .dismiss button {
   width: 36px;
   height: 36px;
-}
-.dock[data-mode="top"] .keys .play {
-  width: 42px;
-  height: 42px;
 }
 /* a phone keeps the words: the video above already shows the song */
 @media (max-width: 559px) {
@@ -427,8 +394,8 @@
   height: 40px;
   padding: 0 20px;
   border-radius: var(--r-pill);
-  font: var(--t-button);
-  letter-spacing: var(--t-button-track);
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
   text-transform: uppercase;
   cursor: pointer;
 }

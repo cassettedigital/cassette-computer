@@ -74,7 +74,7 @@ without one. The native files carry the hex.
 | `Ambient` | AmbientCoverBackdrop | `AmbientCoverBackdrop.swift` |
 | `Heading` | CassetteHeading (shout + answer) | `Screens/ViewController/HomeVC.swift` |
 | `Shelf`, `Tile` | AlbumCarousel, AlbumCollectionCell, MoodDoorRow, RadioShelfCell | `Collection/AlbumCollectionCell.swift`, `SwiftUI/Mixtape/MoodDoorRow.swift`, `RadiosVC.swift` |
-| `TrackRow`, `Waveform` | PlayableTableCell, WaveformAnimatedView | `Screens/View/PlayableTableCell.swift` |
+| `TrackRow`, `Waveform` | TrackRowCell, WaveformAnimatedView | `Screens/View/Rows/TrackRowCell.swift` |
 | `StationRow` | RadioStationCell | `Screens/ViewController/RadiosVC.swift` |
 | `WordArt` | phoneWordArt (a station with no picture) | `CarPlayStyle.swift` |
 | `Hero` | GenericDetailTableHeader + CoverGlowRecipe.page | `GenericDetailTableHeader.swift`, `AmbientCoverBackdrop.swift` |

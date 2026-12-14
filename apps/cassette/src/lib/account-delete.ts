@@ -13,9 +13,16 @@
  *   4. The website's own ways in go: the password, and the link to their Google account (which holds what
  *      Google sent about them, and would otherwise sign a later Google sign-in straight back into the
  *      tombstone).
+ *   5. The pictures they uploaded as their account picture (their own folder of the store, avatars/<id>/) are
+ *      removed. Until 2026-12-13 they stayed there after the account was erased. Last and never fatal: the
+ *      account is already erased by then, so a store that can't be reached is reported, not retried by hand.
  * Device sign-ins end first, so a failure part way never leaves an erased account a phone can still use. The
  * password and the Google link go last, so a failure before the erase leaves the person able to come back and
  * try again. Every step can run twice safely.
+ *
+ * The same deletion runs from Admin > Users (lib/admin-account-delete.ts), so an account the founder deletes there
+ * loses exactly what a person deleting their own account loses. The address is free again at once: the email
+ * column now holds the tombstone's, so the next sign-up at that address finds no account.
  *
  * Not here, on purpose: removing what the account still holds (library, playlists, history, devices). That is
  * the retention job's step 30 days later, one person at a time (account-erase.ts, BUG-709).
@@ -47,12 +54,21 @@ export type DeleteAccountSteps = {
   tombstone: (userId: string) => Promise<void>;
   /** Remove the password and the Google link. */
   endWebSignIns: (userId: string) => Promise<void>;
+  /** Remove the pictures in their own folder of the store; how many went. */
+  removePictures: (userId: string) => Promise<number>;
 };
 
-export async function deleteAccount(userId: string, steps: DeleteAccountSteps): Promise<{ signInsEnded: number }> {
+export type DeleteAccountResult = {
+  signInsEnded: number;
+  /** Pictures removed from their folder, or null when the store couldn't be reached (the account is erased anyway). */
+  picturesRemoved: number | null;
+};
+
+export async function deleteAccount(userId: string, steps: DeleteAccountSteps): Promise<DeleteAccountResult> {
   const signInsEnded = await steps.endDeviceSignIns(userId);
   await steps.anonymiseSales(userId);
   await steps.tombstone(userId);
   await steps.endWebSignIns(userId);
-  return { signInsEnded };
+  const picturesRemoved = await steps.removePictures(userId).catch(() => null);
+  return { signInsEnded, picturesRemoved };
 }

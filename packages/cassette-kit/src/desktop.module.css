@@ -1,0 +1,393 @@
+/*
+ * The parts a pointer and a keyboard want (Desktop.tsx) that only the desk's pages draw: the volume, the shelf's
+ * paddles, the quick card and the segmented switch. The song table is in songtable.module.css and the shelf in
+ * tile.module.css, beside the rows and tiles they share their looks with. A sheet of their own, so only a page that draws them waits for them (board
+ * #1454).
+ */
+
+/* the volume: a quiet speaker, a slim line, a loud speaker */
+.volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 180px;
+  color: var(--pk-text-tertiary);
+}
+.volumeMute {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.volumeMute:hover,
+.volumeMute[aria-pressed="true"] {
+  color: var(--pk-text-primary);
+}
+.volumeMute:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 1px;
+}
+.volume input {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.volume input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pk-text-secondary) var(--v), var(--pk-hairline) var(--v));
+}
+.volume input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pk-text-secondary) var(--v), var(--pk-hairline) var(--v));
+}
+.volume input::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pk-text-primary);
+  appearance: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.volume input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pk-text-primary);
+}
+.volume:hover input::-webkit-slider-thumb,
+.volume input:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+.volume input:focus-visible {
+  outline: none;
+}
+.volume input:focus-visible::-webkit-slider-runnable-track {
+  box-shadow: 0 0 0 2px var(--pk-text-primary);
+}
+.tNum {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font: var(--pk-t-metadata);
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-tint-text, var(--pk-text-tertiary));
+}
+
+.tTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tArt {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--pk-r-small);
+  background: var(--pk-surface-elevated);
+}
+.tArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tCell {
+  overflow: hidden;
+  font: var(--pk-t-caption);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tLink {
+  color: inherit;
+  text-decoration: none;
+}
+.tLink:hover {
+  color: var(--pk-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tLen {
+  justify-self: end;
+  font: var(--pk-t-metadata);
+  font-variant-numeric: tabular-nums;
+}
+.shelfHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.shelfHead > h2 {
+  min-width: 0;
+}
+.paddles {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.paddle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  /* bare on calm ground, a wash only when pointed at (C-glyph-keys) */
+  background: transparent;
+  color: var(--pk-text-primary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s;
+}
+.paddle:hover:not(:disabled) {
+  background: var(--pk-hairline);
+}
+.paddle:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.paddle:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+/* a glyph turned to point back (its wrapper turns, the glyph takes no class) */
+.paddleBack {
+  display: inline-flex;
+  rotate: 180deg;
+}
+@media (hover: none) {
+  .paddles {
+    display: none;
+  }
+}
+/* the shelf fades where it continues */
+
+/* the quick card */
+.quick {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--pk-r-control);
+  background: var(--pk-surface-raised);
+  transition: background-color 0.15s;
+}
+.quick:hover {
+  background: color-mix(in srgb, var(--q, var(--pk-surface-elevated)) 22%, var(--pk-surface-elevated));
+}
+.quick[data-on] {
+  background: color-mix(in srgb, var(--q, var(--pk-surface-elevated)) 16%, var(--pk-surface-raised));
+}
+.quick[data-selected] {
+  box-shadow: inset 0 0 0 2px var(--pk-text-primary);
+}
+.qBody {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+button.qBody {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.qBody:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+  border-radius: var(--pk-r-control);
+}
+.qArt {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  background: var(--pk-surface-elevated);
+}
+.qArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.qText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.qTitle {
+  overflow: hidden;
+  font: var(--pk-t-row-title);
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-primary);
+  /* room for the tails (tile.module.css): the name keeps its letters' drop below it */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
+}
+a.qBody .qTitle:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.quick[data-on] .qTitle {
+  color: var(--pk-tint-text, var(--pk-text-primary));
+}
+.qLine {
+  overflow: hidden;
+  font: var(--pk-t-caption);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-secondary);
+}
+.qEnd {
+  display: grid;
+  place-items: center;
+  width: 52px;
+}
+/* Up next's play key is the kit's at the row step (round play: the triangle alone on the row) */
+.qPlay {
+  display: grid;
+  place-items: center;
+  width: var(--key-row);
+  height: var(--key-row);
+}
+@media (hover: hover) and (pointer: fine) {
+  .qPlay {
+    opacity: 0;
+    transition: opacity var(--motion-quick) var(--curve-move);
+  }
+  .quick:hover .qPlay,
+  .quick:focus-within .qPlay {
+    opacity: 1;
+  }
+}
+
+/* ── the segmented switch (Segmented): one look for every few-way choice. The lit choice is a soft
+      cream thumb that slides to it, a step down from full cream so it doesn't glare; the others are
+      the secondary ink, brightening under the pointer ── */
+.seg {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-surface-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+}
+.segThumb {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: var(--pk-r-pill);
+  /* the one primary fill, as Play's (the founder, 2026-10-29: one primary dark, not a lighter one here) */
+  background: var(--pk-fill-selected);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.32s cubic-bezier(0.34, 1.3, 0.64, 1),
+    width 0.32s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.seg button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: transparent;
+  color: var(--pk-text-secondary);
+  font: 700 13px/1 var(--pk-f-display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.seg[data-size="small"] {
+  padding: 2px;
+}
+.seg[data-size="small"] .segThumb {
+  top: 2px;
+  bottom: 2px;
+}
+.seg[data-size="small"] button {
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.seg button[data-glyph] {
+  width: 36px;
+  padding: 0;
+}
+/* fill: the switch takes its column, the choices sharing it by their words */
+.seg[data-fill] {
+  display: flex;
+  width: 100%;
+}
+.seg[data-fill] button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+}
+/* the words are measured even while glyphs show, so they stay laid out, out of sight */
+.seg [data-narrow] {
+  display: none;
+}
+.seg[data-tight] [data-word] {
+  position: absolute;
+  visibility: hidden;
+}
+.seg[data-tight] [data-narrow] {
+  display: grid;
+  place-items: center;
+}
+.seg button:hover {
+  color: var(--pk-text-primary);
+}
+.seg button[aria-checked="true"] {
+  color: var(--pk-text-on-fill);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segThumb {
+    transition: none;
+  }
+}

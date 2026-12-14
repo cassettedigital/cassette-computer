@@ -35,14 +35,6 @@ async function call(url: string, method: string, body?: unknown): Promise<void> 
   }
 }
 
-/**
- * This playlist started playing: the cloud keeps the date, and your playlists sort by the one last
- * played on any device (One Home). Best effort: a missed report only leaves the list's order as it was.
- */
-export function playlistPlayed(id: string): void {
-  void fetch(`/api/sync/playlists/${id}/played`, { method: "POST", credentials: "include" }).catch(() => {});
-}
-
 /** A new, empty playlist; its id. */
 export async function createPlaylist(name: string): Promise<string> {
   const id = uuid();

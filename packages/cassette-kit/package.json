@@ -12,6 +12,8 @@
     "./tokens.json": "./tokens.json",
     "./taste.module.css": "./src/taste.module.css",
     "./system.css": "./src/system.css",
+    "./rise.css": "./src/rise.css",
+    "./play.css": "./src/play.css",
     "./scales": "./src/system.generated.ts",
     "./images": "./src/images.ts",
     "./budgets": "./src/budgets.ts",

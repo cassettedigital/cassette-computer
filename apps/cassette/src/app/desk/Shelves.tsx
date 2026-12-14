@@ -25,11 +25,16 @@ import { RadioDial } from "@/app/components/radio/RadioDial";
 import type { RadioNowPlaying } from "@/lib/radio/types";
 import { useOwned } from "./owned";
 import { PlaylistInvite } from "./PlaylistInvite";
+import { OwnedRecordHead } from "./album/[id]/RecordHead";
+import { DeskPage, HeadKeys, PageHead } from "./heads";
 import { PlaylistCoverPicker } from "@/app/dashboard/library/components/PlaylistCoverPicker";
 import { choosePhoneAlbums, setPhonesGet, type PhonesGet } from "./phones";
-import { createPlaylist, deletePlaylist, playlistPlayed, playlistSongs, setPlaylistCover, positionsAfterMove, removeFromPlaylist, renamePlaylist, reorderPlaylist } from "./playlists";
-import type { HomeRow } from "@/lib/home/types";
+import { createPlaylist, deletePlaylist, playlistSongs, setPlaylistCover, positionsAfterMove, removeFromPlaylist, renamePlaylist, reorderPlaylist } from "./playlists";
+import type { HomeMix, HomeRow } from "@/lib/home/types";
+import { resumeCardKey, resumeOf, useQueueSource } from "./queue-source";
+import { mixCoverUrl } from "@/lib/covers/mix";
 import { Sleeve } from "@/app/_taste/Sleeve";
+import { ArtistName } from "@/app/_taste/ArtistPicture";
 import { useSavedSongs } from "./saved-songs";
 import { useHome, useOnMac } from "./home";
 import { AllShelvesRow, FeatureCard, ReachRow } from "./Reach";
@@ -45,11 +50,11 @@ import { collectInputFiles, pickMusicInApp, startIngest, useLibraryIngest } from
 import { useCheckForNewMusic } from "@/lib/check-new-music";
 import { MusicFolders } from "@/app/components/MusicFolders";
 import { ripDoneCount } from "@/lib/rip-status";
-import { EmptyInvite, Glyph, Grid, Hero, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead, PageTitle } from "@discovery/cassette-kit";
+import { EmptyInvite, Glyph, Grid, Hero, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, PlaylistArt, albumCovers, artistCovers, trackCovers } from "./Art";
-import { MixTile } from "./MadeForYou";
-import { useMadeForYou } from "./mixes";
+import { MixArt, MixTile } from "./MadeForYou";
+import { deskMix, useMadeForYou } from "./mixes";
 import { useAside, useDesk, type Look } from "./DeskShell";
 import { useSavedStations } from "./saved-stations";
 import { useRemoveFromLibrary } from "./remove";
@@ -81,17 +86,9 @@ export const artistCount = (albums: readonly unknown[]) => (albums.length > 1 ? 
 const key = (t: string) => t.replace(/^[\s"“”'‘’(\[{<¡¿.]+/, "").replace(/^the\s+/i, "");
 export const len = (s: number | null) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : null);
 
-/** A page's title: the phone's large title in the shout, a count in the quiet answer, a control at the end. */
-export function PageHead({ title, trail }: { title: string; trail?: ReactNode }) {
-  // the tools come first in the row (drawn on the right): when both don't fit, the title is what gives
-  // way, hidden whole rather than cut to "AL…" (the rail already says where you are)
-  return (
-    <div className={d.pageHead}>
-      {trail && <span className={d.pageTools}>{trail}</span>}
-      <PageTitle>{title}</PageTitle>
-    </div>
-  );
-}
+// a window page and its title (heads.tsx), kept with the window's other heads so a loading state draws them without this
+// file's library code
+export { DeskPage, PageHead };
 
 /**
  * "Play Next" and "Add to Queue" for a menu, the phone's two queue verbs, in its words (the founder,
@@ -355,7 +352,7 @@ export function useLook() {
 /** Play a set of records from your library in order: an artist's, a shelf's (its play disc). */
 export function usePlayAlbums() {
   const owned = useOwned();
-  return (albums: DeskAlbum[]) => void owned.playRecords(albums.map((a) => a.key));
+  return (albums: DeskAlbum[]) => void owned.playRecords(albums.map((a) => a.key), { from: "a shelf" });
 }
 
 export function AlbumTile({ a, line, onMenu }: { a: DeskAlbum; line?: string | null; onMenu?: (e: MouseEvent, a: DeskAlbum) => void }) {
@@ -438,10 +435,8 @@ export function PlaylistTile({ id, name, cover, count }: { id: string; name: str
     setBusy(true);
     try {
       const list = await playlistSongs(id);
-      if (list.some((x) => x.subsonicTrackId)) {
-        playList(list, 0);
-        playlistPlayed(id);
-      } else showToast("None of this playlist's songs are in your library yet");
+      if (list.some((x) => x.subsonicTrackId)) playList(list, 0, { from: { kind: "playlist", id } });
+      else showToast("None of this playlist's songs are in your library yet");
     } catch {
       showToast("Couldn't reach that playlist");
     } finally {
@@ -589,7 +584,8 @@ export function Home() {
   const aside = useAside();
   const home = useHome();
   const onMac = useOnMac();
-  const { track, status, toggle, playList } = useOwned();
+  const player = useOwned();
+  const { track, status, toggle, playList } = player;
   const { showToast } = useShell();
   const st = useStartRecord();
   const menu = useRecordMenu();
@@ -599,6 +595,8 @@ export function Home() {
   const playOrToggle = (a: DeskAlbum, song?: string) => (track?.albumKey === a.key ? toggle() : void st.start(a.key, song));
   const stationOf = useMemo(() => new Map(data.stations.map((s) => [s.slug, s])), [data.stations]);
   const savedStations = useSavedStations();
+  // what the playing queue was started from, while it plays (queue-source.ts, BUG-1382)
+  const source = useQueueSource();
   if (showsFirstRun(data.shelf.length)) return <FirstRun />;
   if (!home || !onMac) {
     return (
@@ -607,12 +605,19 @@ export function Home() {
       </div>
     );
   }
+  // a mix on Home by its id (the made-for-you row's, or a Nostalgia shelf's), with the Mac's songs
+  const mixOf = (id: string) => {
+    for (const r of home.rows) {
+      const found: HomeMix | null | undefined = r.kind === "mixes" ? r.mixes.find((x) => x.id === id) : r.kind === "reach" && r.shelf.mix?.id === id ? r.shelf.mix : null;
+      if (found) return onMac.mix(found);
+    }
+    return null;
+  };
   const playPlaylist = async (id: string) => {
     try {
       const list = await playlistSongs(id);
       if (!list.some((x) => x.subsonicTrackId)) return showToast("None of this playlist's songs are in your library yet");
-      playList(list, 0);
-      playlistPlayed(id);
+      playList(list, 0, { from: { kind: "playlist", id } });
     } catch {
       showToast("Couldn't reach that playlist");
     }
@@ -620,8 +625,50 @@ export function Home() {
   const rowOf = (row: HomeRow): ReactNode => {
     switch (row.kind) {
       case "resume": {
-        const a = row.record ? onMac.record(row.record) : null;
-        const p = row.playlist ? data.playlists.find((x) => x.id === row.playlist) : null;
+        // Resume names what the queue was started from while it plays, its picture that thing's: a mix playing is the
+        // mix, never the album of the song on (the founder, 2026-12-13; BUG-1382). Otherwise the cloud's row.
+        // a mix only while it holds the song on: a time-of-day mix keeps its id all day (queue-source.ts's homeHas)
+        const pick = resumeOf(source, player, { mix: mixOf, playlists: data.playlists, shelf: data.shelf });
+        // the live queue's card pauses and plays it; the cloud's starts its own (queue-source.ts's resumeCardKey)
+        const hub = { moving: status === "playing", toggle };
+        if (pick.kind === "mix") {
+          const m = mixOf(pick.id)!;
+          return (
+            <section key={row.id}>
+              <SectionHead shout={row.shout} />
+              <FeatureCard
+                size="wide"
+                art={<MixArt m={m} sizes="184px" mode="visible" />}
+                tint={m.cover ? mixCoverUrl(m.cover, { size: 120 }) : (m.songs[0]?.cover ?? null)}
+                href={deskMix(m.id)}
+                onLook={() => aside.select({ kind: "mix", id: m.id })}
+                title={m.title}
+                line={m.subtitle ?? songs(m.songs.length)}
+                play={resumeCardKey(pick, hub)}
+              />
+            </section>
+          );
+        }
+        if (pick.kind === "artist") {
+          const theirs = data.shelf.filter((x) => x.artist === pick.id);
+          return (
+            <section key={row.id}>
+              <SectionHead shout={row.shout} />
+              <FeatureCard
+                size="wide"
+                art={<Art src={artistCovers(theirs, 400)} sizes="184px" />}
+                tint={tintCover(theirs[0])}
+                href={deskArtistOf(theirs[0])}
+                onLook={() => aside.select({ kind: "artist", name: pick.id, slug: theirs[0].artistSlug })}
+                title={pick.id}
+                play={resumeCardKey(pick, hub)}
+              />
+            </section>
+          );
+        }
+        const livePlaylist = pick.kind === "playlist" ? data.playlists.find((x) => x.id === pick.id) : null;
+        const a = pick.kind === "record" ? data.shelf.find((x) => x.key === pick.id)! : livePlaylist ? null : row.record ? onMac.record(row.record) : null;
+        const p = livePlaylist ?? (pick.kind === "cloud" && row.playlist ? data.playlists.find((x) => x.id === row.playlist) : null);
         // Resume leads Home as one wide card, not a lone quick card in a row of three (founder, 2026-10-28)
         if (p) {
           return (
@@ -635,14 +682,14 @@ export function Home() {
                 onLook={() => aside.select({ kind: "playlist", id: p.id })}
                 title={p.name}
                 line={songs(p.songs)}
-                play={{ state: "play", word: "Resume", onClick: () => void playPlaylist(p.id) }}
+                play={resumeCardKey(pick, hub, { on: false, start: () => void playPlaylist(p.id) })}
               />
             </section>
           );
         }
         if (!a) return null;
         const song = row.song ? onMac.song(row.song)?.title : undefined;
-        const moving = track?.albumKey === a.key && status === "playing";
+        const on = track?.albumKey === a.key && status === "playing";
         return (
           <section key={row.id}>
             <SectionHead shout={row.shout} />
@@ -655,7 +702,8 @@ export function Home() {
               title={a.title}
               by={a.artist}
               seconds={track?.albumKey === a.key ? (track.seconds ?? null) : null}
-              play={{ state: moving ? "pause" : "play", word: moving ? undefined : "Resume", onClick: () => playOrToggle(a, song) }}
+              // the record that plays, named by its start, pauses and resumes it; the cloud's record starts it
+              play={resumeCardKey(pick, hub, { on, start: () => playOrToggle(a, song) })}
               onContextMenu={(e) => onMenu(e, a)}
             />
           </section>
@@ -731,7 +779,7 @@ export function Home() {
                 <Tile
                   key={x.key}
                   shape="circle"
-                  art={<Art src={artistCovers(albums, 200)} sizes="200px" />}
+                  art={<Art src={artistCovers(albums, 200)} sizes="200px" none={<ArtistName name={albums[0].artist} sizes="200px" />} />}
                   title={albums[0].artist}
                   count={artistCount(albums)}
                   href={to}
@@ -1024,7 +1072,7 @@ export function Artists() {
     <Tile
       key={x.name}
       shape="circle"
-      art={<Art src={artistCovers(x.albums, 200)} sizes="200px" />}
+      art={<Art src={artistCovers(x.albums, 200)} sizes="200px" none={<ArtistName name={x.name} sizes="200px" />} />}
       title={x.name}
       count={artistCount(x.albums)}
       href={deskArtistOf({ artist: x.name, artistSlug: x.slug })}
@@ -1315,8 +1363,8 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
   );
   const playPills = (
     <ActionRow form="head" halves>
-      <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : (owned.playList(list, 0), playlistPlayed(p.id)))} disabled={onMac === 0} />
-      <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={onMac < 2} onClick={() => (owned.shuffleList(list), playlistPlayed(p.id))}>Shuffle</Button>
+      <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : owned.playList(list, 0, { from: { kind: "playlist", id: p.id } }))} disabled={onMac === 0} />
+      <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={onMac < 2} onClick={() => owned.shuffleList(list, { kind: "playlist", id: p.id })}>Shuffle</Button>
     </ActionRow>
   );
   return (
@@ -1391,7 +1439,7 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
             live: on && owned.status === "playing",
           };
         })}
-        onPlay={(i) => (owned.playList(list, i), playlistPlayed(p.id))}
+        onPlay={(i) => owned.playList(list, i, { from: { kind: "playlist", id: p.id } })}
         onMove={(from, to) => void move(from, to)}
         dragOut={(_, picked, e) => dragSongs(e, () => picked.map((r) => list[r]).filter((x): x is OwnedTrack => !!x), { now: true })}
         onDelete={(_, picked) => void remove(picked)}
@@ -1399,7 +1447,7 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
           songsMenu(
             picked.map((r) => list[r]),
             {
-              play: [{ label: "Play", onSelect: () => (owned.playList(list, i), playlistPlayed(p.id)) }],
+              play: [{ label: "Play", onSelect: () => owned.playList(list, i, { from: { kind: "playlist", id: p.id } }) }],
               extra: [{ label: picked.length === 1 ? "Remove from this playlist" : `Remove ${picked.length} songs from this playlist`, onSelect: () => void remove(picked) }],
               except: p.id,
             },
@@ -1425,8 +1473,7 @@ export function Radio() {
   const cm = useMenu();
   const stationMenu = useStationMenu();
   return (
-    <div className={d.page}>
-      <PageHead title="Radio" />
+    <DeskPage title="Radio">
       {!online && <p className={d.quiet}>Radio needs the internet.</p>}
       <RadioDial
         stations={stations}
@@ -1436,7 +1483,7 @@ export function Radio() {
         menuFor={(slug) => (e: MouseEvent) => cm.open(e, stationMenu(slug))}
       />
       {cm.menu}
-    </div>
+    </DeskPage>
   );
 }
 
@@ -1934,25 +1981,25 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
   const onMac = r.songs.filter((x) => x.subsonicTrackId).length;
   const mine = owned.track?.albumKey === a.key || (!!owned.track?.subsonicTrackId && r.songs.some((x) => x.subsonicTrackId === owned.track!.subsonicTrackId));
   const moving = mine && owned.status === "playing";
-  const play = (i: number) => owned.playList(r.songs, i);
+  const play = (i: number) => owned.playList(r.songs, i, { from: { kind: "record", id: a.key } });
   const facts = [a.year, songs(r.songs.length), r.minutes ? `${r.minutes} min` : null, onMac < r.songs.length ? `${onMac} in your library` : null].filter(Boolean).join(" · ");
   const keys = (
-    <>
-      <ActionRow form="head" halves>
-        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : play(0))} disabled={onMac === 0} />
-        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={onMac < 2} onClick={() => owned.shuffleList(r.songs)}>Shuffle</Button>
-      </ActionRow>
-      <button type="button" className={d.moreKey} aria-label="More for this album" title="More" onClick={(e) => rm.open(e, recordMenu(a, { play: null, onPage: true }))}>
-        <Glyph name="more" size={ICON.row} />
-      </button>
-    </>
+    <HeadKeys
+      playing={moving}
+      onPlay={() => (mine ? owned.toggle() : play(0))}
+      playOff={onMac === 0}
+      onShuffle={() => owned.shuffleList(r.songs, { kind: "record", id: a.key })}
+      shuffleOff={onMac < 2}
+      more="More for this album"
+      onMore={(e) => rm.open(e, recordMenu(a, { play: null, onPage: true }))}
+    />
   );
   return (
     <div className={`${d.page} ${d.albumPage}`} style={tint}>
       <PageBar shown={bar.shown} art={<Art src={albumCovers(a, 120)} sizes="44px" size={44} />} title={a.title} by={a.artist}>
         {keys}
       </PageBar>
-      <Hero
+      <OwnedRecordHead
         art={
           // the cover is the way into the record's editor (its cover search first), as it was in the old library
           <button type="button" className={d.coverPickKey} onClick={() => editRecord(a)} aria-label="Edit this album">
@@ -1965,11 +2012,9 @@ export function OwnedRecord({ r }: { r: DeskRecordPage }) {
         title={a.title}
         answer={<Link href={deskArtistOf(a)}>{a.artist}</Link>}
         meta={facts}
-      >
-        <div className={d.heroKeys} ref={bar.ref}>
-          {keys}
-        </div>
-      </Hero>
+        keys={keys}
+        keysRef={bar.ref}
+      />
       {rm.menu}
       <SongTable
         label={a.title}

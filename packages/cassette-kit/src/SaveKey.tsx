@@ -46,7 +46,7 @@ export function SaveKey({
     onPress();
   };
   const mark = (
-    <span key={presses} className={s.mark} data-spring={saved && presses > 0 ? "" : undefined} aria-hidden="true">
+    <span key={presses} className={s.mark} data-spring={saved && presses > 0 ? "" : undefined} data-ink={round && look === "word" ? "" : undefined} aria-hidden="true">
       <Glyph name="bookmark" filled={saved} size={round ? 16 : 14} />
     </span>
   );

@@ -18,6 +18,7 @@ export function CollapsibleField({
   value,
   action = "Edit",
   href,
+  find,
   children,
 }: {
   label: string;
@@ -26,6 +27,8 @@ export function CollapsibleField({
   action?: string;
   /** The change happens on the website instead: the key opens this address in the browser. */
   href?: string;
+  /** its entry in the Account window's search (settings/_parts/find.ts) */
+  find?: string;
   children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +43,7 @@ export function CollapsibleField({
     </Button>
   );
   return (
-    <Setting name={label} value={value} end={end}>
+    <Setting name={label} value={value} end={end} find={find}>
       {open && !href ? children : null}
     </Setting>
   );

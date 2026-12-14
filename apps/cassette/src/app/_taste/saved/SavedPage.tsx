@@ -191,13 +191,17 @@ export function SavedPage({
     if (lines) cm.open(at, lines);
   };
 
-  // where there's room, the bookmark that takes it out; a phone's row keeps its keys and its name whole (review 1)
-  const bookmark = (x: SaveItem) => <SaveKey saved round onPress={() => void takeOut(x)} name={x.title} />;
+  // where there's room, the bookmark that takes it out; a phone's row keeps its keys and its name whole (review 1).
+  // Alone (an artist, a record of yours) it is bare (C-glyph-keys: the founder, 2026-12-13, "we shouldn't use the circle
+  // convention unless it's there for a good reason"); beside keys with words it keeps today's line while the founder's
+  // call on that is open (OPEN glyph-keys.side-by-side, card 1566)
+  const lone = (x: SaveItem) => <SaveKey saved round look="word" onPress={() => void takeOut(x)} name={x.title} />;
+  const inRow = (x: SaveItem) => <SaveKey saved round look="line" onPress={() => void takeOut(x)} name={x.title} />;
   // an artist's row has no other key, so its bookmark has room at every width, at the row keys' size (hostile review 3)
-  const artistKeys = (x: SaveItem) => <span className={v.keys}>{bookmark(x)}</span>;
+  const artistKeys = (x: SaveItem) => <span className={v.keys}>{lone(x)}</span>;
   const out = (x: SaveItem) => (
     <span key="out" className={v.out}>
-      {bookmark(x)}
+      {inRow(x)}
     </span>
   );
   const keys = (...k: ReactNode[]) => <span className={v.keys}>{k}</span>;
@@ -308,7 +312,7 @@ export function SavedPage({
       open: () => (x.owned && playOwn?.(x) ? undefined : x.href ? go(x.href) : undefined),
       openLabel: x.owned && playOwn ? `Play ${x.title}` : `Go to ${x.title}`,
       end: x.owned
-        ? keys(out(x))
+        ? keys(<span key="out" className={v.out}>{lone(x)}</span>)
         : keys(
             x.href ? previewKey(x, () => go(x.href as string)) : null,
             // the one Buy (the founder, 12-04): the record's own BuyMenu, its stores read with the save

@@ -1,0 +1,73 @@
+/*
+ * Settings' hub row (HubRow.tsx), drawn from the tokens with the iPhone app's geometry, as every kit part is
+ * (tile.module.css says how). Its own sheet, so only a page that draws one waits for it (board #1479).
+ */
+
+/* ── hub rows (Settings HubRow) and the strip ── */
+.hub {
+  display: grid;
+  grid-template-columns: var(--pk-hub-row-tile) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--pk-hub-row-min-height);
+  padding: 10px 14px;
+  border-radius: var(--pk-r-control);
+  color: inherit;
+  text-decoration: none;
+}
+a.hub:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+}
+a.hub:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+}
+.hubTile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--pk-hub-row-tile);
+  height: var(--pk-hub-row-tile);
+  border-radius: var(--pk-r-icon-tile);
+  background: var(--pk-surface-sunken);
+  color: var(--pk-text-primary);
+}
+.hubLight {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--pk-surface-base);
+  background: var(--pk-text-tertiary);
+}
+.hubLight[data-light="live"] {
+  background: var(--pk-success);
+}
+.hubLight[data-light="idle"] {
+  background: var(--pk-warning);
+}
+.hubText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.hubName {
+  /*
+ room for the tails: the face's line is shorter than its letters, so the name's last line keeps the face's drop (--pk-drop, generate.mjs) underneath and takes it back from the margin, and nothing below moves
+ */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
+  overflow: hidden;
+  font: var(--pk-t-row-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hubLine {
+  font: var(--pk-t-caption);
+  color: var(--pk-text-secondary);
+}
+.hubChev {
+  color: var(--pk-text-tertiary);
+}

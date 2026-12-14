@@ -9,7 +9,7 @@
 
 import shelf from "@/app/dashboard/devices/devices-shelf.module.css";
 import teaser from "@/app/dashboard/devices/_parts/DevicesTeaser.module.css";
-import { SkeletonBlock } from "./SkeletonBlock";
+import { Bone } from "@discovery/cassette-kit";
 import styles from "./skeleton.module.css";
 
 export type DeviceCardSkeletonProps = {
@@ -21,25 +21,19 @@ function DeviceRowSkeleton({ delay }: { delay: number }) {
   return (
     <div aria-hidden="true" className={`${shelf.dcard} ${styles.cardSheen}`}>
       <div className={shelf.dcardHead}>
-        <SkeletonBlock width={7} height={7} radius="sm" delay={delay} style={{ borderRadius: "50%" }} />
+        <Bone shape="circle" w={7} />
         <div className={shelf.dcardId} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <SkeletonBlock width="40%" height={18} radius="sm" delay={delay} />
-          <SkeletonBlock width="26%" height={11} radius="sm" delay={delay + 1} />
+          <Bone w="40%" h={18} />
+          <Bone w="26%" h={11} />
         </div>
       </div>
       <div className={shelf.dcardMeter} style={{ display: "flex", alignItems: "center", gap: "var(--cs-space-4)" }}>
         <div style={{ display: "flex", gap: 2, flex: 1, height: 12 }}>
           {Array.from({ length: 18 }).map((_, i) => (
-            <SkeletonBlock
-              key={i}
-              height={12}
-              radius="sm"
-              delay={i}
-              style={{ flex: "1 1 0", minWidth: 0 }}
-            />
+            <Bone key={i} w="100%" h={12} />
           ))}
         </div>
-        <SkeletonBlock width={92} height={13} radius="sm" delay={delay} />
+        <Bone w={92} h={13} />
       </div>
     </div>
   );

@@ -20,7 +20,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Glyph, Grid, Rows, SongTable, TrackRow, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
+import { Glyph, Grid, Rows, SongTable, TrackRow, useMenu, WordArt, type MenuEntry, Button, ICON, SectionHead } from "@discovery/cassette-kit";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { swrRead } from "@/lib/read-cache";
 import { Art, albumCovers, artistCovers, trackCovers } from "./Art";
@@ -36,6 +36,7 @@ import { useRemoveFromLibrary } from "./remove";
 import { inRecordOrder, useSongs } from "./songs";
 import { deskAlbum, deskArtist, deskArtistOf, deskPlaylist, type DeskArtistAbout, type DeskPlaylist, type OwnedTrack } from "./types";
 import d from "./desk.module.css";
+import { ArtistHead, DeskSection, HeadKeys } from "./heads";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const word = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -138,8 +139,8 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
       ? [follow.follows(slug) ? { label: "Unfollow", onSelect: () => follow.set(slug, false) } : { label: "Follow", onSelect: () => follow.set(slug, true) }]
       : [];
   return [
-    { label: "Play", onSelect: () => void owned.playRecords(keys), disabled: !keys.length },
-    { label: "Shuffle", onSelect: () => void owned.playRecords(keys, { shuffle: true }), disabled: !keys.length },
+    { label: "Play", onSelect: () => void owned.playRecords(keys, { from: { kind: "artist" as const, id: name } }), disabled: !keys.length },
+    { label: "Shuffle", onSelect: () => void owned.playRecords(keys, { shuffle: true, from: { kind: "artist" as const, id: name } }), disabled: !keys.length },
     ...(keys.length ? queue(() => Promise.all(keys.map((k) => owned.recordTracks(k))).then((l) => l.flat())) : []),
     "separator",
     ...(opts.onPage ? [] : ([{ label: "Open the artist", onSelect: () => router.push(deskArtistOf({ artist: name, artistSlug: slug })) }] as MenuEntry[])),
@@ -161,15 +162,6 @@ export function useArtistMenu(name: string | null, slug: string | null, opts: { 
 
 /* ── the view ── */
 
-function Section({ shout, answer, href, children }: { shout: string; answer?: string; href?: string; children: ReactNode }) {
-  return (
-    <section className={d.artistSection}>
-      <SectionHead shout={shout} answer={answer} href={href} />
-      {children}
-    </section>
-  );
-}
-
 const SIDE_SONGS = 8;
 /** the page shows this many of their songs until asked for all of them */
 const PAGE_SONGS = 12;
@@ -190,7 +182,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
   const [allSongs, setAllSongs] = useState(false);
   const mine = !!owned.track?.albumKey && keys.includes(owned.track.albumKey);
   const moving = mine && owned.status === "playing";
-  const playSong = (t: OwnedTrack) => (t.albumKey ? void owned.playRecord(t.albumKey, t.title) : owned.playList([t], 0));
+  const playSong = (t: OwnedTrack) => (t.albumKey ? void owned.playRecord(t.albumKey, t.title) : owned.playList([t], 0, { from: "one song" }));
 
   // the artists like them that you have, for the playlist suggestion and the page's last row
   const alike = useMemo(() => {
@@ -207,15 +199,15 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
   const art = albums.length ? <Art src={artistCovers(albums, 600)} sizes={page ? "280px" : "380px"} priority /> : <WordArt name={name} accent="#6B5A44" />;
   const pills = (
     <div className={d.heroKeys}>
-      <ActionRow form="head" halves>
-        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : void owned.playRecords(keys))} disabled={!keys.length} />
-        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={!keys.length} onClick={() => void owned.playRecords(keys, { shuffle: true })}>Shuffle</Button>
-      </ActionRow>
-      {page && menu && (
-        <button type="button" className={d.moreKey} aria-label={`More for ${name}`} title="More" onClick={(e) => cm.open(e, menu)}>
-          <Glyph name="more" size={ICON.row} />
-        </button>
-      )}
+      <HeadKeys
+        playing={moving}
+        onPlay={() => (mine ? owned.toggle() : void owned.playRecords(keys, { from: { kind: "artist" as const, id: name } }))}
+        playOff={!keys.length}
+        onShuffle={() => void owned.playRecords(keys, { shuffle: true, from: { kind: "artist" as const, id: name } })}
+        shuffleOff={!keys.length}
+        more={`More for ${name}`}
+        onMore={page && menu ? (e) => cm.open(e, menu) : undefined}
+      />
     </div>
   );
   const suggest = songs && songs.some((s) => s.subsonicTrackId) && (
@@ -254,7 +246,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
         </div>
         {pills}
         {songs && songs.length > 0 && <SideSongs songs={songs} name={name} slug={slug} />}
-        <Section shout="Albums">
+        <DeskSection shout="Albums">
           <div className={d.lookSongs}>
             <Rows label={`${name}'s albums`}>
               {albums.map((a) => (
@@ -271,9 +263,9 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
               ))}
             </Rows>
           </div>
-        </Section>
+        </DeskSection>
         {lists && lists.length > 0 && (
-          <Section shout="On your playlists">
+          <DeskSection shout="On your playlists">
             <div className={d.lookSongs}>
               <Rows label="Playlists">
                 {lists.map(({ p, count }) => (
@@ -288,7 +280,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
                 ))}
               </Rows>
             </div>
-          </Section>
+          </DeskSection>
         )}
         {suggest}
         {cm.menu}
@@ -299,22 +291,14 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
   // the page: the side view, comfortable
   return (
     <div className={d.record}>
-      <div className={d.recordTop}>
-        <div className={d.artistFace}>{art}</div>
-        <div>
-          <p className={d.recordKicker}>In your library</p>
-          <h1 className={d.recordTitle}>{name}</h1>
-          <p className={d.recordFacts}>{facts}</p>
-          {pills}
-        </div>
-      </div>
-      <Section shout="Albums">
+      <ArtistHead art={art} name={name} facts={facts} keys={pills} />
+      <DeskSection shout="Albums">
         <Grid min={150}>
           {albums.map((a) => (
             <AlbumTile key={a.key} a={a} line={a.year ?? ""} onMenu={(e, x) => cm.open(e, recordMenu(x))} />
           ))}
         </Grid>
-      </Section>
+      </DeskSection>
       {songs && songs.length > 0 && (
         <section className={`${d.recordSongs} ${d.artistSection}`}>
           <SectionHead shout="Songs" answer={!allSongs && songs.length > PAGE_SONGS ? `${PAGE_SONGS} of ${songs.length}` : undefined} />
@@ -350,17 +334,17 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
         </section>
       )}
       {lists && lists.length > 0 && (
-        <Section shout="On your playlists">
+        <DeskSection shout="On your playlists">
           <Grid min={150}>
             {lists.map(({ p }) => (
               <PlaylistTile key={p.id} id={p.id} name={p.name} cover={p.cover} count={p.songs} />
             ))}
           </Grid>
-        </Section>
+        </DeskSection>
       )}
       {suggest && <section className={d.artistSection}>{suggest}</section>}
       {alike.length > 0 && (
-        <Section shout="Like them" answer="in your library">
+        <DeskSection shout="Like them" answer="in your library">
           <div className={d.artistAlike}>
             {alike.map((a) => (
               <Link key={a.slug} href={deskArtist(a.slug)} className={d.chip}>
@@ -368,7 +352,7 @@ export function ArtistView({ name, slug, size }: { name: string; slug: string | 
               </Link>
             ))}
           </div>
-        </Section>
+        </DeskSection>
       )}
       {cm.menu}
     </div>
@@ -383,7 +367,7 @@ function SideSongs({ songs, name, slug }: { songs: OwnedTrack[]; name: string; s
   const first = songs.slice(0, SIDE_SONGS);
   const picks = useSongPicks(first);
   return (
-    <Section shout="Songs" answer={songs.length > SIDE_SONGS ? `${SIDE_SONGS} of ${songs.length}` : undefined} href={songs.length > SIDE_SONGS ? deskArtistOf({ artist: name, artistSlug: slug }) : undefined}>
+    <DeskSection shout="Songs" answer={songs.length > SIDE_SONGS ? `${SIDE_SONGS} of ${songs.length}` : undefined} href={songs.length > SIDE_SONGS ? deskArtistOf({ artist: name, artistSlug: slug }) : undefined}>
       <div className={d.lookSongs}>
         <Rows label={`Songs by ${name}`}>
           {first.map((x, i) => {
@@ -402,8 +386,8 @@ function SideSongs({ songs, name, slug }: { songs: OwnedTrack[]; name: string; s
                 label={`Play ${x.title}`}
                 selected={picks.isPicked(i)}
                 onSelect={picks.onSelect(i)}
-                onPlay={x.subsonicTrackId ? () => (on ? owned.toggle() : owned.playList(songs, i)) : undefined}
-                onContextMenu={(e) => cm.open(e, songsMenu(picks.take(i), { play: [{ label: "Play", onSelect: () => owned.playList(songs, i), disabled: !x.subsonicTrackId }] }))}
+                onPlay={x.subsonicTrackId ? () => (on ? owned.toggle() : owned.playList(songs, i, { from: { kind: "artist" as const, id: name } })) : undefined}
+                onContextMenu={(e) => cm.open(e, songsMenu(picks.take(i), { play: [{ label: "Play", onSelect: () => owned.playList(songs, i, { from: { kind: "artist" as const, id: name } }), disabled: !x.subsonicTrackId }] }))}
                 onDragOut={x.subsonicTrackId ? (e) => dragSongs(e, () => picks.take(i)) : undefined}
               />
             );
@@ -411,7 +395,7 @@ function SideSongs({ songs, name, slug }: { songs: OwnedTrack[]; name: string; s
         </Rows>
       </div>
       {cm.menu}
-    </Section>
+    </DeskSection>
   );
 }
 

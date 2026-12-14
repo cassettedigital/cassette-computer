@@ -63,13 +63,18 @@ export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
 
   if (onWebsite) {
     return (
-      <QuietKey onClick={() => openOutside(`${onWebsite}#delete`)}>
+      <QuietKey find="delete-account" onClick={() => openOutside(`${onWebsite}#delete`)}>
         Delete your account
         <ArrowUpRight size={13} strokeWidth={2.25} aria-hidden="true" />
       </QuietKey>
     );
   }
-  if (!open) return <QuietKey onClick={() => setOpen(true)}>Delete your account</QuietKey>;
+  if (!open)
+    return (
+      <QuietKey find="delete-account" onClick={() => setOpen(true)}>
+        Delete your account
+      </QuietKey>
+    );
 
   const ready = typedConfirms(typed) && !pending;
 
@@ -103,11 +108,7 @@ export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
 
   return (
     <div ref={box}>
-      <Setting
-        as="div"
-        name="Delete your account"
-        about="This can't be undone. Your name, email and photo are erased, every computer and phone signed in to your account is signed out, and your playlists, favorites and history go with it. The music on your computer stays where it is."
-      >
+      <Setting as="div" name="Delete your account" find="delete-account">
         <SettingForm
           onSubmit={submit}
           keys={
@@ -126,6 +127,11 @@ export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
             </>
           }
         >
+          {/* what can't be undone is said where it's done (W10), in the form, never under the setting's name */}
+          <Note tone="warning">
+            This can&apos;t be undone. Your name, email and photo are erased, every computer and phone signed in to your account is
+            signed out, and your playlists, favorites and history go with it. The music on your computer stays where it is.
+          </Note>
           <Field label={`Type ${CONFIRM_WORD} to confirm`} htmlFor={id}>
             <Input
               id={id}

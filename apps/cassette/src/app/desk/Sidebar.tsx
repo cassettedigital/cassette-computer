@@ -26,8 +26,8 @@ import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "r
 import { LogoMark } from "@/app/_taste/Brand";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { useOwned } from "./owned";
-import { Glyph, Place, Places, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
-import { playlistPlayed, playlistSongs } from "./playlists";
+import { fromGlyph, Glyph, Place, Places, PlayKey, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
+import { playlistSongs } from "./playlists";
 import { Art, albumCovers } from "./Art";
 import { useListening } from "./listening";
 import { useAside, useDesk, useDeskAccount, type Look } from "./DeskShell";
@@ -128,9 +128,9 @@ function LibraryRow({ i, slim, kindWord, onMenu }: { i: Item; slim: boolean; kin
               {i.line}
             </span>
           </span>
-          <button type="button" className={d.libPlay} aria-label={i.on && i.live ? `Pause ${i.title}` : `Play ${i.title}`} onClick={i.play}>
-            <Glyph name={i.on && i.live ? (i.kind === "station" ? "stop" : "pause") : "play"} size={13} />
-          </button>
+          <span className={d.libPlay}>
+            <PlayKey job="row" {...fromGlyph(i.on && i.live ? (i.kind === "station" ? "stop" : "pause") : "play")} label={i.on && i.live ? `Pause ${i.title}` : `Play ${i.title}`} onPress={i.play} />
+          </span>
         </>
       )}
     </li>
@@ -273,13 +273,11 @@ function Library({ slim }: { slim: boolean }) {
       live: false,
       play: async () => {
         const list = await playlistSongs(p.id).catch(() => [] as OwnedTrack[]);
-        if (list.length) {
-          playList(list, 0);
-          playlistPlayed(p.id);
-        } else router.push(deskPlaylist(p.id));
+        if (list.length) playList(list, 0, { from: { kind: "playlist", id: p.id } });
+        else router.push(deskPlaylist(p.id));
       },
       menu: [
-        { label: "Play", onSelect: () => void playlistSongs(p.id).then((l) => l.length && (playList(l, 0), playlistPlayed(p.id))) },
+        { label: "Play", onSelect: () => void playlistSongs(p.id).then((l) => l.length && playList(l, 0, { from: { kind: "playlist", id: p.id } })) },
         ...queue(() => playlistSongs(p.id)),
         "separator",
         { label: "Open the playlist", onSelect: () => router.push(deskPlaylist(p.id)) },

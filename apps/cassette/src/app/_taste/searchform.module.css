@@ -1,5 +1,6 @@
 /*
- * The search form (SearchForm.tsx): one field and its button, both capsules at the one control height.
+ * The search form (SearchForm.tsx): one field and its button, both capsules at the frame's key height
+ * (--key-action), so the two stand together in any frame.
  * It fills the box it sits in.
  */
 .find {
@@ -10,7 +11,7 @@
 .field {
   flex: 1;
   min-width: 0;
-  height: var(--control-h);
+  height: var(--key-action);
   padding: 0 22px;
   border: 1px solid var(--ink-4);
   border-radius: var(--r-pill);

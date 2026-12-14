@@ -3,10 +3,12 @@
  * 3px fill in the record's colour from `from` to `to` (0 to 1), an optional 10px dot at `to` and an
  * optional tick for "their usual". Unlit, the fill and the dot drop to ink-3 (a row that is in step).
  *
- * Its one motion is the page's focal fill: when the list it sits in scrolls in (the reveal observer marks
- * it data-shown), the fill grows out of `from` and the dot rides from `from` to `to`, 0.9s, each row
- * 80ms after the one before (`i`). Still and full for anyone who asks for less motion. The fill sits on
- * Cassette's flat stock, so the dot is cut out of the track in that stock.
+ * Its one motion is the page's focal fill, on the scroll: inside a row that rises (data-reveal, the kit's
+ * one rise, cassette-kit src/rise.css), the fill grows out of `from` and the dot rides from `from` to `to`
+ * as that row comes in, and goes back if the person scrolls back; each row by where it sits, never a
+ * delay. Drawn full and still with no script, no scroll timelines, outside a rising row, or for anyone
+ * who asks for less motion. The fill sits on Cassette's flat stock, so the dot is cut out of the track in
+ * that stock.
  */
 
 import type { CSSProperties } from "react";
@@ -21,7 +23,6 @@ export function Measure({
   tick,
   tickLabel,
   lit = true,
-  i = 0,
   label,
 }: {
   to: number;
@@ -32,8 +33,6 @@ export function Measure({
   /** The words over the tick, on the first row only. */
   tickLabel?: string;
   lit?: boolean;
-  /** The row's place in its list, for the stagger. */
-  i?: number;
   /** What the bar says, for a screen reader; without it the bar is decoration. */
   label?: string;
 }) {
@@ -46,7 +45,6 @@ export function Measure({
     "--shift": a - b,
     "--origin": b >= a ? "left" : "right",
     "--tick": tick == null ? 0 : clamp(tick),
-    "--i": i,
   } as CSSProperties;
   return (
     <span className={s.measure} data-lit={lit || undefined} style={style} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>

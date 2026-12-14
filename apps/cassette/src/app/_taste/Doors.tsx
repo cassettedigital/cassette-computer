@@ -7,11 +7,38 @@
  */
 
 import Link from "next/link";
+import { Bone } from "@discovery/cassette-kit";
 import d from "./doors.module.css";
 
 export type Door = { href: string; name: string; line?: string };
 
-export function Doors({ doors, max = 3, line = "label" }: { doors: Door[]; max?: 1 | 2 | 3; line?: "label" | "caption" }) {
+// a waiting door's name and line widths, so the doors read as places and not a ruled pad
+const NAMES = ["7em", "5.5em", "8em"];
+const LINES = ["12em", "9em", "14em"];
+
+/**
+ * `waiting`: the doors' waiting form (inside the kit's Waiting): this many of the list's own doors, each name and line a
+ * bone in its own type, so the places arrive where their doors stood (round skeletons).
+ */
+export function Doors({ doors = [], max = 3, line = "label", waiting }: { doors?: Door[]; max?: 1 | 2 | 3; line?: "label" | "caption"; waiting?: number }) {
+  if (waiting) {
+    return (
+      <ul className={d.doors} data-max={max}>
+        {Array.from({ length: waiting }, (_, i) => (
+          <li key={i}>
+            <span className={d.door}>
+              <span className={d.name}>
+                <Bone shape="text" w={NAMES[i % NAMES.length]} />
+              </span>
+              <span className={line === "caption" ? d.caption : d.label}>
+                <Bone shape="text" w={LINES[i % LINES.length]} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul className={d.doors} data-max={max}>
       {doors.map((door) => (

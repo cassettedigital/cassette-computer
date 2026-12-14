@@ -3,7 +3,7 @@
  * /api/sync/library/unhide. Deleted albums never show here (getHiddenAlbumCards): Delete moved their files
  * to the computer's Trash and can't be undone.
  *
- * Drawn in the website's Account window and in the desk's window (`fill`). In the app (token mode, no
+ * Drawn in the website's Account window and in the desk's window, on the kit's PanePage in both. In the app (token mode, no
  * database) the list comes from the cloud over the device token; on the website the SAME read runs here.
  */
 
@@ -16,10 +16,10 @@ import type { HiddenAlbumCard } from "@/lib/player-answers";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { DesktopNotice } from "@/app/dashboard/components/DesktopNotice";
 import { UnhideButton } from "@/app/dashboard/library/hidden/UnhideButton";
-import { RowItem, Rows, Thumb } from "@/app/studio/_kit/parts";
-import { SettingsEmpty, SettingsPage } from "../_parts/parts";
+import { Thumb } from "@/app/studio/_kit/parts";
+import { Setting, SettingList, SettingsEmpty, SettingsPage } from "../_parts/parts";
 
-export async function HiddenBody({ here, fill }: { here: string; fill?: boolean }) {
+export async function HiddenBody({ here }: { here: string }) {
   const session = await getDashboardSession();
   if (session.kind === "unauth") redirect(`/sign-in?callbackUrl=${encodeURIComponent(here)}`);
 
@@ -35,11 +35,15 @@ export async function HiddenBody({ here, fill }: { here: string; fill?: boolean 
   }
   const cards = loaded ?? [];
 
+  return <HiddenView cards={cards} />;
+}
+
+/** Hidden albums as drawn, from its cards (the stand-in page, proto/account-panes, hands it made-up ones). */
+export function HiddenView({ cards }: { cards: HiddenAlbumCard[] }) {
   return (
     <SettingsPage
       title="Hidden albums"
       line="Albums you hid wait here with their files untouched. Unhide one to bring it back to your library and your phones."
-      fill={fill}
     >
       {cards.length === 0 ? (
         <SettingsEmpty
@@ -49,21 +53,21 @@ export async function HiddenBody({ here, fill }: { here: string; fill?: boolean 
           <Button look="line" href="/desk">Open your library</Button>
         </SettingsEmpty>
       ) : (
-        <Rows label="Hidden albums">
+        <SettingList label="Hidden albums">
           {cards.map((c) => (
-            <RowItem
+            <Setting
               key={c.groupKey}
               art={
                 <Thumb initials={c.coverUrl ? undefined : c.albumName.slice(0, 1).toUpperCase()}>
                   {c.coverUrl ? <AlbumCover bare imageUrl={c.coverUrl} title={c.albumName} size={64} sizes="64px" /> : undefined}
                 </Thumb>
               }
-              title={c.albumName}
-              meta={`${c.artistName} · ${c.trackCount} ${c.trackCount === 1 ? "track" : "tracks"}`}
+              name={c.albumName}
+              value={`${c.artistName} · ${c.trackCount} ${c.trackCount === 1 ? "track" : "tracks"}`}
               end={<UnhideButton groupKey={c.groupKey} />}
             />
           ))}
-        </Rows>
+        </SettingList>
       )}
     </SettingsPage>
   );

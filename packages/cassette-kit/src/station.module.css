@@ -1,0 +1,116 @@
+/*
+ * The station row (StationRow.tsx) and its waiting form, drawn from the tokens with the iPhone app's geometry, as every
+ * kit part is (tile.module.css says how). Its own sheet, so only a page that draws a station row waits for it (board #1479).
+ */
+
+/* ── station rows (RadioStationCell) ── */
+.station {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  /* the row reaches its side room past the column's edge, so the mark and the words line up with the heading
+     above them; only the pointed and selected background shows past it (design wave 5, stop 2) */
+  margin-inline-start: calc(-1 * var(--pk-station-row-side));
+  border-radius: var(--pk-r-control);
+  transition: background-color 0.15s;
+}
+.station:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+}
+.stBody {
+  display: grid;
+  grid-template-columns: var(--pk-station-row-logo) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: var(--pk-station-row-pad-y) 4px var(--pk-station-row-pad-y) var(--pk-station-row-side);
+  color: inherit;
+  text-decoration: none;
+}
+/* desktop: the row is a key that looks into the station (StationRow onSelect) */
+button.stBody {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.station[data-selected] {
+  background: color-mix(in srgb, var(--pk-text-primary) 10%, transparent);
+}
+.stBody:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+  border-radius: var(--pk-r-control);
+}
+.stMark {
+  display: grid;
+  place-items: center;
+  width: var(--pk-station-row-logo);
+  height: var(--pk-station-row-logo);
+  overflow: hidden;
+  border-radius: var(--pk-shape-station);
+  background: var(--pk-surface-elevated);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+}
+.stMark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stInitials {
+  font: var(--pk-t-row-title);
+  color: var(--pk-text-primary);
+}
+.stText {
+  display: grid;
+  gap: var(--pk-station-row-gap);
+  min-width: 0;
+}
+.stName {
+  /*
+ room for the tails: the face's line is shorter than its letters, so the name's last line keeps the face's drop (--pk-drop, generate.mjs) underneath and takes it back from the margin, and nothing below moves
+ */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
+  overflow: hidden;
+  font: var(--pk-t-row-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-primary);
+}
+.station[data-on] .stName {
+  color: var(--pk-accent-text);
+}
+.stKicker {
+  overflow: hidden;
+  font: var(--pk-t-metadata);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-secondary);
+}
+.stDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 400 13px/1.35 var(--pk-f-body);
+  color: var(--pk-text-tertiary);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.stEnd {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  padding-right: 8px;
+}
+.stWave {
+  color: var(--pk-accent-text);
+}
+
+/* with motion off, a station row's wash comes and goes at once (every animation has a reduced-motion path) */
+@media (prefers-reduced-motion: reduce) {
+  .station {
+    transition: none;
+  }
+}

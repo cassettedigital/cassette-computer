@@ -1,0 +1,54 @@
+/*
+ * The one wash behind a record (Ambient.tsx). Its own sheet, so only a page that draws it waits for it (board #1479); the
+ * now-playing card (nowcard.module.css) finds it by its data-wash mark.
+ */
+
+/* ── the ambient backdrop (AmbientCoverBackdrop): the cover 1.4x, centred 42% down, under two scrims ── */
+/* ── the one wash behind a record (Ambient; tokens.json wash, every number a --wash-* token): the room, the cover's light
+      stretched past the host, the glass of the frame's sunken paper. No saturation, no tint, no shadow, no breathing ── */
+.ambient {
+  /* the light's centre: down from a picture above the words, or across from a cover at the card's start */
+  --wash-x: 50%;
+  --wash-y: var(--wash-light-centre);
+  --wash-angle: 180deg;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(0 round var(--wash-radius, 0px));
+  background: var(--wash-room, var(--pk-surface-sunken));
+  pointer-events: none;
+  transition: background-color var(--wash-change) var(--curve-glide);
+}
+.ambient[data-ramp="across"] {
+  --wash-x: var(--wash-light-centre);
+  --wash-y: 50%;
+  --wash-angle: 90deg;
+}
+.ambientLight {
+  position: absolute;
+  left: calc(var(--wash-x) - var(--wash-light-scale) * 50%);
+  top: calc(var(--wash-y) - var(--wash-light-scale) * 50%);
+  width: calc(var(--wash-light-scale) * 100%);
+  height: calc(var(--wash-light-scale) * 100%);
+  max-width: none;
+  object-fit: cover;
+  opacity: var(--wash-light-paused);
+  transition: opacity var(--wash-lift) var(--curve-glide);
+}
+.ambient[data-playing] .ambientLight {
+  opacity: var(--wash-light-playing);
+}
+.ambientGlass {
+  --glass: var(--wash-paper, var(--pk-surface-sunken));
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--wash-angle),
+    color-mix(in srgb, var(--glass) var(--wash-glass-0), transparent) var(--wash-glass-0-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-1), transparent) var(--wash-glass-1-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-2), transparent) var(--wash-glass-2-at),
+    color-mix(in srgb, var(--glass) var(--wash-glass-3), transparent) var(--wash-glass-3-at)
+  );
+}

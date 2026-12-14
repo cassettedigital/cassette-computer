@@ -12,7 +12,8 @@
  * business (POST and DELETE /api/saves), and where it was made (Discover, a station, a page) goes with it.
  *
  * `round`: the bookmark alone in a circle, for a cover's actions (CoverActions.tsx): Cassette's glass ("glass"), a
- * partner page's own fill ("fill", or true), or the page's own line ("line": a song row's key, CoverActions' row form).
+ * partner page's own fill ("fill", or true), the page's own line ("line": a song row's key, CoverActions' row form), or
+ * nothing behind it ("word": the player's Save among its bare glyph keys, C-glyph-keys).
  * `song`: a song we can't name yet, kept as the song itself; `track`: a song from a record we carry.
  */
 
@@ -54,7 +55,7 @@ export function SaveRecord({
   title: string;
   signedIn: boolean;
   initial: boolean;
-  round?: boolean | "glass" | "fill" | "line";
+  round?: boolean | "glass" | "fill" | "line" | "word";
 }) {
   const target = saveTarget({ albumId, song, track });
   const on = useSaved(signedIn ? (target?.key ?? null) : null, initial);
@@ -65,6 +66,6 @@ export function SaveRecord({
     const done = on ? await removeIt(target.key, target.kind, target.id) : await saveIt(target.key, target.body);
     if (done === "signed-out") signIn();
   };
-  const look = round === "glass" || round === "line" ? round : round ? "fill" : "line";
+  const look = round === "glass" || round === "line" || round === "word" ? round : round ? "fill" : "line";
   return <SaveKey saved={on} onPress={() => void toggle()} name={title} round={!!round} look={look} />;
 }

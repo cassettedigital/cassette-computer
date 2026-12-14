@@ -1,0 +1,157 @@
+/*
+ * The one bone (Bone.tsx): how something on its way shows, on the website, in the account panes and in the Mac and
+ * Windows windows. The founder, 2026-11-17: "one really great placeholder/skeleton animation and layout system,
+ * implemented universally"; the look and the motion below are the ones signed off that day, moved into the kit
+ * unchanged (round skeletons, 2026-12-09). The rules:
+ *
+ *   - Its shape is the page's: a bone sits in the slot of the part it stands for (a key in its row, a cover in its
+ *     column, a line of type as tall as the letters it stands for), so what arrives lands where its bone stood. The
+ *     part lays its bones out, never a loading file.
+ *   - Nothing for a quick load: every bone waits 150ms before it shows, so a page that is nearly there never
+ *     flashes grey. Then the bones settle in over 200ms.
+ *   - One light, not twenty: a single soft band of light crosses the whole window, every bone at once (the
+ *     gradient is pinned to the window, so each bone shows its own slice of the same band). No bone pulses or
+ *     flickers on its own, and none is staggered.
+ *   - The paper's own ink: the track ink on the taste paper (light, dark, the desk's window), and anywhere
+ *     else a tenth of the text colour around it. Never a colour of its own.
+ *   - Still for anyone who asks for less motion.
+ *   - Nothing in it answers a pointer.
+ */
+
+/* a waiting set (Waiting): no box of its own, so the page's parts inside it lay out as they do on the page */
+.set,
+.held {
+  display: contents;
+}
+
+/* "Loading", for a screen reader only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* one bone */
+.bone {
+  /* the paper's track ink; anywhere without it, a tenth of the text colour around the bone, which always
+     reads against its own background */
+  --bone: var(--track, color-mix(in srgb, currentColor 10%, transparent));
+  /* the light: white, as strong as the paper lets it read. Its strength comes from the ink's lightness: a dark
+     ink (light paper) takes a clear glint (about 0.38), a light ink (dark paper) a softer one (about 0.10), so the
+     band is light passing over the bones on either paper, never a shadow */
+  --bone-light: oklch(from var(--ink-e, currentColor) 1 0 0 / calc(0.44 - l * 0.37));
+  display: block;
+  width: var(--bone-w, auto);
+  height: var(--bone-h, auto);
+  max-width: 100%;
+  border-radius: var(--r-small, 4px);
+  background-color: var(--bone);
+  background-image: linear-gradient(100deg, transparent 30%, var(--bone-light) 50%, transparent 70%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: 150vw 100%;
+  pointer-events: none;
+  user-select: none;
+  animation:
+    bone-arrive 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both,
+    bone-light 2.6s cubic-bezier(0.45, 0, 0.55, 1) 0.15s infinite;
+}
+/* the compact frames (the account panes, the Mac and Windows windows) paint the player kit's paper; the website paper's
+   names can still reach in from a page around the frame, in the other paper's ink (the keys' trap, button.module.css:
+   wave 4's CD rip screen drew light on light), so there the kit's own ink comes first, at the track's strength. Found
+   by the waiting plans (round skeletons, 2026-12-09): in a light window every bone drew the dark paper's track */
+:global([data-density="compact"]) .bone {
+  --bone: color-mix(in srgb, var(--pk-text-primary, currentColor) 12%, transparent);
+  --bone-light: oklch(from var(--pk-text-primary, currentColor) 1 0 0 / calc(0.44 - l * 0.37));
+}
+@keyframes bone-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bone-light {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -150vw 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    background-image: none;
+    animation: bone-arrive 0.01s linear 0.15s both;
+  }
+}
+
+/* a line of type: one line of the slot's own type (its font and line height come from the part's slot around it), the
+   bone as tall as the letters it stands for and sitting on the line's baseline, so a waiting line is exactly as tall as
+   the line of words that replaces it */
+.line {
+  display: block;
+  width: 100%;
+}
+.bone[data-shape="text"] {
+  display: inline-block;
+  vertical-align: baseline;
+  width: var(--bone-w, 100%);
+  height: var(--bone-h, 0.72em);
+}
+/* a cover: a square, the width of its slot */
+.bone[data-shape="cover"] {
+  width: var(--bone-w, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--r-cover, 3px);
+}
+.bone[data-shape="circle"] {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+/* the whole of the box it sits in, at its corners: a key's face (Button and PlayKey inside a waiting set), or a
+   picture's frame (below) */
+.bone[data-shape="fill"],
+.bone[data-shape="picture"] {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  border-radius: inherit;
+}
+
+/* a picture's frame (AlbumCover's): the whole of the box, at its corners, drawn just before the picture. It shows only
+   once that picture has waited: the root layout's landing script (apps/cassette/src/lib/covers-land.ts) marks a picture
+   data-waited when it has been on screen and still empty for 100ms, so a picture the browser already has never shows
+   one. When the picture arrives it fades in over the bone on the covers-landing motion, and the bone stays under it for
+   that long, then goes (the founder, 2026-12-14: "have a skeleton loader waiting there for it, have it come in a bit
+   more gently rather than just popping in"). Gone, it runs nothing, so a page of covers costs nothing once they are in.
+   One rule, as every page that draws a cover carries it: hidden but while its picture waits; shown at once, and when it
+   goes the transition holds it (display, allow-discrete) for as long as the cover takes to land */
+.bone[data-shape="picture"]:not(:has(~ img[data-waited]:not([data-landed]))) {
+  display: none;
+  transition: display var(--motion-cover) allow-discrete;
+}
+
+/* an opaque card of the page's paper under a bone (Bone's `paper`), for bones that overlap: the front one hides the ones
+   behind as the real things do (a fanned stack of covers; the navigator's review, 2026-12-09) */
+.paper {
+  display: block;
+  border-radius: var(--r-cover, 3px);
+  background: var(--bg, var(--pk-surface-base));
+}
+:global([data-density="compact"]) .paper {
+  background: var(--pk-surface-base, var(--bg));
+}
+
+/* a paragraph's lines, ragged at the end as text is */
+.text {
+  display: grid;
+}

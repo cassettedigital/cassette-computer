@@ -7,12 +7,16 @@ import type { CoverTrack } from "@/app/_taste/CoverActions";
 import type { BuyOption } from "@/app/(taste)/album/[slug]/types";
 import type { GalleryImage } from "@/app/components/ArtistGallery";
 import type { Playable } from "@/app/_taste/play";
+import type { PhotoSize } from "@/lib/images/picture";
+import type { NameFit } from "./name-fit";
 
 /** The artist's photo, a small circle beside the facts. */
 export type HeaderPhoto = {
   src: string; // https
   renderable: boolean; // on an allowed image host: ArtistPhoto (next/image); false: a plain <img>
   thumb: string | null; // a raw Commons file's small thumbnail, tried before the original
+  /** its stored size (its gallery row's), so the circle asks for it by its own shape (board #1457); absent when not stored */
+  size?: PhotoSize | null;
 };
 
 /** A cover in the header's stack, front first. */
@@ -63,11 +67,14 @@ export type KnownRow = {
   exemplars: { slug: string; title: string; cover: string }[];
 };
 /** An artist like this one: their photo, else their best-known cover, and what they share. */
-export type Neighbour = { slug: string; name: string; photo: string | null; cover: string | null; shares: string[] };
+export type Neighbour = { slug: string; name: string; photo: string | null; photoSize?: PhotoSize | null; cover: string | null; shares: string[] };
 
 export type ArtistPayload = {
   slug: string;
   name: string;
+  /** The name's widths in the display face, measured where the page is built (name-fit.ts), so the stylesheet fits it
+   *  from the first frame; absent for a name the face can't draw, which the page's code measures (useFitName). */
+  nameFit?: NameFit;
   /** From and Since, as labelled boxes, then their own website as a way out; only what is known. No genre. */
   facts: Array<{ k: string; v: string; href?: string }>;
   photo: HeaderPhoto | null;
@@ -79,6 +86,9 @@ export type ArtistPayload = {
   lead: { text: string; url: string | null; by: "wikipedia" | "artist" } | null;
   stack: StackCover[]; // at most 3, front first
   leadSlug: string | null;
+  /** The lead record's colour read off its cover where the page was built (_taste/colour-server.ts), so the page draws in
+   *  it from its first frame; absent when it couldn't be read there, and the browser reads it as before. */
+  leadColour?: string;
   albums: string[]; // every studio album's slug, most popular first (rules rankStudio): Preview plays them after the songs
   songs: SongItem[]; // best known, at most SONGS_MAX (10); the header's Preview plays them first, then `albums` (rules previewOf)
   records: RecordItem[]; // every release, oldest first, undated last (a prolific artist's most central CATALOG_MAX)

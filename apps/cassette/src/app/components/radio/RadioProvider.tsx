@@ -31,6 +31,7 @@ import {
   type ReactNode,
 } from "react";
 import type { RadioCatalog, RadioCatalogStation, RadioNowPlaying } from "@/lib/radio/types";
+import { AGAIN_MS, edgeRefreshing, older } from "@/lib/radio/live-copy";
 import { announceAudioLane, onOtherAudioLane } from "@/lib/audio-lane";
 import { inPanelFrame, type PanelHears, type PanelSays } from "@/lib/app-surface";
 import { useNoteNowPlaying } from "@/lib/diagnostics/now-playing";
@@ -316,21 +317,29 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     // in the panel the window polls, and says
     if (panelRef.current || !station || status !== "playing" || !station.hasNowPlaying) return;
     let alive = true;
-    const tick = async () => {
+    let again = 0;
+    const tick = async (follow: boolean) => {
       try {
         const r = await fetch(`/api/radio/now-playing?station=${encodeURIComponent(station.slug)}`, { cache: "no-store" });
         if (!r.ok) return;
+        // a stale copy: the edge is fetching a newer one behind it, so ask once more a moment later (lib/radio/live-copy)
+        if (follow && alive && edgeRefreshing(r)) {
+          window.clearTimeout(again);
+          again = window.setTimeout(() => void tick(false), AGAIN_MS);
+        }
         const d = (await r.json()) as RadioNowPlaying;
-        if (alive && d?.station === station.slug) setNowPlaying(d);
+        // and never an older reading of the station over the line the dock shows
+        if (alive && d?.station === station.slug) setNowPlaying((was) => (was?.station === d.station && older(d, was) ? was : d));
       } catch {
         /* the dock simply keeps the last line */
       }
     };
-    void tick();
-    const id = window.setInterval(tick, POLL_MS);
+    void tick(true);
+    const id = window.setInterval(() => void tick(true), POLL_MS);
     return () => {
       alive = false;
       window.clearInterval(id);
+      window.clearTimeout(again);
     };
   }, [station, status]);
 

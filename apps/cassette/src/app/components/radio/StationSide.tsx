@@ -25,7 +25,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { WordArt } from "@discovery/cassette-kit";
 import type { RadioMatch, RadioNowPlaying, RadioStationPage } from "@/lib/radio/types";
-import { rememberOnAir } from "./on-air-memory";
+import { AGAIN_MS, edgeRefreshing, older } from "@/lib/radio/live-copy";
+import { rememberOnAir, rememberPlayed } from "./on-air-memory";
 import s from "./station-side.module.css";
 
 /** How often a station looked into is read again while it stays in view. */
@@ -55,25 +56,43 @@ export function useStationPage(slug: string | null, song: string | null, primed 
   useEffect(() => {
     if (!slug) return;
     let gone = false;
-    const read = () => {
+    // the newest reading of the station this hook has had: an older copy never takes its place (lib/radio/live-copy)
+    let last: RadioNowPlaying | null = null;
+    let again = 0;
+    const read = (follow: boolean) => {
       if (document.visibilityState !== "visible") return;
       fetch(`/api/radio/station/${encodeURIComponent(slug)}`)
-        .then((r) => (r.ok ? (r.json() as Promise<RadioStationPage>) : null))
+        .then((r) => {
+          // a stale copy: the edge is fetching a newer one behind it, so ask once more a moment later for that one
+          if (follow && r.ok && edgeRefreshing(r) && !gone) {
+            window.clearTimeout(again);
+            again = window.setTimeout(() => read(false), AGAIN_MS);
+          }
+          return r.ok ? (r.json() as Promise<RadioStationPage>) : null;
+        })
         .then(
           (page) => {
             if (gone) return;
-            if (page) rememberOnAir(slug, page.live);
-            setGot((was) => (page || was?.slug !== slug ? { slug, page } : was));
+            if (page && older(page.live, last)) return;
+            if (page) {
+              last = page.live ?? last;
+              rememberOnAir(slug, page.live);
+              rememberPlayed(slug, page.recent);
+            }
+            setGot((was) =>
+              page && was?.slug === slug && older(page.live, was.page?.live) ? was : page || was?.slug !== slug ? { slug, page } : was,
+            );
           },
           () => {},
         );
     };
     if (skipFirst.current) skipFirst.current = false;
-    else read();
-    const id = window.setInterval(read, STATION_PAGE_MS);
+    else read(true);
+    const id = window.setInterval(() => read(true), STATION_PAGE_MS);
     return () => {
       gone = true;
       window.clearInterval(id);
+      window.clearTimeout(again);
     };
   }, [slug, song]);
   return slug && got?.slug === slug ? got.page : null;

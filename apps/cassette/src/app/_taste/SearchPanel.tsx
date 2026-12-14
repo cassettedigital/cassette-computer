@@ -47,6 +47,8 @@ export type SearchHit = {
   facts: string[];
   /** an artist's photo, drawn round */
   photo: string | null;
+  /** its stored size, so the round face asks for it by its own shape (board #1457) */
+  photoSize?: { w: number; h: number } | null;
   /** a cover, drawn square: a record's or a song's own, or an artist's best-known when they have no photo */
   image: string | null;
   /** what a face with no picture shows the first letter of */
@@ -101,6 +103,7 @@ export function toHits(ta: Pick<Typeahead, "artists" | "albums" | "songs" | "ord
       name: a.name,
       facts: shown([a.genre, place(a.country)]),
       photo: a.imageUrl ?? null,
+      photoSize: a.imageSize ?? null,
       image: a.cover ?? null,
       sleeve: a.name.replace(/^the\s+/i, ""),
       seconds: null,
@@ -264,11 +267,12 @@ function time(seconds: number | null): string {
  * record's or a song's cover; the kit's sleeve when there is nothing to show.
  */
 function Face({ hit, big }: { hit: SearchHit; big?: boolean }) {
-  const sizes = big ? "96px" : "64px";
+  // its box (searchpanel.module.css .face): 44px in a row, the top match's 72px (56px at a phone's width)
+  const sizes = big ? "(max-width: 640px) 56px, 72px" : "44px";
   if (hit.kind === "artist") {
     return (
       <span className={s.face} data-round="">
-        <ArtistPicture name={hit.name} photo={hit.photo} cover={hit.image} sizes={sizes} />
+        <ArtistPicture name={hit.name} photo={hit.photo} photoSize={hit.photoSize} cover={hit.image} sizes={sizes} />
       </span>
     );
   }
@@ -279,24 +283,11 @@ function Face({ hit, big }: { hit: SearchHit; big?: boolean }) {
   );
 }
 
-/** The round preview key at a song row's end: for the pointer (the keyboard's is Cmd/Ctrl-Enter). */
+/** The preview key at a song row's end, the one play key alone on the row (round play): for the pointer (the keyboard's
+    is Cmd/Ctrl-Enter), so it repeats what the row's Cmd-Enter does and is out of the tab order (echo). */
 function PreviewKey({ hit, st, onPress }: { hit: SearchHit; st: PreviewState; onPress: () => void }) {
-  const moving = st === "playing" || st === "loading";
-  return (
-    <button
-      type="button"
-      className={s.key}
-      tabIndex={-1}
-      aria-hidden="true"
-      title={moving ? "Pause" : `Preview ${hit.name}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onPress();
-      }}
-    >
-      <Glyph name={moving ? "pause" : "play"} size={14} />
-    </button>
-  );
+  const state: PlayState = st === "none" || st === "pending" ? "idle" : st;
+  return <PlayKey job="row" state={state} label={state === "playing" ? "Pause" : `Preview ${hit.name}`} echo onPress={onPress} />;
 }
 
 type RowProps = {

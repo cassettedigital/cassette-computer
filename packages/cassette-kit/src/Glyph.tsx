@@ -53,6 +53,7 @@ import {
   Disc,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { PLAY } from "./play.generated";
 
 export type Concept =
   | "home"
@@ -310,20 +311,16 @@ export function Glyph({ name, size = 16, filled }: { name: GlyphName; size?: num
   return <Lucide size={size} strokeWidth={2} aria-hidden="true" focusable="false" />;
 }
 
-/** The transport: filled, rounded joins, optically centred (play leans right like the disc's +1 inset). */
+/** The transport: filled, rounded joins. Play, pause and stop are the one play key's (tokens.json play, round play): the
+    triangle placed by its optical centre, its corners arcs, pause's bars and stop's square sharing them; drawn in a line
+    of words here, and in a key's room by PlayKey. */
 function Transported({ name, size }: { name: Transport; size: number }) {
   let d: string;
   switch (name) {
     case "play":
-      // a triangle's visual centre sits a third of the way in from its flat side, so the box is shifted
-      // right by 1 unit (x 7 to 19 rather than 6 to 18): it reads centred in a disc without any nudge
-      d = "M7 5.1c0-1 1.1-1.6 2-1.1l9.4 6.3c.8.5.8 1.7 0 2.2L9 18.9c-.9.6-2 0-2-1.1z";
-      break;
     case "pause":
-      d = "M6 4.5c0-.8.7-1.5 1.5-1.5h2c.8 0 1.5.7 1.5 1.5v15c0 .8-.7 1.5-1.5 1.5h-2C6.7 21 6 20.3 6 19.5zM13 4.5c0-.8.7-1.5 1.5-1.5h2c.8 0 1.5.7 1.5 1.5v15c0 .8-.7 1.5-1.5 1.5h-2c-.8 0-1.5-.7-1.5-1.5z";
-      break;
     case "stop":
-      d = "M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z";
+      d = PLAY.line[name];
       break;
     case "next":
       d = "M1.5 7.2c0-.9 1-1.4 1.7-.9l7.3 4.8c.7.4.7 1.4 0 1.8l-7.3 4.8c-.7.5-1.7 0-1.7-.9zM12 7.2c0-.9 1-1.4 1.7-.9L21 11.1c.7.4.7 1.4 0 1.8l-7.3 4.8c-.7.5-1.7 0-1.7-.9z";

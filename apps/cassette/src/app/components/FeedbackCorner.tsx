@@ -22,6 +22,9 @@
  *   - inside the iPhone app's web view or the account window's panel (html[data-surface="app"], CSS: the app is
  *     the frame),
  *   - in Admin and on the desk's pages opened in a browser.
+ *
+ * FeedbackCornerDoor (the root layout's) loads this key and its styling only for someone signed in, so no page waits on
+ * them before it paints (board #1454).
  */
 
 import { usePathname } from "next/navigation";

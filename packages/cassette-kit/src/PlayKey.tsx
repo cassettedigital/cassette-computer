@@ -10,32 +10,49 @@
  *   action   a page's play key with its words: "Preview album", "Play" (the action step, 48 on the website, the compact
  *            34 in the panes and windows); in a row of keys it gives way first (give "play": its short word, then its
  *            glyph)
- *   shelf    a Discover shelf's run key right after its name (D1: the named 26)
- *   card     the disc ending a wide card: On now, Resume, the sure result (40)
- *   row      the disc on a cover or at a row's end (34, 44 to hit)
- *   player   Now Playing's big disc (78, provisional: nothing was seen playing)
- *   over     the hover picture over art a click plays: a round disc three quarters of the art, at most 64 (tokens.json,
- *            control.overCover); a picture of what the click does, never a key of its own (aria-hidden, no pointer)
- *   number   the same picture where a track's number stands: the play triangle alone, in the page's accent
+ *   shelf    a Discover shelf's run key right after its name (D1: the named 26, the founder's filled round key)
+ *   card     the key ending a wide card: On now, Resume, Deep dive, the sure result, the dock (40)
+ *   row      the key at a row's end or on a tile's corner (34, 44 to hit)
+ *   player   Now Playing's big key (78)
+ *   cover    the key in the middle of a picture a press plays, the shared song's arrival (the over-a-cover size, 64)
+ *   over     the hover picture over art a click plays: a disc three quarters of the art, at most 64 (tokens.json,
+ *            control.overCover); a picture of what the click does, never a key of its own (aria-hidden, no pointer).
+ *            `always` shows it without a pointer (a video's still, waiting for its first press)
+ *   number   the same picture where a track's number stands: the row's triangle alone, in the page's accent, centred on
+ *            the middle of the capitals of the line it stands in (the song's name, where the number shares its line:
+ *            its host sets --play-line-font to the name's font; else the number's own line)
+ *
+ * One model (round play; the founder, 2026-12-09, and their pick "B, paper glass"; tokens.json play): one triangle,
+ * play.triangle.share of the key's room, its drawing written once (play.generated.ts). The backdrop is one question,
+ * answered by the part that places the key and never by a screen: a picture under it (`on="picture"`: a tile's cover, a
+ * station's art, a video's still) takes the paper glass; anything else (`on="calm"`, the default: a card, a row, the
+ * player) takes nothing, the triangle alone in the page's ink, a wash of the ink growing in behind it while pointed at.
  *
  * `state` is this key's music as the player sees it: not docked (idle), loading, playing or paused. A live stream
  * (`live`) stops rather than pauses. A key says what pressing it does, on the website and in the windows alike (the
- * design navigator's call, 2026-11-25): its verb while nothing of it is docked, "Pause" while it plays or loads ("Stop"
- * for a live station), "Resume" while it's paused. What is playing is shown by the orange bars and the lit cover.
+ * design navigator's call, 2026-11-25): its verb while nothing of it is docked, "Pause" while it plays ("Stop" for a
+ * live station), "Resume" while it's paused. While it loads it shows the action a press takes, with the loading arc
+ * round its edge (the design navigator, 2026-12-11): a press on a loading song plays it, so its triangle and its verb;
+ * a press on a station still tuning in stops it, so Stop. What is playing is shown by the orange bars and the lit cover.
  */
 
 import type { ReactNode } from "react";
-import { buttonClass } from "./button-class";
+import { Bone, useWaiting } from "./Bone";
+import { buttonClass, waitingKeyClass } from "./button-class";
 import { Glyph } from "./Glyph";
+import { PLAY } from "./play.generated";
 import { Say } from "./Say";
-import k from "./kit.module.css";
 import o from "./playover.module.css";
 import p from "./playkey.module.css";
 
 /** This key's music, as the player sees it. */
 export type Playing = "idle" | "loading" | "playing" | "paused";
 
-export type PlayJob = "action" | "shelf" | "card" | "row" | "player" | "over" | "number";
+export type PlayJob = "action" | "shelf" | "card" | "row" | "player" | "cover" | "over" | "number";
+
+/** What lies under a key without words, as the part that places it knows: a picture (a cover, a photo, a station's art,
+    a video's still) takes the glass; anything else nothing (tokens.json play, round play). */
+export type PlayGround = "picture" | "calm";
 
 type Pressed = {
   state: Playing;
@@ -50,7 +67,8 @@ type Pressed = {
   label?: string;
   /**
    * A key that repeats what the thing it sits on already does (the search panel's top result, whose whole row is the
-   * control): out of the tab order and unread, still there for a pointer.
+   * control): out of the tab order and unread, still there for a pointer. A key without words says what it does as
+   * its tooltip instead (its label), the one way to read its name.
    */
   echo?: boolean;
 };
@@ -67,8 +85,10 @@ export type PlayKeyProps =
       /** Every `word` it may say, held like its verb so the key never grows when one comes ("Try again"). */
       states?: string[];
     } & Pressed)
-  | ({ job: "shelf" | "card" | "row" | "player"; label: string } & Pressed)
-  | { job: "over" }
+  | ({ job: "shelf"; label: string } & Pressed)
+  | ({ job: "card" | "row" | "player"; label: string; on?: PlayGround } & Pressed)
+  | ({ job: "cover"; label: string } & Pressed)
+  | { job: "over"; always?: boolean }
   | { job: "number"; align?: "start" | "end" | "center" };
 
 /** A tile's or a station's play as the player kit says it (the glyph showing: play, pause or stop), as the play key's. */
@@ -76,13 +96,23 @@ export function fromGlyph(glyph: "play" | "pause" | "stop"): { state: Playing; l
   return { state: glyph === "play" ? "idle" : "playing", live: glyph === "stop" };
 }
 
-const glyphOf = (state: Playing, live?: boolean) => (state === "playing" || state === "loading" ? (live ? "stop" : "pause") : "play");
+/** The glyph of what a press does: Pause (Stop live) while it plays; while it loads, play, or Stop for a station tuning in. */
+const glyphOf = (state: Playing, live?: boolean) => (state === "playing" || (state === "loading" && live) ? (live ? "stop" : "pause") : "play");
 
 /** What pressing the key does, in its words. */
 function wordsOf(state: Playing, verb: string, live?: boolean): string {
-  if (state === "idle") return verb;
+  if (state === "idle" || (state === "loading" && !live)) return verb;
   if (state === "paused") return "Resume";
   return live ? "Stop" : "Pause";
+}
+
+/** play, pause or stop in a key's room (play.generated.ts): drawn at the room's size, the triangle the model's share of it. */
+function InRoom({ glyph }: { glyph: "play" | "pause" | "stop" }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={PLAY.room[glyph]} />
+    </svg>
+  );
 }
 
 const stop = (e: { preventDefault(): void; stopPropagation(): void }) => {
@@ -91,22 +121,29 @@ const stop = (e: { preventDefault(): void; stopPropagation(): void }) => {
 };
 
 export function PlayKey(props: PlayKeyProps): ReactNode {
+  // inside a waiting set the action key draws its waiting form (Bone.tsx): its own box, its words held unseen
+  const waiting = useWaiting();
   if (props.job === "over") {
     return (
-      <span className={o.over} aria-hidden="true">
-        <span className={o.face}>
-          <Glyph name="play" />
+      <span className={o.over} data-always={props.always || undefined} aria-hidden="true">
+        <span className={o.face} data-play-glass="">
+          <InRoom glyph="play" />
         </span>
       </span>
     );
   }
   if (props.job === "number") {
     return (
-      <span className={o.over} data-bare="" data-align={props.align ?? "start"} aria-hidden="true">
-        {/* the triangle drawn tight to its own box, so it starts exactly where the number does */}
-        <svg className={o.tri} viewBox="0 0 16 18" focusable="false">
-          <path d="M1.5 1.9C1.5 1 2.5.4 3.3.9l11.6 7.2c.8.5.8 1.6 0 2.1L3.3 17.1c-.8.5-1.8-.1-1.8-1V1.9z" />
-        </svg>
+      <span className={o.over} data-play-number="" data-align={props.align ?? "start"} aria-hidden="true">
+        {/* a line in the number's own font, so its baseline is the number's; the anchor on it carries the name's font
+            (--play-line-font), and the triangle stands centred on the middle of that font's capitals (play.css) */}
+        <span data-play-line="">
+          <span data-play-at="">
+            <svg data-play-tri="" viewBox={PLAY.tight.viewBox} focusable="false">
+              <path d={PLAY.tight.play} />
+            </svg>
+          </span>
+        </span>
       </span>
     );
   }
@@ -117,6 +154,34 @@ export function PlayKey(props: PlayKeyProps): ReactNode {
   if (props.job === "action") {
     const verb = props.verb ?? "Play";
     const word = props.word ?? wordsOf(state, verb, live);
+    // the key holds the room of its widest words across its states (its verb, Pause or Stop, Resume), so the keys beside
+    // it never move when the music starts or stops (E-eyeline). Each state's glyph and words travel together, centred as
+    // one in that room; the states it isn't in sit unseen in the same place, each giving way with the row as the shown
+    // one does
+    const words = (
+      <span className={p.words}>
+        <span className={p.face}>
+          <Glyph name={glyph} />
+          <Say whole={word} short={state === "idle" && !props.word ? props.short : undefined} />
+        </span>
+        {[verb, live ? "Stop" : "Pause", "Resume", ...(props.states ?? [])]
+          .filter((w, i, all) => w !== word && all.indexOf(w) === i)
+          .map((w) => (
+            <span key={w} className={`${p.face} ${p.held}`} aria-hidden="true">
+              <Glyph name={glyph} />
+              <Say whole={w} short={w === verb ? props.short : undefined} />
+            </span>
+          ))}
+      </span>
+    );
+    if (waiting) {
+      return (
+        <span className={waitingKeyClass} data-give="play" data-waiting="" aria-hidden="true">
+          <Bone shape="fill" />
+          {words}
+        </span>
+      );
+    }
     return (
       <button
         type="button"
@@ -133,24 +198,7 @@ export function PlayKey(props: PlayKeyProps): ReactNode {
           onPress?.();
         }}
       >
-        {/* the key holds the room of its widest words across its states (its verb, Pause or Stop, Resume), so the keys
-            beside it never move when the music starts or stops (E-eyeline). Each state's glyph and words travel
-            together, centred as one in that room; the states it isn't in sit unseen in the same place, each giving way
-            with the row as the shown one does */}
-        <span className={p.words}>
-          <span className={p.face}>
-            <Glyph name={glyph} />
-            <Say whole={word} short={state === "idle" && !props.word ? props.short : undefined} />
-          </span>
-          {[verb, live ? "Stop" : "Pause", "Resume", ...(props.states ?? [])]
-            .filter((w, i, all) => w !== word && all.indexOf(w) === i)
-            .map((w) => (
-              <span key={w} className={`${p.face} ${p.held}`} aria-hidden="true">
-                <Glyph name={glyph} />
-                <Say whole={w} short={w === verb ? props.short : undefined} />
-              </span>
-            ))}
-        </span>
+        {words}
       </button>
     );
   }
@@ -174,23 +222,31 @@ export function PlayKey(props: PlayKeyProps): ReactNode {
       </button>
     );
   }
+  // card, row, player and cover: the triangle in its room, glass over a picture, nothing on calm ground
+  const on: PlayGround = props.job === "cover" ? "picture" : (props.on ?? "calm");
+  const loading = busy || state === "loading";
   return (
     <button
       type="button"
-      className={`${k.disc} ${p.disc}`}
+      className={p.disc}
+      data-play-disc=""
       data-job={props.job}
+      data-on={on}
       data-state={glyph}
-      data-busy={busy || undefined}
+      data-busy={loading || undefined}
       aria-label={label}
       aria-pressed={playing}
+      aria-busy={loading || undefined}
       disabled={disabled}
+      {...quiet}
+      title={echo ? label : undefined}
       onClick={(e) => {
         stop(e);
         onPress?.();
       }}
     >
-      <span className={k.discFace}>
-        <Glyph name={glyph} />
+      <span className={p.discFace} data-play-face="" data-play-glass={on === "picture" ? "" : undefined}>
+        <InRoom glyph={glyph} />
       </span>
     </button>
   );

@@ -11,6 +11,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlbumCover } from "@/app/components/AlbumCover";
+import { BAND_TILE } from "@/app/_taste/frame-sizes";
 import { KitProvider, RecordTile, SectionHead, tokens as kit } from "@discovery/cassette-kit";
 import { SiteLink } from "@/app/_taste/kit-link";
 import { Sleeve } from "@/app/_taste/Sleeve";
@@ -20,7 +21,7 @@ import type { AlbumPage, MoreByItem } from "./types";
 import a from "./album.module.css";
 
 /** The covers' size for both rows of the band (More by, Albums like): its column, a few columns to the page. */
-export const BAND_COVER = { size: 160, sizes: "(max-width: 760px) 120px, 170px" };
+export const BAND_COVER = { size: 160, sizes: BAND_TILE };
 
 /** A record's art in the band: its cover at the band's size, else its name typeset in its sleeve. */
 function Art({ m }: { m: MoreByItem }) {

@@ -141,8 +141,7 @@ export function RailAccountMenu({
           <Link href={accountHref} onClick={() => setOpen(false)} className={styles.item}>
             Account
           </Link>
-          {/* a member's three links (BUG-957). The page is the website's own: the desktop app has no database to
-              make them, so there it opens in the browser, which asks them to sign in if it hasn't been */}
+          {/* Share Cassette: the website's own page (BUG-957), so in the desktop app it opens in the browser */}
           <Link
             href="/account/invites"
             onClick={(e) => {
@@ -154,7 +153,7 @@ export function RailAccountMenu({
             }}
             className={styles.item}
           >
-            Invite friends
+            Share Cassette
           </Link>
           {/* the one Feedback door every menu shares (components/feedback-door) */}
           <button

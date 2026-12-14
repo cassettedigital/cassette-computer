@@ -14,6 +14,8 @@ export type LaneRecord = {
   slug: string;
   title: string;
   artist: string;
+  /** the record's artist, for a listener's taps (lib/discover/taps-rules.ts keeps); absent on older kept pages */
+  artistId?: number;
   /** Why this record is on the row, for a row about its artists (New names): "On Lantis". */
   why?: string | null;
   cover: string | null;

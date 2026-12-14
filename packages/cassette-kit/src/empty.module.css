@@ -32,8 +32,8 @@
 }
 .advice b {
   margin-right: var(--space-4);
-  font: var(--t-button);
-  letter-spacing: var(--t-button-track);
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
   text-transform: uppercase;
   color: var(--ink-e);
 }

@@ -5,7 +5,9 @@
  * Known for, artists like them) on one unbroken run of the flat stock, then the photo's credit when one
  * is owed. Artists like may come as `like`, a promise the server is still working out: it streams in last, so
  * the page shows without waiting on it (the desk hands it in `p`, whole). The lead record's colour, read off its cover (the same accent its own page shows), is the
- * page's record colour: it fills the Known for bars and lights the View menu's current row. `surface` is
+ * page's record colour: it fills the Known for bars and lights the View menu's current row. It comes with the page
+ * (`leadColour`, read where the page is built), so the page draws in it from its first frame (board card 1451); a page
+ * built without it reads it in the browser as before. `surface` is
  * the window it is drawn in: the claim line is the website's alone, as an album's share key is (the founder's
  * Decision 6, lib/app-surface.ts); the artist's Save key is in every window (the founder, 2026-11-23, board #1162).
  */
@@ -19,14 +21,13 @@ import k from "@/app/_taste/taste.module.css";
 import { ArtistsLike } from "./ArtistsLike";
 import { Intro } from "./Intro";
 import { KnownFor } from "./KnownFor";
-import { Records } from "./Records";
+import { Records, RecordsView } from "./Records";
 import { Songs } from "./Songs";
 import type { ArtistPayload, PhotoCredit } from "../_lib/types";
 import { cleanPhotoCredit } from "@/lib/photo-credit";
 import s from "./artist.module.css";
-import { ArtistRowsSkeleton } from "@/app/_taste/ArtistRows";
-import { SectionHead } from "@discovery/cassette-kit";
-import { Skeleton } from "@/app/_taste/Skeleton";
+import { ArtistRows } from "@/app/_taste/ArtistRows";
+import { SectionHead, Waiting } from "@discovery/cassette-kit";
 
 /** "Photo: Gruesome Gary · CC BY-SA 4.0 · Wikimedia Commons" (artist-taste/a/[slug]/Opener.tsx:135-159). */
 function Credit({ c }: { c: PhotoCredit }) {
@@ -89,18 +90,18 @@ function LikeShelf({ name, like, band }: { name: string; like: Promise<Like>; ba
   return band ? <div className={`${k.own} ${s.ownRun}`}>{shelf}</div> : shelf;
 }
 
-/** Artists like while the server works it out: its head and its rows as the shared skeleton's bones, in the
- *  shelf's own section, so the shelf lands where they stood instead of appearing from nothing under the page. */
+/** Artists like while the server works it out: its own section, its head and its rows in their waiting forms (inside
+ *  the kit's Waiting), so the shelf lands where they stood instead of appearing from nothing under the page. */
 function LikeShelfWaiting({ band }: { band: boolean }) {
   const shelf = (
-    <section className={s.ownSec} aria-busy="true" aria-label="Artists like them, on their way">
-      <div className={k.wrap}>
-        <SectionHead id="like-waiting">
-          <Skeleton shape="text" w="min(15em, 70%)" />
-        </SectionHead>
-        <ArtistRowsSkeleton big />
-      </div>
-    </section>
+    <Waiting label="Artists like them, on their way">
+      <section className={s.ownSec}>
+        <div className={k.wrap}>
+          <SectionHead id="like-waiting" />
+          <ArtistRows big />
+        </div>
+      </section>
+    </Waiting>
   );
   return band ? <div className={`${k.own} ${s.ownRun}`}>{shelf}</div> : shelf;
 }
@@ -112,6 +113,7 @@ export function ArtistBody({ p, like, surface = "web" }: { p: ArtistPayload; lik
   const colours = useCoverColours(
     p.records.map((r) => ({ key: r.slug, src: r.coverSmall ?? r.cover })),
     [p.leadSlug, ...wanted],
+    p.leadSlug && p.leadColour ? { [p.leadSlug]: p.leadColour } : undefined,
   );
   // no colour at all (a grey or missing cover): the page keeps its own, the paper's ink (D12)
   const read = p.leadSlug ? colours[p.leadSlug] : undefined;
@@ -147,6 +149,19 @@ export function ArtistBody({ p, like, surface = "web" }: { p: ArtistPayload; lik
           {surface === "web" && <Claim slug={p.slug} name={p.name} claim={p.creator.claim} />}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The page in its waiting form (its loading.tsx, inside the kit's Waiting): the page's own header and records with
+ * nothing in them yet, each laying its bones out in its own slots (round skeletons, 2026-12-09).
+ */
+export function ArtistWaiting({ surface = "web" }: { surface?: Surface }) {
+  return (
+    <div className={s.page}>
+      <Intro surface={surface} />
+      <RecordsView />
     </div>
   );
 }

@@ -384,8 +384,7 @@ function readSurroundings(): Record<string, unknown> {
  *
  * Unlike an automatic report, a note is awaited: it resolves true once the report
  * is stored (the screenshot, if any, keeps uploading after), and false if it
- * didn't get there, so the note box only says thanks for a note that landed and
- * the account window's Invite friends can look the moment it has. Never throws.
+ * didn't get there, so the note box only says thanks for a note that landed. Never throws.
  */
 export async function submitWebFeedback(userMessage: string, opts: FeedbackOptions = {}): Promise<boolean> {
   if (typeof window === "undefined") return false;

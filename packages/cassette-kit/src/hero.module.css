@@ -1,0 +1,229 @@
+/*
+ * A record's head in the panes and the windows (Hero.tsx), drawn from the tokens with the iPhone app's geometry, as every
+ * kit part is (tile.module.css says how). Its own sheet, so only a page that draws one waits for it (board #1479).
+ */
+
+/* ── the hero (GenericDetailTableHeader): side by side on a computer, stacked when narrow ── */
+.hero {
+  --hero-line: var(--hold-line); /* the coming line's one line, its room held (tokens.json hold.line: the meta face's line) */
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--pk-hero-cover) minmax(0, 1fr);
+  align-items: end;
+  gap: 36px;
+  padding: 8px 0 28px;
+}
+.heroArt {
+  position: relative;
+  z-index: 1;
+  /* the words sit on the cover's foot, but a long name that runs taller meets its top instead: the
+     title never rises above the cover (the album page's opener and Home's big card do the same) */
+  align-self: start;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pk-r-artwork-tile);
+  background: var(--pk-surface-elevated);
+  /* the cover's shadow (the founder, 2026-11-06: no blur behind it, "just a big, gentle drop shadow with
+     a smidge of the album's color"); the side view's cover wears the same one (desk .lookArt) */
+  box-shadow:
+    0 34px 64px -20px color-mix(in srgb, var(--pk-tint-glow, var(--pk-tint-neutral-glow)) 18%, rgb(0 0 0 / 0.5)),
+    0 8px 18px -8px rgb(0 0 0 / 0.32);
+}
+/* a cover with something tucked behind it (Hero's `peek`): the stage takes the cover's place in the
+   grid and doesn't clip, so what's behind can show past the cover's edge */
+.heroStage {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  display: block;
+}
+.heroStage > .heroArt {
+  position: relative;
+  display: block;
+  z-index: 1;
+}
+.heroArt[data-kind="playlist"] {
+  border-radius: var(--pk-r-artwork-row);
+}
+.heroArt[data-kind="station"] {
+  border-radius: var(--pk-shape-station);
+}
+.heroArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the cover's finish: a one-pixel glassy edge and one faint diagonal sheen, over the picture and under
+   anything laid on it (a "Change cover" word sits above at z-index 2) */
+.heroArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.14) 50%, transparent 62%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  pointer-events: none;
+}
+/* the words beside the cover (the founder's "grows up", 2026-11-24, audit round 2): the column is the cover's
+   own height, the pills sit on its foot and the artist and facts just above them, the same place on every record.
+   The name sits on the artist and takes the change: extra lines climb, and past its room it steps down to the
+   section heading's size (Hero's useFitName); past that it wraps for every line and the head grows, never cut on its
+   own page (the founder, 2026-11-27). A page with a coming line holds one line's room on the cover's top edge in every
+   state, so a note never moves anything. */
+.heroText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  height: var(--pk-hero-cover);
+}
+.heroLine {
+  flex: none;
+  display: block;
+  box-sizing: content-box;
+  width: 100%;
+  height: var(--hero-line);
+  margin-bottom: auto;
+  padding-bottom: var(--pk-hero-line-to-meta);
+  overflow: hidden;
+  font: var(--pk-t-meta);
+  line-height: var(--hero-line);
+  letter-spacing: var(--pk-k-meta);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-secondary);
+}
+.heroLine a,
+.heroLine button,
+.heroLine [data-link] {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--pk-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.heroTitle {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--pk-text-primary);
+}
+/* one size down: the section heading's size, never smaller in the windows (the founder, 2026-11-24) */
+.heroTitle[data-step] {
+  font: var(--pk-t-shout);
+  letter-spacing: var(--pk-k-shout);
+}
+/* past the floor, every line (the founder, 2026-11-27: "we should always print it in full"): the name is never cut on
+   its own page. The words' column stops holding to the cover's height, so the head grows, by at least a row gap so the
+   pills clearly leave the cover's foot; the cover meets the column's top (the title never rises above the cover) */
+.heroTitle[data-grow] {
+  flex: none;
+  overflow: visible;
+}
+.heroText:has(> .heroTitle[data-grow]) {
+  height: auto;
+  min-height: calc(var(--pk-hero-cover) + var(--hold-grow-by)); /* a row gap at least (tokens.json hold.growBy) */
+}
+.heroAnswer,
+.heroMeta {
+  flex: none;
+  max-width: 100%;
+}
+/* a planned head (one with a coming line: the disc's page) holds its artist and facts to one line each, cut, so the
+   artist sits in one place on every record; the other heads keep their lines until wave 5's record head (S4) */
+.hero[data-line] .heroAnswer,
+.hero[data-line] .heroMeta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.heroAnswer {
+  margin-top: var(--pk-hero-title-to-line);
+  font: var(--pk-t-answer);
+  letter-spacing: var(--pk-k-answer);
+  color: var(--pk-tint-text, var(--pk-tint-neutral-text));
+}
+.heroMeta {
+  margin-top: var(--pk-hero-line-to-meta);
+  font: var(--pk-t-meta);
+  letter-spacing: var(--pk-k-meta);
+  text-transform: uppercase;
+  color: var(--pk-text-secondary);
+}
+.heroPills {
+  flex: none;
+  display: block;
+  width: 100%;
+  margin-top: var(--pk-hero-meta-to-pills);
+}
+/* the cover on top: on a planned head (the disc's page), the coming line on the cover's top edge, then the cover,
+   then a name zone of three lines (the founder: room for three lines when the picture is on top) with the name on its
+   foot, on its artist; the other heads keep today's stack until their waves (5 and 6) */
+@container (width < 620px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .hero[data-line] {
+    padding-top: calc(var(--hero-line) + var(--pk-hero-line-to-meta));
+  }
+  .heroArt {
+    width: var(--pk-hero-cover);
+  }
+  .heroStage {
+    width: var(--pk-hero-cover);
+  }
+  .heroStage > .heroArt {
+    width: 100%;
+  }
+  .heroText {
+    position: static;
+    align-items: center;
+    width: 100%;
+    height: auto;
+  }
+  .heroLine {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+  }
+  .hero[data-line] .heroTitle {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    height: calc(var(--hold-stacked-lines) * 1.05 * 36px); /* three lines of the name (tokens.json hold.stackedLines) */
+  }
+  /* the cover on top: a planned head's three-line zone grows for a name past its floor, and the column has no cover's
+     height to clear */
+  .hero[data-line] .heroTitle[data-grow] {
+    height: auto;
+  }
+  .heroText:has(> .heroTitle[data-grow]) {
+    min-height: 0;
+  }
+  .heroPills > * {
+    margin-inline: auto;
+  }
+}

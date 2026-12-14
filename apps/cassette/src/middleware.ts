@@ -25,6 +25,12 @@
  * Both shapes hand a let-through /dashboard request's address to the dashboard layout
  * (withLibraryPath, lib/desk/library-path-header). What they allow and block is unchanged.
  *
+ * On the website, an artist or album address with a character no address has is answered here, before any page
+ * is built (board card 1456): to the not-found page, or to the page's own address (the query kept) when decoding
+ * makes it one. The pages are built once an hour and kept, so otherwise each such address would be built and
+ * stored as well. The matcher brings only those addresses here; a page's own address never runs this. A capital
+ * letter alone doesn't come here: Vercel matches without regard to case, so the page's layout answers it (a 308).
+ *
  * Rules (lib/web-middleware.ts, where the website's shape is made, so the paired app's copy carries none of
  * the website's sign-in):
  * - /dashboard/* → requires authentication (isCreator checked in page component)
@@ -37,8 +43,9 @@
  * - /claim/* → public (claiming is an email we receive; account made at grant)
  * - /download → public (get-the-apps index); /download/[saleId] → requires auth (purchase verification)
  * - /purchase/* → requires authentication
- * - /mixtape/* → retired (dev-only in lib/routes/visibility.ts, 2026-11-08); the maker and the feed check
- *   sign-in themselves on a dev server
+ * - /mixtape/* → retired (dev-only in lib/routes/visibility.ts, 2026-11-08); the feed checks sign-in itself on a
+ *   dev server, and /mixtape forwards to /desk since the AI maker behind it was retired (2026-12-13; its route
+ *   api/playlist/generate answers 410)
  * - /api/playlist/* → requires authentication
  * - /api/library/* → requires authentication
  * - /api/taste-profile/* → requires authentication
@@ -47,15 +54,35 @@
  */
 
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
 import { withLibraryPath } from "@/lib/desk/library-path-header";
 import { localRequestRefusal } from "@/lib/desktop-local-guard";
 import { webMiddleware } from "@/lib/web-middleware";
+import { entityAddressFix } from "@/lib/routes/entity-pages";
+import { isSlug } from "@/app/_taste/links";
 
 // Presence of a per-device bearer (set at RUNTIME by run-token-mode.sh / the
 // shipped shell — read here at module load, i.e. server start) flips this
 // server into a token-authenticated desktop client with no local database.
 const IS_TOKEN_MODE = !!process.env.CASSETTE_PLAYER_TOKEN?.trim();
+
+const ENTITY_PAGE = /^\/(artist|album)\//;
+
+/** An artist or album address that isn't a page's own, answered before any page is built (lib/routes/entity-pages.ts). */
+function entityAddress(req: NextRequest): NextResponse {
+  const fix = entityAddressFix(req.nextUrl.pathname, isSlug);
+  if (!fix) return NextResponse.next();
+  const url = req.nextUrl.clone();
+  if (fix === "missing") {
+    // the site's own not-found, built once with the site, never per address
+    url.pathname = "/_not-found";
+    return NextResponse.rewrite(url);
+  }
+  url.pathname = fix.to;
+  return NextResponse.redirect(url, 308);
+}
+
+const web: ((req: NextRequest, ev: NextFetchEvent) => unknown) | null = IS_TOKEN_MODE ? null : webMiddleware();
 
 export default IS_TOKEN_MODE
   ? // Token IS the identity: skip the (stubbed) session gate on every matched
@@ -70,7 +97,9 @@ export default IS_TOKEN_MODE
       }
       return NextResponse.next();
     })
-  : webMiddleware();
+  : function middleware(req: NextRequest, ev: NextFetchEvent) {
+      return ENTITY_PAGE.test(req.nextUrl.pathname) ? entityAddress(req) : web!(req, ev);
+    };
 
 export const config = {
   matcher: [
@@ -90,5 +119,8 @@ export const config = {
     "/download/:path+",
     "/purchase/:path*",
     "/api/user/:path*",
+    // an artist or album address that isn't a page's own (lib/routes/entity-pages.ts NOT_OWN_SEGMENT)
+    "/artist/:slug([^/]*[^a-zA-Z0-9/-][^/]*)",
+    "/album/:slug([^/]*[^a-zA-Z0-9/-][^/]*)",
   ],
 };

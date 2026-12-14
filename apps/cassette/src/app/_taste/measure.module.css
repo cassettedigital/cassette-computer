@@ -1,6 +1,6 @@
 /*
  * The one measured bar (P10): a 1px track at ink-4, a 3px fill in the record's colour, an optional 10px
- * dot and an optional tick for "their usual". It fills once when its list scrolls in.
+ * dot and an optional tick for "their usual". Inside a row that rises, it fills on that row's scroll in.
  */
 .measure {
   position: relative;
@@ -26,17 +26,12 @@
   margin-top: -1.5px;
   border-radius: 2px; /* corner: art (a meter line) */
   background: var(--ink-3);
-  transform: scaleX(0);
   transform-origin: var(--origin);
-  transition:
-    transform 0.9s var(--touch) calc(var(--i) * 80ms),
-    background-color 0.2s;
+  transition: background-color 0.2s;
 }
 .rail {
   position: absolute;
   inset: 0;
-  transform: translateX(calc(var(--shift) * 100%));
-  transition: transform 0.9s var(--touch) calc(var(--i) * 80ms);
 }
 .dot {
   position: absolute;
@@ -85,16 +80,34 @@
   translate: 0 0;
 }
 
-/* the focal fill: once the list it sits in has scrolled in */
-:where([data-shown]) .fill,
-:where([data-shown]) .rail {
-  transform: none;
+/* the focal fill, on the scroll: inside a row that rises (data-reveal), the fill grows out of `from` and the dot rides
+   in from it over the row's own rise (its view timeline, --rise, and the same run: cassette-kit src/rise.css), on the
+   touch curve the founder kept for the bars. At rest, and wherever there is no rise, the bar is drawn full. */
+@supports (animation-timeline: view()) and (animation-range: entry 0%) {
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-reveal]) .fill,
+    :where([data-reveal]) .rail {
+      animation-duration: auto;
+      animation-timing-function: var(--curve-touch);
+      animation-fill-mode: both;
+      animation-timeline: --rise;
+      animation-range: entry 0% entry var(--rise-run);
+    }
+    :where([data-reveal]) .fill {
+      animation-name: grow;
+    }
+    :where([data-reveal]) .rail {
+      animation-name: ride;
+    }
+  }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .fill,
-  .rail {
-    transform: none;
-    transition: none;
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ride {
+  from {
+    transform: translateX(calc(var(--shift) * 100%));
   }
 }

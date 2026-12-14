@@ -4,8 +4,8 @@
  * pointed at, names its record in a small label above it (the masthead's own key label; the founder,
  * 2026-11-17: "so I can see what album I'm hovering on").
  * The weight is the shared measured bar (the album meter's own), in the lead record's colour. The bars
- * are the page's one focal motion: they fill once when the list scrolls in (the shell marks it
- * data-shown), and stand full at once for anyone who asks for less motion.
+ * are the page's one focal motion: each row rises on the scroll as it comes in (the kit's one rise) and
+ * its bar fills with it; they stand full and still for anyone who asks for less motion.
  */
 
 import type { CSSProperties } from "react";
@@ -25,9 +25,9 @@ export function KnownFor({ rows }: { rows: KnownRow[] }) {
         <SectionHead id="known-title">
           Known for
         </SectionHead>
-        <ol className={s.known} data-reveal style={{ "--rows": Math.ceil(rows.length / 2) } as CSSProperties}>
-          {rows.map((row, i) => (
-            <li key={row.id}>
+        <ol className={s.known} style={{ "--rows": Math.ceil(rows.length / 2) } as CSSProperties}>
+          {rows.map((row) => (
+            <li key={row.id} data-reveal>
               <span className={s.trait}>
                 {row.label}
                 <small>{row.category}</small>
@@ -37,14 +37,14 @@ export function KnownFor({ rows }: { rows: KnownRow[] }) {
                   {row.exemplars.map((e) => (
                     <span key={e.slug} className={s.ex} data-tip={e.title}>
                       <Link href={albumHref(e.slug)} aria-label={e.title}>
-                        <Sleeve src={e.cover} title={e.title} small />
+                        <Sleeve src={e.cover} title={e.title} small sizes="28px" />
                       </Link>
                     </span>
                   ))}
                 </span>
               )}
               <span className={s.weight}>
-                <Measure to={row.weight} i={i} />
+                <Measure to={row.weight} />
               </span>
             </li>
           ))}

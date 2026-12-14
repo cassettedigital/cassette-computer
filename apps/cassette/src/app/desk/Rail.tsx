@@ -34,7 +34,8 @@ import { Glyph, Rows, Segmented, TrackRow, useMenu, type MenuEntry, Button, Play
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer } from "@/app/(taste)/_kit/player";
 import { Art, PlaylistArt, albumCovers, trackCovers } from "./Art";
-import { playlistPlayed, playlistSongs, playlistSongsNow, readPlaylistSongs } from "./playlists";
+import { playlistSongs, playlistSongsNow, readPlaylistSongs } from "./playlists";
+import type { QueueFrom } from "./queue-source";
 import { useAside, useDesk, type Look } from "./DeskShell";
 import { useStationSave } from "./saved-stations";
 import { useStationMenu } from "./station-menu";
@@ -77,7 +78,7 @@ function Offline() {
  *  its number plays from it, a right click adds the picked songs, a drag carries them. Every list counts;
  *  a record's own counts by its track numbers and needs no covers, a playlist's or a mix's counts 1 on
  *  beside each song's cover. */
-function SongRows({ songs, label, numbered, artistOf }: { songs: OwnedTrack[]; label: string; numbered?: boolean; artistOf?: string }) {
+function SongRows({ songs, label, from, numbered, artistOf }: { songs: OwnedTrack[]; label: string; from: QueueFrom; numbered?: boolean; artistOf?: string }) {
   const owned = useOwned();
   const songsMenu = useSongsMenu();
   const cm = useMenu();
@@ -85,8 +86,8 @@ function SongRows({ songs, label, numbered, artistOf }: { songs: OwnedTrack[]; l
   const menu = (i: number): MenuEntry[] =>
     songsMenu(picks.take(i), {
       play: [
-        { label: "Play", onSelect: () => owned.playList(songs, i), disabled: !songs[i].subsonicTrackId },
-        { label: "Play from here, shuffled", onSelect: () => owned.playList(songs, i, { shuffle: true }), disabled: !songs[i].subsonicTrackId },
+        { label: "Play", onSelect: () => owned.playList(songs, i, { from }), disabled: !songs[i].subsonicTrackId },
+        { label: "Play from here, shuffled", onSelect: () => owned.playList(songs, i, { from, shuffle: true }), disabled: !songs[i].subsonicTrackId },
       ],
     });
   return (
@@ -110,7 +111,7 @@ function SongRows({ songs, label, numbered, artistOf }: { songs: OwnedTrack[]; l
               label={`Play ${x.title}`}
               selected={picks.isPicked(i)}
               onSelect={picks.onSelect(i)}
-              onPlay={x.subsonicTrackId ? () => (on ? owned.toggle() : owned.playList(songs, i)) : undefined}
+              onPlay={x.subsonicTrackId ? () => (on ? owned.toggle() : owned.playList(songs, i, { from })) : undefined}
               onContextMenu={(e) => cm.open(e, menu(i))}
               onDragOut={x.subsonicTrackId ? (e) => dragSongs(e, () => picks.take(i)) : undefined}
             />
@@ -202,7 +203,7 @@ function RecordLook({ a }: { a: DeskAlbum }) {
   const moving = mine && owned.status === "playing";
   const minutes = songs ? minutesOf(songs) : 0;
   const facts = [a.year, songs?.length ? songWord(songs.length) : null, minutes ? `${minutes} min` : null].filter(Boolean).join(" · ");
-  const play = () => (mine ? owned.toggle() : songs ? owned.playList(songs, 0) : void owned.playRecord(a.key));
+  const play = () => (mine ? owned.toggle() : songs ? owned.playList(songs, 0, { from: { kind: "record", id: a.key } }) : void owned.playRecord(a.key));
   return (
     <div className={d.look}>
       <LookHead
@@ -215,11 +216,11 @@ function RecordLook({ a }: { a: DeskAlbum }) {
         pills={
           <ActionRow halves>
             <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={play} disabled={!!songs && here.length === 0} />
-            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => owned.shuffleList(here)}>Shuffle</Button>
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => owned.shuffleList(here, { kind: "record", id: a.key })}>Shuffle</Button>
           </ActionRow>
         }
       />
-      {songs && songs.length > 0 && <SongRows songs={songs} label={a.title} numbered artistOf={a.artist} />}
+      {songs && songs.length > 0 && <SongRows songs={songs} label={a.title} from={{ kind: "record", id: a.key }} numbered artistOf={a.artist} />}
       {songs && songs.length === 0 && !got?.failed && <p className={d.quiet}>None of its songs are in your library yet.</p>}
       {got?.failed && <p className={d.quiet}>{typeof navigator !== "undefined" && !navigator.onLine ? "This record's songs aren't saved for offline yet." : "Couldn't reach this record's songs."}</p>}
     </div>
@@ -264,12 +265,12 @@ function PlaylistLook({ id }: { id: string }) {
         facts={[songWord(songs?.length ?? p.songs), minutes ? `${minutes} min` : null].filter(Boolean).join(" · ")}
         pills={
           <ActionRow halves>
-            <PlayKey job="action" state="idle" onPress={() => songs && (owned.playList(songs, 0), playlistPlayed(id))} disabled={!!songs && here.length === 0} />
-            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => (owned.shuffleList(here), playlistPlayed(id))}>Shuffle</Button>
+            <PlayKey job="action" state="idle" onPress={() => songs && owned.playList(songs, 0, { from: { kind: "playlist", id } })} disabled={!!songs && here.length === 0} />
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={here.length < 2} onClick={() => owned.shuffleList(here, { kind: "playlist", id })}>Shuffle</Button>
           </ActionRow>
         }
       />
-      {songs && songs.length > 0 && <SongRows songs={songs} label={p.name} />}
+      {songs && songs.length > 0 && <SongRows songs={songs} label={p.name} from={{ kind: "playlist", id: p.id }} />}
       {songs && songs.length === 0 && <p className={d.quiet}>Nothing in it yet. Drag songs onto it in the library.</p>}
       {got?.failed && <p className={d.quiet}>Couldn't reach this playlist.</p>}
     </div>
@@ -293,12 +294,12 @@ function MixLook({ id }: { id: string }) {
         facts={mixFacts(m)}
         pills={
           <ActionRow halves>
-            <PlayKey job="action" state="idle" onPress={() => owned.playList(m.songs, 0)} />
-            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)}>Shuffle</Button>
+            <PlayKey job="action" state="idle" onPress={() => owned.playList(m.songs, 0, { from: { kind: "mix", id: m.id } })} />
+            <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs, { kind: "mix", id: m.id })}>Shuffle</Button>
           </ActionRow>
         }
       />
-      <SongRows songs={m.songs} label={m.title} />
+      <SongRows songs={m.songs} label={m.title} from={{ kind: "mix", id: m.id }} />
     </div>
   );
 }

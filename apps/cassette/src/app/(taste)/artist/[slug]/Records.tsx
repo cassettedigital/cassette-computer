@@ -23,13 +23,15 @@
  * and is what the whole list opens in (the founder had Everything remembered and never saw the opening).
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useSession } from "next-auth/react";
 import { ArrowLink } from "@/app/_taste/Button";
-import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
+import { BuyMenu, BuyWaiting } from "@/app/(taste)/album/[slug]/BuyMenu";
 import type { Surface } from "@/lib/app-surface";
 import Link from "next/link";
 import { buttonClass } from "@/app/_taste/Button";
+import { afterTap, afterView } from "./records-open";
+import { MIN_TOP, PLACE_TOP, TOP_MOST, TOP_WATCH, placeTop } from "./records-top";
 import { accentVars } from "@/app/_taste/colour";
 import { CoverArt } from "@/app/_taste/Cover";
 import { PlayKey } from "@discovery/cassette-kit/play-key";
@@ -37,6 +39,7 @@ import { PointingHand } from "@/app/_taste/PointingHand";
 import { Quote } from "@/app/_taste/Quote";
 import { SectionHead } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
+import { PANEL_COVER } from "@/app/_taste/frame-sizes";
 import k from "@/app/_taste/taste.module.css";
 import { albumHref } from "@/app/_taste/links";
 import { usePlayer } from "@/app/_taste/player";
@@ -44,7 +47,7 @@ import { DEFAULT_VIEW, arrange, landShow, selectionLine, showOptions, showsKinds
 import type { ArtistPayload, RecordItem, RecordLine, RecordShow, RecordSort } from "../_lib/types";
 import { ViewMenu } from "./ViewMenu";
 import s from "./artist.module.css";
-import { ActionRow, Glyph } from "@discovery/cassette-kit";
+import { ActionRow, Bone, Glyph } from "@discovery/cassette-kit";
 
 const VIEW_KEY = "proto-taste.records-view";
 type View = { sort: RecordSort; show: RecordShow };
@@ -53,8 +56,8 @@ type View = { sort: RecordSort; show: RecordShow };
 const LONG_AT = 12;
 /** How many of the most popular studio albums it opens on: as many as stand beside the record's panel, so
  *  the two sides balance, and never fewer than MIN_TOP (the founder, 2026-11-06); a phone, with no panel
- *  beside the list, opens on MIN_TOP. TOP_FEWEST: the fewest best-known in a view that make it worth doing. */
-const MIN_TOP = 6;
+ *  beside the list, opens on MIN_TOP (records-top.ts placeTop works it out, before the first frame and after).
+ *  TOP_FEWEST: the fewest best-known in a view that make it worth doing. */
 const TOP_FEWEST = 4;
 /** How many of the rest show under them, fading away. */
 const TAIL = 2;
@@ -81,7 +84,7 @@ function Preview({ r }: { r: RecordItem }) {
       state={mine ? status : "idle"}
       verb="Preview album"
       short="Preview"
-      label={!mine ? `Preview ${r.title}, from ${queue[start].title}` : status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`}
+      label={!mine || status === "loading" ? `Preview ${r.title}, from ${queue[start].title}` : status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`}
       onPress={() => (mine ? toggle() : playList(queue, start, { wrap: true }))}
     />
   );
@@ -96,6 +99,12 @@ function ReadLink({ r }: { r: RecordItem }) {
   );
 }
 
+/** The way in: the record's arrow line, or while it is on its way the line's own place, its words a bone in their type. */
+// bones: own slots (the way in's words, a bone in the arrow line's place)
+function WayIn({ r }: { r?: RecordItem }) {
+  return r ? <ReadLink r={r} /> : <span className={s.readMore}><Bone shape="text" w="9em" /></span>;
+}
+
 /** Buy: the album page's own menu, each record its own list. Signed in or out says whether the artist's own
  *  store checks out here or asks to sign in first. */
 function Buy({ r, surface }: { r: RecordItem; surface: Surface }) {
@@ -108,13 +117,13 @@ function Buy({ r, surface }: { r: RecordItem; surface: Surface }) {
  *  2026-11-17: wrapped onto two rows of different widths they "look crazy broken"), the shared ActionRow:
  *  Buy's own name runs long ("Buy on Barnes & Noble"), so when the row can't hold both, Preview gives way
  *  first, to "Preview", then to the play glyph alone. With neither (no preview, nowhere sells it), the way
- *  into the album stands in. */
-function Acts({ r, surface }: { r: RecordItem; surface: Surface }) {
+ *  into the album stands in. Given no record (inside the kit's Waiting), each key in its waiting form. */
+function Acts({ r, surface = "web" }: { r?: RecordItem; surface?: Surface }) {
   return (
     <div className={s.viewActs}><ActionRow>
-      <Preview r={r} />
-      <Buy r={r} surface={surface} />
-      {!r.hear && !r.buy && (
+      {r ? <Preview r={r} /> : <PlayKey job="action" state="idle" verb="Preview album" short="Preview" />}
+      {r ? <Buy r={r} surface={surface} /> : <BuyWaiting />}
+      {r && !r.hear && !r.buy && (
         <Link href={albumHref(r.slug)} className={buttonClass("line")} data-give="keep">
           Open the album
         </Link>
@@ -125,7 +134,8 @@ function Acts({ r, surface }: { r: RecordItem; surface: Surface }) {
 
 /** The record's cover, a link into its page; with no cover, the kit's dark box with the title typeset. Its box is
  *  320px in the panel beside the list and 104px under an open row (artist.module.css .viewCover, .inlineCover), so
- *  the panel asks for the same size as the header's lead cover and the two share one download; and it loads lazily,
+ *  the panel asks for the same size as the header's lead cover (both PANEL_COVER, _taste/frame-sizes) and the two share
+ *  one download; and it loads lazily,
  *  so the copy a screen hides (the panel on a phone, the open row on a wide screen) is never fetched (BUG-998). */
 function Cover({ r, big, className, mounted }: { r: RecordItem; big: boolean; className: string; mounted: boolean }) {
   return (
@@ -134,29 +144,37 @@ function Cover({ r, big, className, mounted }: { r: RecordItem; big: boolean; cl
         <Sleeve
           src={mounted ? (big ? (r.cover ?? r.coverSmall) : (r.coverSmall ?? r.cover)) : null}
           title={r.title}
-          sizes={big ? "320px" : "104px"}
+          sizes={big ? PANEL_COVER : "104px"}
         />
       </CoverArt>
     </Link>
   );
 }
 
-/** A record beside the list (wide). Its cover mounts once it has been pointed at or opened, and stays. */
-function RecordView({ r, on, mounted, colour, surface }: { r: RecordItem; on: boolean; mounted: boolean; colour: string | undefined; surface: Surface }) {
+/** A record beside the list (wide). Its cover mounts once it has been pointed at or opened, and stays. Given no record
+ *  (inside the kit's Waiting), its waiting form: the cover, its line and its row of keys, each in its own slot. */
+// bones: own slots (with no record, its cover and its line each a bone in its slot, its keys waiting in their row)
+function RecordView({ r, on, mounted = false, colour, surface = "web" }: { r?: RecordItem; on: boolean; mounted?: boolean; colour?: string; surface?: Surface }) {
   return (
     <article
-      id={`rec-${r.slug}`}
+      id={r ? `rec-${r.slug}` : undefined}
       className={s.view}
       data-on={on || undefined}
       aria-hidden={!on || undefined}
       inert={!on || undefined}
       style={colour ? accentVars(colour) : undefined}
     >
-      <Cover r={r} big className={s.viewCover} mounted={mounted} />
-      <p className={s.viewMeta}>{r.meta ?? ""}</p>
+      {r ? (
+        <Cover r={r} big className={s.viewCover} mounted={mounted} />
+      ) : (
+        <span className={s.viewCover}>
+          <Bone shape="cover" />
+        </span>
+      )}
+      <p className={s.viewMeta}>{r ? (r.meta ?? "") : <Bone shape="text" w="40%" />}</p>
       <Acts r={r} surface={surface} />
-      {r.line && <Line l={r.line} />}
-      <ReadLink r={r} />
+      {r?.line && <Line l={r.line} />}
+      <WayIn r={r} />
     </article>
   );
 }
@@ -195,6 +213,13 @@ export function Records({
   const firstOf = (list: RecordItem[]) => (list.some((r) => r.slug === p.leadSlug) ? p.leadSlug : (list[0]?.slug ?? null));
   const [open, setOpen] = useState<string | null>(() => firstOf(rows));
   const [seen, setSeen] = useState<Set<string>>(() => new Set(open ? [open] : []));
+  // the record open by itself (the lead), until a person picks one. In the account window's side panel the artist
+  // leads (round Account search, 2026-12-07: Buy belongs to a record someone opened), so on its narrow page that record
+  // is drawn shut: the CSS from the first paint (data-auto). The hand and a screen reader follow what the CSS draws
+  // (quiet, read from the CSS's own answer, again whenever the panel is dragged wider or narrower), and a tap or a
+  // change of view goes by what was drawn at that moment (records-open.ts)
+  const [auto, setAuto] = useState(true);
+  const [quiet, setQuiet] = useState(false);
   // the whole list, once asked for; the records filling in as it opens, each with its place in the cascade
   const [full, setFull] = useState(false);
   const [entering, setEntering] = useState<Map<string, number> | null>(null);
@@ -204,8 +229,26 @@ export function Records({
   // itself (Everything, oldest first) is what the whole list opens in
   const topRows = rows.filter((r) => top.has(r.slug));
   const brief = !full && rows.length > LONG_AT && topRows.length >= TOP_FEWEST;
-  const listed = brief ? topRows : rows;
-  const tail = brief ? rows.filter((r) => !top.has(r.slug)).slice(0, TAIL) : [];
+  // The server's page can't know how long the opening is (that is read off the page as drawn, placeTop), so while it is
+  // read it is built ready for any length: every best-known record that could open, the ones past MIN_TOP hidden, and
+  // every record that could fade under them, marked with when; its own script (PLACE_TOP) shows the ones that fit
+  // before the first frame. Once the page's code has placed it (`placed`), it draws just those. A list drawn later
+  // (another page opened in the site) is placed in its layout effect, before it is painted.
+  const read = useSyncExternalStore(never, () => false, () => true);
+  const [placed, setPlaced] = useState(false);
+  const ready = read && brief && !placed;
+  const rank = useMemo(() => new Map(p.albums.map((slug, i) => [slug, i] as const)), [p.albums]);
+  const tailAt = useMemo(() => {
+    if (!ready) return null;
+    const at = new Map<string, number[]>();
+    for (let n = MIN_TOP; n <= TOP_MOST; n++) {
+      const t = new Set(p.albums.slice(0, n));
+      for (const r of rows.filter((x) => !t.has(x.slug)).slice(0, TAIL)) at.set(r.slug, [...(at.get(r.slug) ?? []), n]);
+    }
+    return at;
+  }, [ready, rows, p.albums]);
+  const listed = !brief ? rows : ready ? rows.filter((r) => (rank.get(r.slug) ?? TOP_MOST) < TOP_MOST) : topRows;
+  const tail = !brief ? [] : tailAt ? rows.filter((r) => tailAt.has(r.slug)) : rows.filter((r) => !top.has(r.slug)).slice(0, TAIL);
 
   /** Open the whole list: the records not shown yet grow in where they belong, top to bottom. */
   const showAll = () => {
@@ -236,29 +279,19 @@ export function Records({
 
   const listRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // The opening's length, in single-line rows: as tall as the panel beside it (its tallest record: every view
-  // shares one cell), but never so tall that the head and "All N" can't share the window under the masthead
-  // (the founder asked for both, 2026-11-06), and never under MIN_TOP. Measured again as either changes size.
-  useEffect(() => {
+  // The opening's length (records-top.ts placeTop): as tall as the panel beside it, never so tall that the head and
+  // "All N" can't share the window under the masthead, never under MIN_TOP. Worked out before the page is painted (its
+  // own script on the server's page; this, before a list drawn later is painted), and again as either changes size.
+  useLayoutEffect(() => {
     const panel = panelRef.current;
-    const list = listRef.current;
-    const head = list?.closest("section")?.querySelector("h2");
-    if (!panel || !list || !head) return;
-    const measure = () => {
-      const rows = [...list.querySelectorAll<HTMLElement>(":scope > ol:first-child > li")];
-      const rowH = Math.min(...rows.map((li) => li.getBoundingClientRect().height).filter((h) => h > 0), 56);
-      const tailH = list.querySelector<HTMLElement>(":scope > ol:nth-of-type(2)")?.getBoundingClientRect().height ?? 0;
-      const moreH = list.querySelector<HTMLElement>(":scope > button")?.getBoundingClientRect().height ?? 0;
-      const panelH = panel.getBoundingClientRect().height;
-      if (panelH <= 0) return setTopN(MIN_TOP); // a phone: no panel beside the list
-      const besidePanel = Math.floor((panelH - tailH - moreH - 8) / rowH);
-      // the masthead's room at the window's top (it shows again on any scroll up), or where the panel sticks
-      const masthead = Math.max(parseFloat(getComputedStyle(panel).top) || 0, 72);
-      const headRoom = list.getBoundingClientRect().top - head.getBoundingClientRect().top;
-      const onScreen = Math.floor((window.innerHeight - masthead - headRoom - tailH - moreH - 24) / rowH);
-      setTopN(Math.max(MIN_TOP, Math.min(besidePanel, onScreen)));
-    };
+    const list = listRef.current as (HTMLDivElement & { [TOP_WATCH]?: ResizeObserver }) | null;
+    if (!panel || !list) return;
+    // the first-frame script's watcher hands over to this one
+    list[TOP_WATCH]?.disconnect();
+    delete list[TOP_WATCH];
+    const measure = () => setTopN(placeTop(list, false));
     measure();
+    setPlaced(true);
     const ro = new ResizeObserver(measure);
     ro.observe(panel);
     window.addEventListener("resize", measure);
@@ -272,6 +305,18 @@ export function Records({
   openRef.current = open;
 
   const isWide = () => (listRef.current?.closest("main")?.clientWidth ?? window.innerWidth) >= 760;
+  // the CSS's own answer (artist.module.css --auto-shut): this is the side panel's narrow page, where the lead is
+  // drawn shut while it is open by itself
+  const autoShut = () => !!listRef.current && getComputedStyle(listRef.current).getPropertyValue("--auto-shut").trim() === "1";
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const read = () => setQuiet(autoShut());
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const touch = (slug: string) => {
     onWant(slug);
     setSeen((x) => (x.has(slug) ? x : new Set(x).add(slug)));
@@ -280,16 +325,21 @@ export function Records({
   /** A new view; when the open record is not in it, the lead or the first row opens instead (a phone
    *  the person is tapping on closes it rather than opening something they did not pick). */
   const apply = (next: View, byHand: boolean) => {
+    // the lead drawn shut is shut for real once a person changes the view, never popping open with its Buy
+    const drawnShut = byHand && auto && !!openRef.current && autoShut();
+    if (byHand) setAuto(false);
     setView(next);
     const list = arrange(records, next);
-    if (list.some((r) => r.slug === openRef.current)) return;
-    const to = byHand && !isWide() ? null : firstOf(list);
+    const to = afterView({ open: openRef.current, slugs: list.map((r) => r.slug), byHand, wide: isWide(), drawnShut, first: firstOf(list) });
+    if (to === openRef.current) return;
     setOpen(to);
     if (to) touch(to);
   };
 
-  // the remembered view, applied once mounted (storage may be blocked or empty: the default stands)
-  useEffect(() => {
+  // the remembered view, applied once mounted, before a list drawn in the site is painted (storage may be blocked or
+  // empty: the default stands). The server's page is drawn in the default view: it turns to the remembered one as the
+  // page's code takes over
+  useLayoutEffect(() => {
     let saved: Partial<View> | null = null;
     try {
       saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null") as Partial<View> | null;
@@ -312,14 +362,14 @@ export function Records({
   };
 
   const pick = (slug: string, btn: HTMLElement) => {
+    // the lead drawn shut: the tap opens it, as it was seen shut (one tap, not two)
+    const drawnShut = auto && slug === openRef.current && autoShut();
+    setAuto(false);
     touch(slug);
-    if (isWide()) {
-      setOpen(slug);
-      return;
-    }
+    const wide = isWide();
     // a phone: tapping the open row closes it; the tapped row stays under the finger
-    anchor.current = { slug, top: btn.getBoundingClientRect().top };
-    setOpen((o) => (o === slug ? null : slug));
+    if (!wide) anchor.current = { slug, top: btn.getBoundingClientRect().top };
+    setOpen((o) => afterTap({ open: o, slug, wide, drawnShut }));
   };
   useLayoutEffect(() => {
     const a = anchor.current;
@@ -338,23 +388,101 @@ export function Records({
   useEffect(() => {
     if (shown) onWant(shown);
   }, [shown, onWant]);
-  // what each row is, in one aligned column, when the view mixes kinds; sized to the longest word
-  const kinds = showsKinds(rows);
-  const kindChars = kinds ? Math.max(...rows.map((r) => r.kind.length)) : 0;
-
   if (records.length === 0) return null;
 
   return (
-    <section className={`${k.ed} ${s.records}`} aria-labelledby="records-title">
+    <RecordsView
+      p={p}
+      colours={colours}
+      surface={surface}
+      live={{ view, shows, change, rows, listed, tail, brief, open, auto, quiet, entering, seen, shown, pick, touch, showAll, listRef, panelRef, ready: ready && tailAt ? { rank, tailAt } : null }}
+    />
+  );
+}
+
+/** What the records section reads and keeps (Records: the view, what's open, the opening's length), handed to the view. */
+type RecordsLive = {
+  view: View;
+  shows: RecordShow[];
+  change: (next: View) => void;
+  rows: RecordItem[];
+  listed: RecordItem[];
+  tail: RecordItem[];
+  brief: boolean;
+  open: string | null;
+  auto: boolean;
+  quiet: boolean;
+  entering: Map<string, number> | null;
+  seen: Set<string>;
+  shown: string | null;
+  pick: (slug: string, btn: HTMLElement) => void;
+  touch: (slug: string) => void;
+  showAll: () => void;
+  listRef: RefObject<HTMLDivElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  /** The server's page, built ready for any opening (Records): each best-known record's place, and the lengths at
+   *  which each record fades under them; null once placed, or for a list that opens whole. */
+  ready: { rank: Map<string, number>; tailAt: Map<string, number[]> } | null;
+};
+
+const never = () => () => {};
+
+// a waiting record's title widths, so the list reads as a list of records and not a ruled pad
+const WAITING_TITLES = [48, 36, 54, 40, 30, 46, 38, 50];
+
+/** A record's row as it reads: its title, what it is (when the view mixes kinds) and its year. Given no record (inside
+ *  the kit's Waiting), its title and year each a bone in the row's own type. */
+// bones: own slots (with no record, its title and year each a bone in its slot)
+function RecordRowFace({ r, i = 0, kinds = false }: { r?: RecordItem; i?: number; kinds?: boolean }) {
+  return (
+    <>
+      <span className={s.rowTitle}>{r ? r.title : <Bone shape="text" w={`${WAITING_TITLES[i % WAITING_TITLES.length]}%`} />}</span>
+      {kinds && r && <span className={s.rowKind}>{r.kind}</span>}
+      <span className={s.rowYear}>{r ? (r.year ?? "") : <Bone shape="text" w="2.4em" />}</span>
+    </>
+  );
+}
+
+/**
+ * The records as they are drawn (round skeletons 2, 2026-12-09). Records keeps the view, what's open and the opening's
+ * length and hands them here; nothing here reads the player or keeps state, so a state plan draws it. Given an artist,
+ * their records. Given none (inside the kit's Waiting, the artist page's loading.tsx), its waiting form: the same
+ * section, head, list and panel, `rows` rows each the row's own words as bones, the panel a record waiting, so the
+ * records arrive where they stood.
+ */
+export function RecordsView(
+  props: { p: ArtistPayload; colours: Record<string, string>; surface?: Surface; live: RecordsLive } | { p?: undefined; rows?: number; surface?: Surface },
+) {
+  const surface = props.surface ?? "web";
+  const live = "live" in props ? props.live : null;
+  const p = props.p;
+  const colours = "colours" in props ? props.colours : {};
+  const records = p?.records ?? [];
+  const rows = live?.rows ?? [];
+  // what each row is, in one aligned column, when the view mixes kinds; sized to the longest word
+  const kinds = live ? showsKinds(rows) : false;
+  const kindChars = kinds ? Math.max(...rows.map((r) => r.kind.length)) : 0;
+  const listed: Array<RecordItem | null> = live ? live.listed : Array.from({ length: "rows" in props ? (props.rows ?? 8) : 8 }, () => null);
+
+  return (
+    <section className={`${k.ed} ${s.records}`} aria-labelledby="records-title" data-anchor="records">
       <div className={k.wrap}>
         <SectionHead
           id="records-title"
           after={
-            !brief &&
-            (records.length > 1 || shows.length > 0) && (
-              <span className={s.viewIn} data-in={entering ? "" : undefined}>
-                <ViewMenu view={view} shows={shows} onChange={change} />
+            !live ? (
+              // waiting, the view options' key in its default words (an artist with few enough records to show whole,
+              // most of them), so the head is as tall as it will be
+              <span className={s.viewIn}>
+                <ViewMenu view={DEFAULT_VIEW} shows={[]} onChange={() => {}} />
               </span>
+            ) : (
+              !live.brief &&
+              (records.length > 1 || live.shows.length > 0) && (
+                <span className={s.viewIn} data-in={live.entering ? "" : undefined}>
+                  <ViewMenu view={live.view} shows={live.shows} onChange={live.change} />
+                </span>
+              )
             )
           }
         >
@@ -363,78 +491,104 @@ export function Records({
 
         <div className={s.recBody}>
           <div
-            ref={listRef}
+            ref={live?.listRef}
             className={s.list}
+            data-place={live?.ready ? "" : undefined}
+            data-placed={live && !live.ready ? "" : undefined}
+            suppressHydrationWarning
             data-long={rows.length > 10 || undefined}
             data-kinds={kinds || undefined}
             style={kinds ? ({ "--kn": kindChars } as CSSProperties) : undefined}
           >
             <ol className={s.rows}>
-              {listed.map((r) => {
-                const isOpen = r.slug === open;
+              {listed.map((r, i) => {
+                // waiting, no row is open: which record leads (and opens under its row on a phone) isn't known yet, so
+                // the rows above it hold and the ones under it make room as it lands
+                if (!r || !live)
+                  return (
+                    <li key={`waiting-${i}`} className={s.row}>
+                      <span className={s.rowBtn}>
+                        <PointingHand on={false} />
+                        <RecordRowFace i={i} />
+                      </span>
+                    </li>
+                  );
+                const isOpen = r.slug === live.open;
+                const shut = isOpen && live.auto && live.quiet;
                 const colour = colours[r.slug];
-                const enter = entering?.get(r.slug);
+                const enter = live.entering?.get(r.slug);
+                // ready for any opening: a best-known record past the shortest drawn hidden until its script shows it
+                const rank = live.ready?.rank.get(r.slug);
                 return (
                   <li
                     key={r.slug}
                     id={`row-${r.slug}`}
+                    data-rank={rank}
+                    hidden={rank !== undefined ? rank >= MIN_TOP : undefined}
+                    suppressHydrationWarning
                     className={s.row}
                     data-open={isOpen || undefined}
+                    data-auto={(isOpen && live.auto) || undefined}
                     data-in={enter !== undefined || undefined}
                     style={{ ...(colour ? accentVars(colour) : {}), ...(enter !== undefined ? { "--in": enter } : {}) } as CSSProperties}
                   >
                     <button
                       type="button"
                       className={s.rowBtn}
-                      aria-expanded={isOpen}
+                      aria-expanded={isOpen && !shut}
                       aria-controls={`rec-${r.slug} rec-${r.slug}-inline`}
-                      onClick={(e) => pick(r.slug, e.currentTarget)}
-                      onPointerEnter={() => touch(r.slug)}
-                      onFocus={() => touch(r.slug)}
+                      onClick={(e) => live.pick(r.slug, e.currentTarget)}
+                      onPointerEnter={() => live.touch(r.slug)}
+                      onFocus={() => live.touch(r.slug)}
                     >
-                      <PointingHand on={isOpen} />
-                      <span className={s.rowTitle}>{r.title}</span>
-                      {kinds && <span className={s.rowKind}>{r.kind}</span>}
-                      <span className={s.rowYear}>{r.year ?? ""}</span>
+                      <PointingHand on={isOpen && !shut} />
+                      <RecordRowFace r={r} kinds={kinds} />
                     </button>
-                    <div id={`rec-${r.slug}-inline`} className={s.inline} hidden={!isOpen}>
+                    <div id={`rec-${r.slug}-inline`} className={s.inline} hidden={!isOpen || shut}>
                       {isOpen && <InlineRecord r={r} surface={surface} />}
                     </div>
                   </li>
                 );
               })}
             </ol>
-            {brief && (
+            {live?.brief && (
               <>
                 {/* the rest, fading away under the best-known: a glimpse, not a way in */}
                 <ol className={`${s.rows} ${s.tail}`} aria-hidden="true">
-                  {tail.map((r) => (
-                    <li key={r.slug} className={s.row}>
+                  {live.tail.map((r) => {
+                    const at = live.ready?.tailAt.get(r.slug);
+                    return (
+                    <li key={r.slug} className={s.row} data-tail-at={at?.join(" ")} hidden={at ? !at.includes(MIN_TOP) : undefined} suppressHydrationWarning>
                       <span className={s.rowBtn}>
-                        <span className={s.rowTitle}>{r.title}</span>
-                        {kinds && <span className={s.rowKind}>{r.kind}</span>}
-                        <span className={s.rowYear}>{r.year ?? ""}</span>
+                        <RecordRowFace r={r} kinds={kinds} />
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ol>
-                <button type="button" className={s.more} onClick={showAll}>
-                  All {rows.length} {view.show === "album" ? "albums" : "records"}
+                <button type="button" className={s.more} onClick={live.showAll}>
+                  All {rows.length} {live.view.show === "album" ? "albums" : "records"}
                   <Glyph name="chevron" size={12} />
                 </button>
               </>
             )}
-            {p.recordsOf != null && selectionLine(records.length, p.recordsOf) && (
+            {p?.recordsOf != null && selectionLine(records.length, p.recordsOf) && (
               <p className={s.selection}>{selectionLine(records.length, p.recordsOf)}</p>
             )}
           </div>
 
-          <div ref={panelRef} className={s.panel}>
-            {records.map((r) => (
-              <RecordView key={r.slug} r={r} on={r.slug === shown} mounted={seen.has(r.slug) || r.slug === shown} colour={colours[r.slug]} surface={surface} />
-            ))}
+          <div ref={live?.panelRef} className={s.panel}>
+            {live ? (
+              records.map((r) => (
+                <RecordView key={r.slug} r={r} on={r.slug === live.shown} mounted={live.seen.has(r.slug) || r.slug === live.shown} colour={colours[r.slug]} surface={surface} />
+              ))
+            ) : (
+              <RecordView on />
+            )}
           </div>
         </div>
+        {/* the opening placed before the first frame, once the list and its panel have been read (records-top.ts) */}
+        {live?.ready && <script dangerouslySetInnerHTML={{ __html: PLACE_TOP }} />}
       </div>
     </section>
   );

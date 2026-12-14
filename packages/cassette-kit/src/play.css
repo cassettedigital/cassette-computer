@@ -1,0 +1,166 @@
+/*
+ * The one play key's looks that every page shares (round play; the founder, 2026-12-09, their pick "B, paper glass";
+ * tokens.json play). The root layout loads it once, beside system.css, so PlayKey's own stylesheets stay the size they
+ * were: a key's room and its drawing are PlayKey's (playkey.module.css, playover.module.css); what it wears is here,
+ * read off its data attributes.
+ *
+ * Calm ground (data-on="calm"): the triangle alone; pointed at, a wash of the ink grows in behind it, never a fade. Over
+ * a picture (data-play-glass): the paper glass, the picture under it blurred and saturated, the paper's wash with a
+ * sheen, a rim and a soft shadow, each on its paper (--pk-glass-* beside the ink in the kit's frames, --play-glass-* on the
+ * taste stocks), the triangle in the paper's ink. Pressed, a squeeze; can't play, dimmed; the keyboard's ring round the
+ * room; loading, a quarter of a ring in the accent turning round the room's edge on the move curve.
+ */
+[data-play-disc][data-on="calm"] [data-play-face]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor var(--play-hover), transparent);
+  scale: 0;
+  transition: scale var(--motion-spring) var(--curve-spring);
+}
+[data-play-disc][data-on="calm"]:hover [data-play-face]::before {
+  scale: 1;
+}
+[data-play-disc] [data-play-face] {
+  transition: scale var(--motion-spring) var(--curve-spring);
+}
+[data-play-disc][data-on="picture"]:hover [data-play-face] {
+  scale: 1.06;
+}
+/* the press outweighs the picture key's pointed-at grow (a pressed key is pointed at too): every disc names its ground */
+[data-play-disc][data-on]:active [data-play-face] {
+  scale: 0.94;
+}
+[data-play-disc]:disabled {
+  cursor: default;
+  opacity: var(--pk-o-disabled, 0.4);
+}
+/* the page frame's own ring would draw round the square hit box: the key carries its own, outside the room */
+[data-play-disc]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+[data-play-disc]:focus-visible [data-play-face] {
+  outline: 2px solid var(--pk-text-primary, var(--ink-e));
+  outline-offset: 2px;
+}
+[data-play-disc][data-busy] {
+  cursor: progress;
+}
+[data-play-disc][data-busy] [data-play-face]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--play-loading-stroke));
+  border: var(--play-loading-stroke) solid transparent;
+  border-top-color: var(--pk-accent-progress, var(--cs-orange));
+  border-radius: 50%;
+  animation: play-turn var(--play-loading-turn) var(--curve-move) infinite;
+}
+@keyframes play-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+/* the face keeps the soft shadow; the glass itself is a layer under the triangle, clipped to the circle, so the blurred
+   picture can't show as a square while the key grows in (a scale in flight), and the clip never cuts the shadow */
+[data-play-glass] {
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--play-glass-drop) var(--pk-glass-shade, var(--play-glass-shade));
+  color: var(--pk-text-primary, var(--ink-e));
+}
+[data-play-glass]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  clip-path: circle(50%);
+  background:
+    linear-gradient(155deg, var(--pk-glass-sheen, var(--play-glass-sheen)), transparent var(--play-glass-sheen-stop)),
+    var(--pk-glass-wash, var(--play-glass-wash));
+  -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
+  backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
+  box-shadow: inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim));
+}
+/* the over key, always shown (a video's still waiting for its first press), on a touch screen too */
+[data-always][aria-hidden] {
+  background: none;
+  opacity: 1;
+}
+[data-always] [data-play-glass] {
+  scale: 1;
+}
+@media (hover: none) {
+  [data-always][aria-hidden] {
+    display: grid;
+  }
+}
+/* a track's number place: the row's triangle alone, in the page's accent (the record's colour made readable on the
+   paper showing, --accent-ink; a page with no record colour, its paper's own, --accent-c; else the desk's tint). It stands
+   on a line in the number's own font, so the line's baseline is the number's; the anchor on that line carries the font
+   of the line the number stands in (--play-line-font, the song's name where it shares the number's line) and the
+   triangle's middle sits on the middle of that font's capitals. Across, it starts where the number starts (end: ends
+   where it ends; center: its optical centre on the column's) */
+[data-play-number][aria-hidden] {
+  display: flex;
+  align-items: center;
+  background: none;
+}
+[data-play-line] {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+[data-align="end"] > [data-play-line] {
+  text-align: end;
+}
+[data-align="center"] > [data-play-line] {
+  text-align: center;
+}
+[data-play-at] {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+  font: var(--play-line-font, inherit);
+}
+[data-play-tri] {
+  --h: calc(var(--key-row) * var(--play-share));
+  position: absolute;
+  left: 0;
+  bottom: calc(0.35em - var(--h) / 2);
+  bottom: calc(0.5cap - var(--h) / 2);
+  display: block;
+  height: var(--h);
+  width: auto;
+  aspect-ratio: var(--play-aspect);
+  fill: var(--accent-ink, var(--accent-c, var(--pk-tint-text, var(--ink-e))));
+  scale: var(--motion-spring-from);
+  transform-origin: left center;
+  transition: scale var(--motion-spring) var(--curve-spring);
+}
+[data-align="end"] [data-play-tri] {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+[data-align="center"] [data-play-tri] {
+  translate: calc(-1 * var(--play-anchor) * var(--h) * var(--play-aspect)) 0;
+  transform-origin: center;
+}
+:is(a, button, [data-play-host]):is(:hover, :focus-visible) [data-play-tri] {
+  scale: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-play-disc] [data-play-face],
+  [data-play-disc][data-on="calm"] [data-play-face]::before,
+  [data-play-tri] {
+    transition: none;
+  }
+  [data-play-disc][data-busy] [data-play-face]::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,116 @@
+/*
+ * The player's controls (Controls.tsx: PlayerTransport's side keys, PlayerFoot, QueueModes), drawn from the tokens
+ * with the iPhone app's geometry as every kit part is (tile.module.css says how). A sheet of their own, so only a page
+ * that draws them waits for them (board #1454).
+ */
+
+.side {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  width: var(--pk-player-disc-side-key);
+  height: var(--pk-player-disc-side-key);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pk-text-primary);
+  transition:
+    background-color 0.2s,
+    transform 0.15s;
+}
+.side:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pk-text-primary) calc(var(--pk-o-faint) * 100%), transparent);
+}
+.side:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.side:disabled {
+  opacity: var(--pk-o-disabled);
+  cursor: default;
+}
+.side:focus-visible,
+.footKey:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 3px;
+}
+/* the foot row: AirPlay left, the queue right, 32pt in */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 calc(var(--pk-player-foot-inset) - 12px);
+}
+.footKey {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: transparent;
+  color: var(--pk-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.footKey:hover {
+  color: var(--pk-text-primary);
+}
+.footKey[aria-pressed="true"] {
+  background: var(--pk-fill-selected);
+  color: var(--pk-text-on-fill);
+}
+
+.footMiddle {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+/* the Up Next header's shuffle and repeat */
+.modes {
+  display: inline-flex;
+  gap: 4px;
+}
+.modeKey {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: transparent;
+  color: var(--pk-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.modeKey:hover {
+  color: var(--pk-text-primary);
+}
+.modeKey:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+/* one rule for shuffle, repeat and keep playing (founder, 2026-11-02, as on the phone): the glyph
+   lights in the accent when on, never a filled box; keep playing waiting on repeat is faint */
+.modeKey[aria-pressed="true"] {
+  color: var(--pk-accent-text);
+}
+.modeKey[data-waiting] {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side {
+    transition: none;
+  }
+}

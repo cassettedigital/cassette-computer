@@ -115,17 +115,18 @@
   box-shadow: var(--ring);
 }
 
-/* the keys: round ghost keys at the control's height, the glyph at ink-2, a wash when pointed at */
+/* the keys: bare round keys at the control's height on the theatre's calm ground (C-glyph-keys), the glyph at ink-2,
+   a wash when pointed at */
 .key {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--control-h);
-  height: var(--control-h);
+  width: var(--key-action);
+  height: var(--key-action);
   padding: 0;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--wash);
+  background: transparent;
   color: var(--ink-2);
   cursor: pointer;
   transition:

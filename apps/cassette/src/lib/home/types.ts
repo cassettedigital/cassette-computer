@@ -44,11 +44,16 @@ export type HomeMix = {
   subtitle: string | null;
   color: string | null;
   cover: { key: string; variant: string; url: string } | null;
+  /** The drawn cover's image-ladder reference (`{rung}` for its size), so a phone asks the size its frame needs
+   *  (board #1571); null with no cover. The Mac's window draws `cover.url`. */
+  coverRef: ImageRef | null;
   songs: string[];
   artists: number;
 };
 
-export type HomePlaylist = { id: string; name: string; songs: number; cover: string | null; lastPlayedAt: string | null };
+/** One of your playlists. `coverRef` is the cover's image-ladder reference (a drawn cover's `{rung}`, an upload's
+ *  ladder; null for a preset the phones carry), so a phone asks the size its frame needs (board #1571). */
+export type HomePlaylist = { id: string; name: string; songs: number; cover: string | null; coverRef: ImageRef | null; lastPlayedAt: string | null };
 
 /** The reaching shelves: one sits on Home at a time, all of them on All shelves. */
 export type ShelfKind = "loud" | "quiet" | "bops" | "deep-dive" | "nostalgia" | "corner" | "more-like" | "rekindle";

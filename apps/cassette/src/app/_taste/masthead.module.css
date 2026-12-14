@@ -1,7 +1,7 @@
 /*
  * The masthead (P12): fixed at the top of the window on every page, in the homepage's spacing and ink (the
  * dark stock's, on the pill's own near-black). Two pills (the founder, 2026-11-14): in the middle, the name
- * and the places as icon keys (Discover, Radio, Search); in the corner, the page's one action (Save a seat,
+ * and the places as icon keys (Discover, Radio, Search); in the corner, the page's one action (Sign up,
  * for anyone not yet in) and the menu key, whose menu says every place in words with the same icons, and
  * holds the account. The two pills sit apart only while there is clear room between them; narrower, they
  * join into one bar (places left, menu right); narrower still the word Cassette goes, then the action moves
@@ -125,14 +125,14 @@
 }
 
 /* this browser was signed in last time (data-who, set before the first paint by the root layout and kept true by
-   Masthead once the session answers): Save a seat is not for them, so neither it nor the room it takes is drawn
+   Masthead once the session answers): Sign up is not for them, so neither it nor the room it takes is drawn
    while the session is still answering; every rule below that keys on data-cta asks the same (the founder,
    2026-11-17: no more flash of Save a seat) */
 :global(html[data-who="in"]) .mast .cta {
   display: none;
 }
 
-/* joined: one bar, the places at its start and the menu at its end. With Save a seat in the corner they
+/* joined: one bar, the places at its start and the menu at its end. With Sign up in the corner they
    join when the header's room is less than the middle pill and twice (the corner pill + 16px): 701, measured
    (middle 283, corner 193); without it (corner 84), 483. */
 @container mast (width < 702px) {
@@ -218,8 +218,8 @@
   }
 }
 /* narrower: the word Cassette goes (the mark still goes home) once the joined bar can't hold it with 12px to
-   spare (488 with Save a seat, 379 without); then, for someone not yet in, the menu key drops the empty face
-   so Save a seat stays on a phone; only under that (333 with both) does Save a seat move into the menu */
+   spare (488 with the old Save a seat, 379 without); then, for someone not yet in, the menu key drops the empty face
+   so Sign up stays on a phone; only under that (333 with both) does Sign up move into the menu */
 @container mast (width < 500px) {
   :global(html:not([data-who="in"])) .mast[data-cta] .word {
     display: none;

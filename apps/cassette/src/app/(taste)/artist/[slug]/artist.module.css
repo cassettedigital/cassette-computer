@@ -222,7 +222,8 @@
   }
 }
 
-/* the name: fitted by useFitName (--ns); until then an estimate from its length and the column */
+/* the name: fitted from the first frame when the page was built with its widths (.name[data-fit] below); a name the
+   display face can't draw is fitted by useFitName (--ns), an estimate from its length and the column until then */
 .name {
   --cap: 80px;
   --floor: 40px;
@@ -249,6 +250,40 @@
   font: 800 100px / 1 var(--f-display);
   letter-spacing: -0.012em;
   text-transform: uppercase;
+}
+/* the artist's key before the session answers (ArtistKey): drawn as Save from the first frame, as it is for someone
+   signed out; held unseen only in a browser that was signed in last time (html[data-who="in"], the root layout's mark),
+   until it knows whether they follow the artist (the founder, 2026-11-23: never Save flipping to Following) */
+:global(html[data-who="in"]) .acts [data-until] {
+  visibility: hidden;
+}
+/* a name measured where the page was built (name-fit.ts: its widths at 100px, --w1 whole and --w2 its wider line of two)
+   is fitted here from the first frame, by fitName's own sums against the column it stands in: the box is that column
+   (100cqi), and the 99.5 is the hook's half a percent to spare. Its own name-fit.test.ts holds these sums to fitName's. */
+.nameBox {
+  container-type: inline-size;
+}
+.factsRow + .nameBox > .name {
+  margin-top: 16px;
+}
+.name[data-fit] {
+  --one: calc(9950cqi / var(--w1));
+  --two: calc(9950cqi / var(--w2));
+  /* the size the hook used to set (--ns): one line while that holds the floor; under it, (floor - one) x 100000
+     outgrows everything and the two lines' size wins */
+  --ns: min(var(--cap), var(--two), max(var(--one), (var(--floor) - var(--one)) * 100000));
+}
+/* the name never wraps, except at its one break (between the server's two lines) and only when one line would fall
+   under the floor: then, and only then, is it held to the column */
+.nameFit {
+  display: inline-block;
+  vertical-align: top;
+  width: max-content;
+  max-width: calc(100cqi + 100000px - 100000 * clamp(0px, (var(--floor) - var(--one)) * 100000, 1px));
+  white-space: normal;
+}
+.nameWords {
+  white-space: nowrap;
 }
 
 /* the first sentence or two of their Wikipedia article, credited under it with the shared byline (a
@@ -464,6 +499,20 @@
 /* the open record under its row, on a phone: cover with its size and Hear it beside it, then the line */
 .inline {
   display: none;
+}
+/* in the account window's side panel the artist leads: on its narrow page the record open by itself stays shut, its
+   hand down, until a person picks one (Records' data-auto; round Account search). Buy belongs to a record they opened */
+@container taste (width < 760px) {
+  /* the same answer for Records' script: it reads this, so its hand, aria-expanded and taps go by what is drawn */
+  :global(html[data-frame="panel"]) .list {
+    --auto-shut: 1;
+  }
+  :global(html[data-frame="panel"]) .row[data-auto] > .inline {
+    display: none;
+  }
+  :global(html[data-frame="panel"]) .row[data-auto] .rowBtn > [data-on] {
+    visibility: hidden;
+  }
 }
 .inline:not([hidden]) {
   display: grid;

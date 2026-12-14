@@ -44,9 +44,10 @@ import {
   type Ref,
   type RefObject,
 } from "react";
+import { pickRung, type ImageRung } from "@discovery/cassette-kit/images";
 import { ladderSrc } from "@/lib/images/picture";
 import s from "./dock.module.css";
-import { Glyph, ICON } from "@discovery/cassette-kit";
+import { Glyph, ICON, PlayKey } from "@discovery/cassette-kit";
 
 type Big = { big: boolean; expand: () => void; expandKey: RefObject<HTMLButtonElement | null> };
 const BigCtx = createContext<Big | null>(null);
@@ -80,7 +81,7 @@ export function Dock({
   by: ReactNode;
   /** A word when something went wrong ("Can't play here"), or nothing. */
   note?: ReactNode;
-  /** The playing keys, left: a big play (DockKey `big`) and next. */
+  /** The playing keys, left: the play key (the kit's PlayKey) and next. */
   keys?: ReactNode;
   /** The song's own actions, right: share, enlarge (DockExpand). */
   actions?: ReactNode;
@@ -143,14 +144,21 @@ export function Dock({
     };
   }, [big, collapse]);
 
+  const frameBox = useRef<HTMLDivElement>(null);
   // the loop's two ends: past the video back to Collapse, before Collapse round to the video
   const toVideo = () => stage.current?.querySelector("iframe")?.focus();
   const toShut = () => shut.current?.focus();
 
-  // The cover behind the video frame, at the image ladder's large size (docs/reference/CASSETTE_IMAGES.md).
-  const backdrop: CSSProperties = { backgroundImage: cover ? `url("${ladderSrc(cover, 800)}")` : undefined };
-  // and beside the title, at the ladder's small size (64 across, sharp on a 2x screen)
-  const art: CSSProperties = { backgroundImage: cover ? `url("${ladderSrc(cover, 240)}")` : undefined };
+  // Beside the title, at the ladder's small size (64 across, sharp on a 2x screen).
+  const small = cover ? ladderSrc(cover, 240) : null;
+  const art: CSSProperties = { backgroundImage: small ? `url("${small}")` : undefined };
+  // The cover behind the video frame (docs/reference/CASSETTE_IMAGES.md), shown whole, so as tall as the frame: the
+  // rung for the frame as it is drawn (the rail's, the bar's, enlarged), over the small copy the title's art already
+  // loaded, so it never starts blank. It used to be the 800 size for every song, behind a video that covers it within a
+  // second (board #1457).
+  const backdropRung = useFrameRung(frameBox);
+  const large = cover && backdropRung && backdropRung > 240 ? ladderSrc(cover, backdropRung) : null;
+  const backdrop: CSSProperties = { backgroundImage: small ? [large, small].filter(Boolean).map((u) => `url("${u}")`).join(", ") : undefined };
   return (
     <BigCtx.Provider value={{ big, expand, expandKey }}>
       <section ref={ref} className={s.dock} role="region" aria-label="Player" data-mode={mode} data-big={big || undefined}>
@@ -170,7 +178,7 @@ export function Dock({
               <Glyph name="collapse" size={ICON.small} />
               Collapse
             </button>
-            <div className={s.frame} style={backdrop}>
+            <div ref={frameBox} className={s.frame} style={backdrop}>
               {frame}
             </div>
             <span className={s.trap} tabIndex={big ? 0 : -1} hidden={!big} onFocus={toShut} />
@@ -206,27 +214,26 @@ export function Dock({
   );
 }
 
-/** One round key on the player: play, pause, previous, next or close. `big` is the one filled play key; a
- *  key with nothing to do yet (previous, before anything has played) stays in its place, greyed. */
+/** One round key on the player beside its play key (the kit's PlayKey, round play): previous, next or close. A key with
+ *  nothing to do yet (previous, before anything has played) stays in its place, greyed. */
 export function DockKey({
   glyph,
   label,
   onClick,
-  big = false,
   disabled = false,
 }: {
-  glyph: "play" | "pause" | "previous" | "next" | "close";
+  glyph: "previous" | "next" | "close";
   label: string;
   onClick: () => void;
-  big?: boolean;
   disabled?: boolean;
 }) {
   return (
-    <button type="button" className={big ? s.play : undefined} aria-label={label} onClick={onClick} disabled={disabled}>
+    <button type="button" aria-label={label} onClick={onClick} disabled={disabled}>
       <Glyph name={glyph} />
     </button>
   );
 }
+
 
 /**
  * A song waiting for its first press, in the video's place: its still (YouTube's, else the cover behind the
@@ -241,9 +248,8 @@ export function DockCue({ videoId, title, onPlay }: { videoId: string; title: st
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" onError={() => setFail(true)} />
       )}
-      <span className={s.cueDisc} aria-hidden="true">
-        <Glyph name="play" size={28} />
-      </span>
+      {/* the one play key over a picture, in the paper glass, shown while it waits (round play) */}
+      <PlayKey job="over" always />
     </button>
   );
 }
@@ -323,4 +329,26 @@ export function DockExpand() {
       <Glyph name="expand" />
     </button>
   );
+}
+
+/**
+ * The ladder rung a square cover needs shown whole in `box` (the dock's video frame) at the screen's sharpness, picked
+ * again as the frame changes size (the rail, the bar along the top, enlarged); null while the frame has no size (not
+ * drawn, or hidden), when nothing more than the small copy is asked for.
+ */
+function useFrameRung(box: RefObject<HTMLElement | null>): ImageRung | null {
+  const [rung, setRung] = useState<ImageRung | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const pick = () => {
+      const { width, height } = el.getBoundingClientRect();
+      setRung(width > 0 && height > 0 ? pickRung({ w: width, h: height, scale: window.devicePixelRatio || 1, aspect: 1, fit: "contain" }) : null);
+    };
+    pick();
+    const ro = new ResizeObserver(pick);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [box]);
+  return rung;
 }

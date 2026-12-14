@@ -16,3 +16,9 @@ export type ButtonLook = "fill" | "line" | "word" | "glass";
 export function buttonClass(look: ButtonLook = "fill", extra?: string): string {
   return [b.key, b[look], extra].filter(Boolean).join(" ");
 }
+
+/**
+ * A key's box in its waiting form (Bone.tsx's Waiting): its size without a look, so its face is the kit's one bone. For
+ * the kit's own keys (Button, PlayKey) as they draw inside a waiting set; never a page's.
+ */
+export const waitingKeyClass: string = [b.key, b.waiting].join(" ");

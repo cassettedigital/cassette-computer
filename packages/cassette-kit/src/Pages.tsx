@@ -30,10 +30,12 @@
  *                  there or couldn't load: one big line, a quiet line, its keys
  */
 
+import { Bone } from "./Bone";
 import { isValidElement, useEffect, useId, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { Glyph } from "./Glyph";
 import { useKitLink } from "./KitProvider";
-import s from "./kit.module.css";
+import wv from "./wave.module.css";
+import pg from "./pages.module.css";
 
 /** The tones a word can take: the inks, the one primary fill, and the three signal colours. */
 export type Tone = "plain" | "quiet" | "fill" | "success" | "warning" | "danger";
@@ -42,9 +44,9 @@ export type Tone = "plain" | "quiet" | "fill" | "success" | "warning" | "danger"
 
 export function Places({ label, folded, children }: { label?: string; folded?: boolean; children: ReactNode }) {
   return (
-    <div className={s.places} data-folded={folded || undefined}>
-      {label && <p className={s.placesLabel}>{label}</p>}
-      <ul className={s.placeList}>{children}</ul>
+    <div className={pg.places} data-folded={folded || undefined}>
+      {label && <p className={pg.placesLabel}>{label}</p>}
+      <ul className={pg.placeList}>{children}</ul>
     </div>
   );
 }
@@ -52,7 +54,7 @@ export function Places({ label, folded, children }: { label?: string; folded?: b
 /** A line between two groups of a rail's places (the account window: who you are and how the apps look, then your
  *  listening; round Account, 2026-12-06), for every rail that groups its places. Inside Places, between Place rows. */
 export function PlaceLine() {
-  return <li role="separator" aria-hidden="true" className={s.placeLine} />;
+  return <li role="separator" aria-hidden="true" className={pg.placeLine} />;
 }
 
 export function Place({
@@ -74,22 +76,22 @@ export function Place({
   const Link = useKitLink();
   const face = (
     <>
-      <span className={s.placeGlyph}>{glyph}</span>
-      <span className={s.placeText}>
-        <span className={s.placeName}>{label}</span>
-        {live && <span className={s.placeLive}>{live}</span>}
+      <span className={pg.placeGlyph}>{glyph}</span>
+      <span className={pg.placeText}>
+        <span className={pg.placeName}>{label}</span>
+        {live && <span className={wv.placeLive}>{live}</span>}
       </span>
-      {note != null && <span className={s.placeNote}>{note}</span>}
+      {note != null && <span className={pg.placeNote}>{note}</span>}
     </>
   );
   return (
     <li>
       {href ? (
-        <Link href={href} className={s.place} aria-current={current ? "page" : undefined} title={label}>
+        <Link href={href} className={pg.place} aria-current={current ? "page" : undefined} title={label}>
           {face}
         </Link>
       ) : (
-        <span className={s.place} aria-disabled="true">
+        <span className={pg.place} aria-disabled="true">
           {face}
         </span>
       )}
@@ -101,12 +103,16 @@ export function Place({
 
 export type Column = string | { label: string; end?: boolean };
 
+// a waiting cell's widths, so the rows read as a table of things and not a ruled pad
+const CELLS = [64, 42, 78, 50, 36, 70, 56];
+
 export function DataTable({
   label,
   columns,
   minWidth,
   align,
   empty,
+  waiting,
   children,
 }: {
   label: string;
@@ -117,26 +123,39 @@ export function DataTable({
   align?: "middle" | "top";
   /** said in place of the rows when there are none */
   empty?: ReactNode;
+  /** Its waiting form (inside Bone.tsx's Waiting, round skeletons): this many of its own rows, each cell a bone, under
+      its own heads (a waiting page that doesn't know its columns yet passes blank ones). */
+  waiting?: number;
   children?: ReactNode;
 }) {
   return (
-    <div className={s.dataWrap}>
-      <table className={s.data} aria-label={label} data-align={align === "top" ? "top" : undefined} style={minWidth ? { minWidth } : undefined}>
+    <div className={pg.dataWrap}>
+      <table className={pg.data} aria-label={label} data-align={align === "top" ? "top" : undefined} style={minWidth ? { minWidth } : undefined}>
         <thead>
           <tr>
-            {columns.map((c) => {
+            {columns.map((c, i) => {
               const col = typeof c === "string" ? { label: c } : c;
               return (
-                <th key={col.label} scope="col" data-end={col.end || undefined}>
-                  {col.label}
+                <th key={col.label || i} scope="col" data-end={col.end || undefined}>
+                  {col.label || (waiting ? <Bone shape="text" w="5em" /> : null)}
                 </th>
               );
             })}
           </tr>
         </thead>
         <tbody>
-          {empty ? (
-            <tr className={s.dataEmpty}>
+          {waiting ? (
+            Array.from({ length: waiting }, (_, r) => (
+              <tr key={r}>
+                {columns.map((_, i) => (
+                  <td key={i}>
+                    <Bone shape="text" w={`${CELLS[(r + i) % CELLS.length]}%`} />
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : empty ? (
+            <tr className={pg.dataEmpty}>
               <td colSpan={columns.length}>{empty}</td>
             </tr>
           ) : (
@@ -152,7 +171,7 @@ export function DataTable({
 
 export function Stats({ label, size = "regular", children }: { label?: string; size?: "regular" | "small"; children: ReactNode }) {
   return (
-    <dl className={s.stats} aria-label={label} data-size={size}>
+    <dl className={pg.stats} aria-label={label} data-size={size}>
       {children}
     </dl>
   );
@@ -160,21 +179,21 @@ export function Stats({ label, size = "regular", children }: { label?: string; s
 
 export function Stat({ label, value, line, tone }: { label: string; value: ReactNode; line?: ReactNode; tone?: Tone }) {
   return (
-    <div className={s.stat} data-tone={tone}>
+    <div className={pg.stat} data-tone={tone}>
       <dt>{label}</dt>
       <dd>{value}</dd>
-      {line && <dd className={s.statLine}>{line}</dd>}
+      {line && <dd className={pg.statLine}>{line}</dd>}
     </div>
   );
 }
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className={s.facts}>{children}</dl>;
+  return <dl className={pg.facts}>{children}</dl>;
 }
 
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={s.fact}>
+    <div className={pg.fact}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -183,7 +202,7 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 
 export function Tag({ tone = "plain", title, children }: { tone?: Tone; title?: string; children: ReactNode }) {
   return (
-    <span className={s.tag} data-tone={tone} title={title}>
+    <span className={pg.tag} data-tone={tone} title={title}>
       {children}
     </span>
   );
@@ -194,8 +213,8 @@ export function Tag({ tone = "plain", title, children }: { tone?: Tone; title?: 
 /** A label over its control. `grow` lets it take a share of a row of fields. */
 export function Field({ label, htmlFor, grow, children }: { label: string; htmlFor?: string; grow?: boolean; children: ReactNode }) {
   return (
-    <div className={s.field} data-grow={grow || undefined}>
-      <label className={s.fieldLabel} htmlFor={htmlFor}>
+    <div className={pg.field} data-grow={grow || undefined}>
+      <label className={pg.fieldLabel} htmlFor={htmlFor}>
         {label}
       </label>
       {children}
@@ -206,7 +225,7 @@ export function Field({ label, htmlFor, grow, children }: { label: string; htmlF
 /** A one-line field. It still takes a class for Setup's code entry, which styles the field itself (its tracking and
     sunken ground): a code entry's job, with Field's family (wave 5); no other caller gives it one. */
 export function Input({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "style">) {
-  return <input className={className ? `${s.input} ${className}` : s.input} {...rest} />;
+  return <input className={className ? `${pg.input} ${className}` : pg.input} {...rest} />;
 }
 
 /** The words inside a node (an option's label, however it was written). */
@@ -231,11 +250,11 @@ const longest = (node: ReactNode): number =>
 
 export function Select({ tone, size = "regular", children, ...rest }: { tone?: Tone; size?: "regular" | "small" } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "size" | "className" | "style">) {
   return (
-    <span className={s.selectBox} data-size={size} data-tone={tone}>
-      <select className={s.select} style={{ "--chars": longest(children) } as CSSProperties} {...rest}>
+    <span className={pg.selectBox} data-size={size} data-tone={tone}>
+      <select className={pg.select} style={{ "--chars": longest(children) } as CSSProperties} {...rest}>
         {children}
       </select>
-      <span className={s.selectChev}>
+      <span className={pg.selectChev}>
         <Glyph name="chevronRight" size={size === "small" ? 12 : 13} />
       </span>
     </span>
@@ -243,12 +262,12 @@ export function Select({ tone, size = "regular", children, ...rest }: { tone?: T
 }
 
 export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" className={s.toggle} aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
+  return <button type="button" role="switch" className={pg.toggle} aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
 export function Check({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return (
-    <label className={s.check}>
+    <label className={pg.check}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
       <span>{children}</span>
     </label>
@@ -289,6 +308,13 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  // whether the page wants it open, read by the browser's own close (below)
+  const openRef = useRef(open);
+  openRef.current = open;
+  // an Escape the page was already asked about, which the browser closes on anyway (below)
+  const asked = useRef(false);
+  // an Escape that was a menu's or a tip's inside it, not the dialog's (below)
+  const theirs = useRef(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -304,23 +330,77 @@ export function Dialog({
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
   }, [open]);
+  // what it holds grows past the window's foot (the picture picker's face maker, opened from a shorter kind): centred
+  // afresh, then held there, so its foot is never off the screen. Growth that still fits grows downward from the top
+  // it holds (round Panes' build, review 1).
+  useEffect(() => {
+    const el = ref.current;
+    if (!open || !el) return;
+    const fit = () => {
+      if (el.open && el.getBoundingClientRect().bottom > window.innerHeight) holdTop(el);
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [open]);
   return (
     <dialog
       ref={ref}
-      className={s.dialog}
+      className={pg.dialog}
       style={width ? ({ "--dialog-w": `${width}px` } as CSSProperties) : undefined}
       aria-labelledby={`${id}-title`}
-      onClose={onClose}
-      // a click on the dimmed page around it (the dialog's own box is the inner one) puts it away
+      // Escape asks the page, which may say not now (a picture still saving: the picker, round Panes' build review 1);
+      // the dialog closes when the page says so, through `open`
+      onCancel={(e) => {
+        e.preventDefault();
+        // a browser that won't let a page hold Escape (nothing pressed on the page since) closes it anyway: the close
+        // that follows is this same Escape, already asked
+        asked.current = !e.cancelable;
+        // a menu's or a tip's Escape: theirs alone, the page isn't asked (the dialog's rule takes the next one)
+        if (theirs.current) {
+          theirs.current = false;
+          return;
+        }
+        onClose();
+      }}
+      // closed by the browser itself: the page hears it (once: not again for an Escape it already answered), and what
+      // the page still keeps open comes back. Its own close (`open` gone false) tells the page nothing it doesn't know.
+      onClose={() => {
+        // an Escape already answered, or a menu's or a tip's (a browser that won't let a page hold Escape may close
+        // with no cancel before it at all): the page isn't asked again
+        const already = asked.current || theirs.current;
+        asked.current = false;
+        theirs.current = false;
+        if (!openRef.current) return;
+        if (!already) onClose();
+        window.setTimeout(() => {
+          const el = ref.current;
+          if (el && openRef.current && !el.open) {
+            el.showModal();
+            holdTop(el);
+          }
+        }, 0);
+      }}
+      // Escape belongs to the dialog while it's open, never also to the window behind it (the desk's room or its side
+      // panel put away under the picture picker, round Panes' build review 1); the dialog's own cancel still follows.
+      // But a kit menu or tip open inside it (or anywhere: data-escape) takes the first Escape: it reaches the window,
+      // where they listen, and the dialog keeps to itself until the next one (round Panes' build review 2)
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // set afresh for every Escape, so a mark never outlives the Escape it was for
+        theirs.current = !!document.querySelector("[data-escape]");
+        if (!theirs.current) e.stopPropagation();
+      }}
+      // a click on the dimmed page around it (the dialog's own box is the inner one) asks the page, as Escape does
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       {open && (
-        <div className={s.dialogBody}>
-          <div className={s.dialogHead}>
-            <h2 id={`${id}-title`} className={s.dialogTitle}>
+        <div className={pg.dialogBody}>
+          <div className={pg.dialogHead}>
+            <h2 id={`${id}-title`} className={pg.dialogTitle}>
               {title}
             </h2>
-            {line && <p className={s.dialogLine}>{line}</p>}
+            {line && <p className={pg.dialogLine}>{line}</p>}
           </div>
           {children}
         </div>
@@ -334,15 +414,15 @@ export function Dialog({
 export function Panel({ kicker, title, line, end, children }: { kicker?: ReactNode; title?: string; line?: ReactNode; end?: ReactNode; children?: ReactNode }) {
   const head = kicker || title || line || end;
   return (
-    <div className={s.panel}>
+    <div className={pg.panel}>
       {head && (
-        <div className={s.panelHead}>
-          <div className={s.panelHeadText}>
-            {kicker && <div className={s.panelKicker}>{kicker}</div>}
-            {title && <h3 className={s.panelTitle}>{title}</h3>}
-            {line && <p className={s.panelLine}>{line}</p>}
+        <div className={pg.panelHead}>
+          <div className={pg.panelHeadText}>
+            {kicker && <div className={pg.panelKicker}>{kicker}</div>}
+            {title && <h3 className={pg.panelTitle}>{title}</h3>}
+            {line && <p className={pg.panelLine}>{line}</p>}
           </div>
-          {end && <div className={s.panelEnd}>{end}</div>}
+          {end && <div className={pg.panelEnd}>{end}</div>}
         </div>
       )}
       {children}
@@ -351,7 +431,7 @@ export function Panel({ kicker, title, line, end, children }: { kicker?: ReactNo
 }
 
 export function Code({ children }: { children: ReactNode }) {
-  return <pre className={s.code}>{children}</pre>;
+  return <pre className={pg.code}>{children}</pre>;
 }
 
 /* ── what a page says ── */

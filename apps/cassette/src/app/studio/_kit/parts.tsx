@@ -22,9 +22,10 @@
 import { useId, useRef, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { usePathname } from "next/navigation";
 import { QuietLink } from "@/app/components/QuietLink";
-import { Button, SectionHead, PageTitle } from "@discovery/cassette-kit";
+import { Bone, Button, SectionHead, PageTitle } from "@discovery/cassette-kit";
 import s from "./studio.module.css";
 
+// bones: own slots (with no title, the title's line is its bone)
 export function StudioPage({
   title,
   line,
@@ -34,7 +35,8 @@ export function StudioPage({
   read,
   children,
 }: {
-  title: string;
+  /** none only in its waiting form (inside the kit's Waiting, Studio's loading.tsx): its title's line is a bone */
+  title?: string;
   line?: ReactNode;
   tools?: ReactNode;
   switcher?: ReactNode;
@@ -48,7 +50,7 @@ export function StudioPage({
       <header className={s.head}>
         {before}
         <div className={s.headRow}>
-          <PageTitle>{title}</PageTitle>
+          <PageTitle>{title ?? <Bone shape="text" w="6em" />}</PageTitle>
           {tools && <div className={s.row}>{tools}</div>}
         </div>
         {line && <p className={s.line}>{line}</p>}

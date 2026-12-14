@@ -1,0 +1,586 @@
+/*
+ * The parts a desktop page of figures, lists and forms wants (Pages.tsx), and the notes and notices that read the same
+ * tones (Notice.tsx). A place's live line is in wave.module.css, beside the waveform it sizes. A sheet of their own, so
+ * only a page that draws them waits for them (board #1454).
+ */
+
+/* ── the parts a desktop page of figures, lists and forms wants (Pages.tsx). One control height across
+      them: the Segmented switch's 34 (28 and its 3 above and below), so keys, fields and switches in a
+      row line up. No lines between rows; a wash under the pointer ── */
+
+/* the rail's places: the desk's rows, a lit row for the page you're on, a live line under a name. Each
+   rule is weighed under .places so it holds against a page's own "a link takes its part's ink" */
+.places {
+  display: grid;
+  gap: 4px;
+}
+.placesLabel {
+  margin: 0;
+  padding: 0 8px;
+  font: var(--pk-t-section-label);
+  letter-spacing: var(--pk-k-section-label);
+  text-transform: uppercase;
+  color: var(--pk-text-tertiary);
+}
+.placeList {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* a line between two groups of places: the row's own side room, and a step of air either side */
+.placeLine {
+  height: 1px;
+  margin: var(--space-8) var(--space-8);
+  background: var(--pk-hairline);
+  list-style: none;
+}
+.places .place {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: var(--pk-r-control);
+  color: var(--pk-text-secondary);
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.placeGlyph {
+  display: grid;
+  place-items: center;
+}
+.placeText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.placeName {
+  overflow: hidden;
+  font: var(--pk-t-mini-title);
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* room for the tails (tile.module.css): the name keeps its letters' drop below it */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
+}
+.placeNote {
+  font: 500 11px/1 var(--pk-f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pk-text-tertiary);
+}
+.places a.place:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  color: var(--pk-text-primary);
+}
+/* after the pointer's wash and as heavy, so the lit row stays lit under it */
+.places a.place[aria-current="page"] {
+  background: var(--pk-surface-elevated);
+  color: var(--pk-text-primary);
+}
+.place[aria-current="page"] .placeGlyph {
+  color: var(--pk-accent-text);
+}
+.places .place[aria-disabled="true"] {
+  color: var(--pk-text-tertiary);
+  cursor: default;
+}
+.places a.place:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+}
+/* folded: the glyphs alone, centred in rows the rail's width, a little taller to aim at */
+.places[data-folded] {
+  width: 100%;
+}
+.places[data-folded] .place {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  min-height: 40px;
+}
+.places[data-folded] :is(.placesLabel, .placeText, .placeNote) {
+  display: none;
+}
+
+/* the dense table: the song table's head and rows (.tHead, .tRow) as a real table, for many columns */
+.dataWrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-hairline) transparent;
+}
+.data {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--pk-t-metadata);
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-text-secondary);
+}
+.data th {
+  height: 34px;
+  padding: 0 12px;
+  font: var(--pk-t-section-label);
+  letter-spacing: var(--pk-k-section-label);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--pk-text-tertiary);
+}
+.data td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* rows of long words (a pitch, a letter): each cell starts at the row's top */
+.data[data-align="top"] td {
+  vertical-align: top;
+}
+.data tbody tr:not(.dataEmpty):hover td {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+}
+.data tbody td:first-child {
+  border-start-start-radius: var(--pk-r-control);
+  border-end-start-radius: var(--pk-r-control);
+}
+.data tbody td:last-child {
+  border-start-end-radius: var(--pk-r-control);
+  border-end-end-radius: var(--pk-r-control);
+}
+.data [data-end] {
+  text-align: right;
+}
+.data td[data-lead] {
+  color: var(--pk-text-primary);
+}
+.data td[data-wrap] {
+  min-width: 200px;
+  max-width: 440px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.data td[data-quiet] {
+  color: var(--pk-text-tertiary);
+}
+/* a link in a cell reads as its words, underlined under the pointer; any class of the page's own wins */
+:where(.data a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.data a:hover) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.data a:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+  border-radius: var(--pk-r-small);
+}
+.dataEmpty td {
+  padding: 16px 12px;
+  white-space: normal;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-tertiary);
+}
+
+/* figures: a row of raised cards, the number large; small (the desk's Devices), each card as wide as
+   its words and the figure a size down */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--pk-r-card); /* a card: the frame decides (D8) */
+  background: var(--pk-surface-raised);
+  --tone-ink: var(--pk-text-primary);
+}
+.stat dt {
+  overflow: hidden;
+  font: var(--pk-t-section-label);
+  letter-spacing: var(--pk-k-section-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-tertiary);
+}
+.stat dd {
+  margin: 0;
+  font: var(--pk-t-hero-title);
+  font-variant-numeric: tabular-nums;
+  color: var(--tone-ink);
+}
+.stat .statLine {
+  font: var(--pk-t-caption);
+  color: var(--pk-text-tertiary);
+}
+.stats[data-size="small"] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.stats[data-size="small"] .stat {
+  min-width: 120px;
+  padding: 12px 16px;
+}
+.stats[data-size="small"] .stat dd:not(.statLine) {
+  font: var(--pk-t-section-title);
+}
+.facts {
+  display: grid;
+  margin: 0;
+}
+.fact {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+}
+.fact dt {
+  font: var(--pk-t-section-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pk-text-tertiary);
+}
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--pk-t-metadata);
+  color: var(--pk-text-primary);
+}
+
+/* a tag: round, in the typewriter face (the founder, 2026-10-29: tags round, keeping the mono), its tone
+   as its ink, a wash and a line of it */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--pk-r-pill);
+  background: color-mix(in srgb, var(--tone-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 32%, transparent);
+  color: var(--tone-ink);
+  font: 500 11px/1 var(--pk-f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+  --tone-ink: var(--pk-text-secondary);
+}
+.tag[data-tone="fill"] {
+  background: var(--pk-fill-selected);
+  box-shadow: none;
+  color: var(--pk-text-on-fill);
+}
+/* the tones, one place: a tag, a figure, a select and a note read them */
+:is(.tag, .stat, .selectBox, .note)[data-tone="quiet"] {
+  --tone-ink: var(--pk-text-tertiary);
+}
+:is(.tag, .stat, .selectBox, .note)[data-tone="success"] {
+  --tone-ink: var(--pk-success);
+}
+:is(.tag, .stat, .selectBox, .note)[data-tone="warning"] {
+  --tone-ink: var(--pk-warning);
+}
+:is(.tag, .stat, .selectBox, .note)[data-tone="danger"] {
+  --tone-ink: var(--pk-danger);
+}
+
+/* fields: the desk's, a capsule you type into or pick from */
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field[data-grow] {
+  flex: 1 1 200px;
+}
+.fieldLabel {
+  font: var(--pk-t-section-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pk-text-tertiary);
+}
+.input,
+.select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+  color: var(--pk-text-primary);
+  font: var(--pk-t-metadata);
+}
+.input::placeholder {
+  color: var(--pk-text-tertiary);
+}
+.input:focus,
+.select:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pk-text-primary);
+}
+.selectBox {
+  position: relative;
+  display: inline-grid;
+  min-width: 0;
+}
+/* as wide as its longest choice (Select counts them; the field's face is the typewriter's, every letter
+   one width): a browser measures a select's choices in its own face, and cut the longest short */
+.select {
+  min-width: calc(var(--chars, 0) * 1ch + 46px);
+  padding-right: 32px;
+  appearance: none;
+  cursor: pointer;
+}
+.selectChev {
+  display: flex;
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  rotate: 90deg;
+  translate: 0 -50%;
+  color: var(--pk-text-tertiary);
+  pointer-events: none;
+}
+/* a toned select keeps its words as they are: a browser sizes a select by its options' own words, so
+   caps and wide spacing on the select alone would cut the longest one short */
+.selectBox[data-tone] .select {
+  background: color-mix(in srgb, var(--tone-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 40%, transparent);
+  color: var(--tone-ink);
+  font: var(--pk-t-metadata);
+}
+.selectBox[data-tone] .selectChev {
+  color: var(--tone-ink);
+}
+.selectBox[data-tone="plain"] {
+  --tone-ink: var(--pk-text-secondary);
+}
+.selectBox[data-size="small"] .select {
+  min-width: calc(var(--chars, 0) * 1ch + 36px);
+  height: 26px;
+  padding: 0 26px 0 10px;
+}
+.selectBox[data-size="small"] .selectChev {
+  right: 9px;
+}
+.select:disabled {
+  opacity: var(--pk-o-disabled);
+  cursor: progress;
+}
+
+/* the switch: a capsule track, its thumb sliding to the lit end in the one primary fill */
+.toggle {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-surface-elevated);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--pk-text-tertiary);
+  transition:
+    translate 0.25s cubic-bezier(0.34, 1.3, 0.64, 1),
+    background-color 0.2s;
+}
+.toggle[aria-checked="true"] {
+  background: var(--pk-fill-selected);
+  box-shadow: none;
+}
+.toggle[aria-checked="true"]::after {
+  translate: 16px 0;
+  background: var(--pk-text-on-fill);
+}
+.toggle:disabled {
+  opacity: var(--pk-o-disabled);
+  cursor: default;
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: var(--pk-t-metadata);
+  line-height: 1.45;
+  color: var(--pk-text-primary);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--pk-fill-selected);
+}
+
+/* the dialog: the desk's, over the page dimmed behind it. Its colours are the tokens where it's mounted
+   (a modal is lifted over the page, but inherits from where it sits) */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(var(--dialog-w, 460px), calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  /* the screen a phone shows while its browser's bars are up (iPhone Safari's 100vh is taller than that), so a dialog
+     placed afresh brings its foot into view (round Panes' build, review 2); 100vh above for a browser without it */
+  max-height: calc(100dvh - 48px);
+  margin: auto; /* the browser's own centring, which a page's reset of every margin would undo */
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-panel); /* a panel, 14 on every surface (D8) */
+  background: var(--pk-surface-elevated);
+  color: var(--pk-text-primary);
+  box-shadow:
+    0 0 0 1px var(--pk-hairline),
+    0 24px 60px rgb(0 0 0 / 0.6);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.dialogBody {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+.dialogHead {
+  display: grid;
+  gap: 6px;
+}
+.dialogTitle {
+  margin: 0;
+  font: var(--pk-t-card-title);
+  font-size: 20px;
+  text-transform: uppercase;
+}
+.dialogLine {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-secondary);
+}
+
+/* a raised card (the desk's .artistMake), and a block of code in the small corner */
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: var(--pk-r-card);
+  background: var(--pk-surface-raised);
+  color: var(--pk-text-primary);
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.panelHeadText {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.panelKicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panelTitle {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--pk-t-card-title);
+  text-transform: uppercase;
+}
+.panelLine {
+  margin: 0;
+  max-width: 72ch;
+  font: var(--pk-t-caption);
+  line-height: 1.5;
+  color: var(--pk-text-secondary);
+}
+.panelEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: var(--pk-r-small);
+  background: var(--pk-surface-sunken);
+  color: var(--pk-text-secondary);
+  font: var(--pk-t-metadata);
+  line-height: 1.6;
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* what a page says: a quiet line (the desk's .quiet), and a page that isn't there (the desk's .lost) */
+.note {
+  margin: 0;
+  font: var(--pk-t-caption);
+  line-height: 1.5;
+  color: var(--tone-ink);
+  --tone-ink: var(--pk-text-secondary);
+}
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 40px 0;
+  color: var(--pk-text-primary);
+}
+.noticeHead {
+  margin: 0;
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+  text-transform: uppercase;
+}
+.noticeLine {
+  margin: 0;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-secondary);
+}
+.noticeKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

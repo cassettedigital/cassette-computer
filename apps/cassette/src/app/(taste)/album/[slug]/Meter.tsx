@@ -2,8 +2,8 @@
  * The record against the artist's other studio albums, as numbers only: up to five tags, each on the
  * shared measured bar (the one Known for uses), the tick for their usual and the dot in the record's
  * colour for this one; MORE or LESS past the threshold, else IN STEP (the bar unlit). No sentence. The
- * baseline is the artist's visible, enriched studio albums (the kit's rule M1). The bars fill once when
- * the rows scroll in: the page's focal motion.
+ * baseline is the artist's visible, enriched studio albums (the kit's rule M1). Each row rises on the
+ * scroll as it comes in (the kit's one rise), and its bar fills with it: the page's focal motion.
  */
 
 import { Measure } from "@/app/_taste/Measure";
@@ -22,9 +22,9 @@ export function Meter({ p }: { p: AlbumPage }) {
           next to {p.artist}
           {"’"}s other albums
         </SectionHead>
-        <ol className={a.meterRows} data-reveal>
+        <ol className={a.meterRows}>
           {p.meter.map((r, i) => (
-            <li key={`${r.dim}-${r.tag}`} className={a.meterRow} data-word={r.word === "IN STEP" ? "step" : "off"}>
+            <li key={`${r.dim}-${r.tag}`} className={a.meterRow} data-word={r.word === "IN STEP" ? "step" : "off"} data-reveal>
               <span className={a.mDim}>{r.dim}</span>
               <span className={a.mTag}>{r.tag}</span>
               <span className={a.mScale}>
@@ -35,7 +35,6 @@ export function Meter({ p }: { p: AlbumPage }) {
                   tick={r.artist}
                   tickLabel={i === 0 ? "their usual" : undefined}
                   lit={r.word !== "IN STEP"}
-                  i={i}
                   label={`${r.tag}: this record ${pct(r.album)}, their usual ${pct(r.artist)}`}
                 />
               </span>

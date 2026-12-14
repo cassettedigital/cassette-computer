@@ -27,6 +27,8 @@ import { inRecordOrder, loadSongs, songOfNow, songsOfRecordNow } from "./songs";
 import { playlistToPlay } from "./actions";
 import { playlistSongsNow, readPlaylistSongs } from "./playlists";
 import { notOnItYet } from "./playlist-adds";
+import type { QueueFrom, QueueStart, Unnamed } from "./queue-source";
+import { deskVerbs, playRecordsWith, toShell, type StartOpts } from "./starts";
 import type { DeskAlbum, OwnedTrack } from "./types";
 
 export type Owned = {
@@ -37,10 +39,12 @@ export type Owned = {
   reachable: boolean | null;
   /** the record being fetched to start, by key */
   pending: string | null;
-  /** play a list from a song, in order (shuffle turns off); `shuffle: true` starts there and mixes up the rest */
-  playList: (list: OwnedTrack[], index?: number, opts?: { shuffle?: boolean }) => void;
-  /** the Shuffle key: a random song first, the rest mixed, shuffle on */
-  shuffleList: (list: OwnedTrack[]) => void;
+  /** play a list from a song, in order (shuffle turns off); `shuffle: true` starts there and mixes up the rest.
+      `from` says what the start is, for Home's Resume (queue-source.ts): a mix, a playlist, a record or an artist; what
+      a fresh queue with no name is (Unnamed); "queue" for a play from the hub's own Up Next. A playlist's start reports it played. */
+  playList: (list: OwnedTrack[], index: number, opts: StartOpts) => void;
+  /** the Shuffle key: a random song first, the rest mixed, shuffle on; `from` as playList's */
+  shuffleList: (list: OwnedTrack[], from: QueueStart) => void;
   /** the phone's queue verbs (shell-context): right after the song playing, or at the end of what's coming */
   playNext: (list: OwnedTrack[]) => void;
   addToQueue: (list: OwnedTrack[]) => void;
@@ -48,8 +52,9 @@ export type Owned = {
   playRecord: (key: string, song?: string) => Promise<void>;
   /** a record's songs as the Mac has them (the local copy first), by its key */
   recordTracks: (key: string) => Promise<OwnedTrack[]>;
-  /** play several records on the Mac in the order given (an artist's), or shuffled */
-  playRecords: (keys: string[], opts?: { shuffle?: boolean }) => Promise<void>;
+  /** play several records on the Mac in the order given, or shuffled; `from` says what they are (the artist, the one
+      record), or "a shelf" (a shelf of them, no name) */
+  playRecords: (keys: string[], opts: { from: QueueFrom | Unnamed; shuffle?: boolean }) => Promise<void>;
   /** add songs, or a whole record by its key, to one of your playlists: only the ones not on it already */
   /** true once the songs are on it */
   addToPlaylist: (to: { id: string; name: string }, what: { songs: OwnedTrack[] } | { record: string }) => Promise<boolean>;
@@ -67,20 +72,8 @@ export type Owned = {
   cycleRepeat: () => void;
 };
 
-const mmss = (s: number | null) => (s == null ? undefined : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
-
-/** A desk song as the shared player shell takes it. */
-export const toShell = (t: OwnedTrack): ShellTrack => ({
-  title: t.title,
-  artist: t.artist,
-  album: t.album,
-  durationSeconds: t.seconds,
-  duration: mmss(t.seconds),
-  cassetteLocalId: t.cassetteLocalId ?? undefined,
-  subsonicTrackId: t.subsonicTrackId ?? undefined,
-  albumCoverUrl: t.cover,
-  albumCoverOverrideUrl: t.coverOverride,
-});
+/** A desk song as the shared player shell takes it (starts.ts). */
+export { toShell };
 
 const norm = (s: string | undefined | null) => (s ?? "").trim().toLowerCase();
 
@@ -153,38 +146,19 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
   const track = useMemo(() => (shell.nowPlaying ? fromShell(shell.nowPlaying, 0) : null), [shell.nowPlaying, fromShell]);
   const queue = useMemo(() => (shell.nowPlaying ? shell.upNext.map((t, i) => fromShell(t, i + 1)) : []), [shell.nowPlaying, shell.upNext, fromShell]);
 
-  const { playFrom } = shell;
-  const playList = useCallback(
-    (list: OwnedTrack[], index = 0, opts?: { shuffle?: boolean }) => {
-      for (const t of list) if (t.subsonicTrackId) known.current.set(t.subsonicTrackId, t);
-      // the shell sends the Mac only the songs on it, from the chosen one, and says so when there are none
-      playFrom(list.map(toShell), index, opts);
-    },
-    [playFrom],
-  );
-  const shuffleList = useCallback(
-    (list: OwnedTrack[]) => {
-      const here = list.filter((t) => t.subsonicTrackId);
-      if (here.length) playList(here, Math.floor(Math.random() * here.length), { shuffle: true });
-    },
-    [playList],
-  );
-
+  // the start and queue verbs over the shell (starts.ts's deskVerbs), which reads it when a verb runs: the shell sends
+  // the Mac only the songs on it, from the chosen one, and says so when there are none; each start says what it is, a
+  // playlist's reports it played, and songs added to Up Next are judged by the song on, for Home's Resume
+  // (queue-source.ts, BUG-1382). This file hands over the shell and nothing else, so the tests drive the real wiring.
+  const hubNow = useRef(shell);
+  useEffect(() => {
+    hubNow.current = shell;
+  }, [shell]);
+  const verbs = useMemo(() => deskVerbs(() => hubNow.current, (t) => known.current.set(t.subsonicTrackId!, t)), []);
+  const { playList, shuffleList, queueUp } = verbs;
   const { showToast } = shell;
-  const { playNext: shellPlayNext, addToQueue: shellAddToQueue } = shell;
-  const queueUp = useCallback(
-    (list: OwnedTrack[], where: "next" | "last") => {
-      const here = list.filter((t) => t.subsonicTrackId);
-      if (!here.length) return showToast("None of those songs are on your computer", { variant: "error" });
-      for (const t of here) known.current.set(t.subsonicTrackId!, t);
-      void (where === "next" ? shellPlayNext : shellAddToQueue)(here.map(toShell)).then((ok) => {
-        if (!ok) showToast("Couldn't change Up Next", { variant: "error" });
-      });
-    },
-    [shellPlayNext, shellAddToQueue, showToast],
-  );
-  const playNext = useCallback((list: OwnedTrack[]) => queueUp(list, "next"), [queueUp]);
-  const addToQueue = useCallback((list: OwnedTrack[]) => queueUp(list, "last"), [queueUp]);
+  const playNext = useCallback((list: OwnedTrack[]) => void queueUp(list, "next"), [queueUp]);
+  const addToQueue = useCallback((list: OwnedTrack[]) => void queueUp(list, "last"), [queueUp]);
   // a record's songs as the Mac has them, through the library's own songs API. Read through the same
   // local copy the dashboard keeps (lib/read-cache, the shell's own `lib-album:` key), so a record
   // played before starts at once and still starts when the cloud doesn't answer; the cloud's answer
@@ -256,7 +230,7 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
           return;
         }
         const named = song ? list.findIndex((t) => norm(t.title) === norm(song)) : -1;
-        playList(list, Math.max(0, named));
+        playList(list, Math.max(0, named), { from: { kind: "record", id: key } });
       } catch {
         // offline: the record was never played here and the song list isn't saved yet (BUG-542)
         showToast(navigator.onLine ? "Couldn't reach that album" : "This album isn't saved for offline yet");
@@ -268,15 +242,11 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
   );
 
   const playRecords = useCallback(
-    async (keys: string[], opts?: { shuffle?: boolean }) => {
+    async (keys: string[], opts: { from: QueueFrom | Unnamed; shuffle?: boolean }) => {
       if (!keys.length) return;
       setPending(keys[0]);
       try {
-        const lists = await Promise.all(keys.map((k) => recordTracks(k).catch(() => [] as OwnedTrack[])));
-        const list = lists.flat();
-        if (!list.length) showToast("None of their songs are in your library yet");
-        else if (opts?.shuffle) shuffleList(list);
-        else playList(list, 0);
+        await playRecordsWith(keys, opts, { recordTracks, playList, shuffleList, toast: (words) => showToast(words) });
       } finally {
         setPending(null);
       }

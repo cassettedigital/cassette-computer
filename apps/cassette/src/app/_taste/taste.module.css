@@ -77,7 +77,9 @@
      F6 corners (generated; the founder, 2026-10-29: round everywhere): --r-pill for anything you press,
      anything you type into and every tag (a circle when it holds only an icon); --r-area for a box that
      holds a paragraph; --r-small for rows, strips, code and other small boxes; --r-card for cards, menus
-     and tiles; --r-cover for covers. A control is --control-h tall, its outline --control-line at
+     and tiles; --r-cover for covers. A key is the frame's --key-action tall, in the frame's --key-letters and
+     --key-track (48 and 16px on the website, 34 and 13px in the panes and windows: src/system.css), never the
+     website-only --control-h or --t-button (frame-keys.test.ts); its outline is --control-line at
      --control-line-alpha of the ink. */
 
   /* F7 the cover's one shadow (tokens.json shadow.cover, the same on the phones) and one hover lift */
@@ -310,12 +312,13 @@
   font: var(--t-caption);
 }
 
-/* ── motion: none by default. The founder (2026-10-21): "reserve animation for focal points". The
-      reveal observer (reveal.ts) still marks [data-reveal] elements [data-shown] when they scroll in,
-      but only a focal part animates on it (the measured bar, Measure). ── */
+/* ── motion: none by default. The founder (2026-10-21): "reserve animation for focal points". A section
+      or row marked [data-reveal] rises a little on the scroll as it comes in (the kit's one rule,
+      cassette-kit src/rise.css), and the measured bar (Measure) fills on that same scroll. ── */
 
-/* the one ring, light enough in weight that any part can carry its own over it */
-.root :where(:focus-visible) {
+/* the one ring, with no weight at all, so any part can carry its own over it in any sheet order
+   (load-order-ties.test.ts) */
+:where(.root :focus-visible) {
   outline: none;
   box-shadow: var(--ring);
 }

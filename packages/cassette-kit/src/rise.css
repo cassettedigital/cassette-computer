@@ -1,0 +1,38 @@
+/*
+ * The one rise on the website (round reveal; the design navigator's direction, 2026-12-09, from the founder's own
+ * words that day: "I'm fine with the rise here as long as it feels like animation and not like loading... more
+ * designed and responsive to the scroll"). The root layout loads it once, for every page.
+ *
+ * A section or a row marked data-reveal is always drawn where it rests, as itself. The rise is decoration over that:
+ * as the element scrolls into the window, it comes up the last --rise-by on the scroll itself, over the first
+ * --rise-run of scroll after its top edge enters (tokens.json motion.rise), on the move curve. It moves only while
+ * the person scrolls, holds when they stop, and goes back down when they scroll back up. Rows that each carry
+ * data-reveal each follow their own way in, so the stagger is where they sit, never a delay.
+ *
+ * Motion only: nothing here touches opacity, colour or a clip (the founder, 11-17: "I don't want to do a fade").
+ * Where a browser has no scroll timelines (or has them without their ranges, which would stretch the rise over the
+ * element's whole trip across the window), or the person asks for less motion, there is no rise at all, and the
+ * element simply sits there (never the old timed rise). It needs no script. Nothing is ever hidden waiting.
+ *
+ * The element's view timeline is named --rise, so a part inside it can ride the same scroll (the measured bar's
+ * fill, _taste/measure.module.css). A section that needs another run sets --rise-run on itself.
+ */
+@supports (animation-timeline: view()) and (animation-range: entry 0%) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      view-timeline: --rise block;
+      animation-name: kit-rise;
+      animation-duration: auto;
+      animation-timing-function: var(--curve-move);
+      animation-fill-mode: both;
+      animation-timeline: --rise;
+      animation-range: entry 0% entry var(--rise-run);
+    }
+  }
+}
+
+@keyframes kit-rise {
+  from {
+    translate: 0 var(--rise-by);
+  }
+}

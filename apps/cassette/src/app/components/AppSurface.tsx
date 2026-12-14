@@ -46,8 +46,10 @@ export function AppSurface() {
   return <PanelSurface />;
 }
 
-/** The pages a panel keeps: a record's, an artist's and a station's (opened from Radio). */
-const STAYS = /^\/(album|artist|radio)\/[^/]+\/?$/;
+/** The pages a panel keeps: a record's, an artist's and a station's (opened from Radio); on a dev server also the record
+ *  pages' stand-in, so the account window's panel can be drawn with no database (proto/account-panes ?open=1). */
+const STAYS =
+  process.env.NODE_ENV === "production" ? /^\/(album|artist|radio)\/[^/]+\/?$/ : /^\/((album|artist|radio)\/[^/]+|proto\/record-pages)\/?$/;
 
 function tell(said: PanelSays) {
   window.parent.postMessage(said, window.location.origin);

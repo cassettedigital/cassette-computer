@@ -77,30 +77,12 @@
   height: 100%;
   object-fit: cover;
 }
+/* the one play key over the still (round play: a picture under it takes the paper glass), in its middle */
 .play.play {
   position: absolute;
   top: 50%;
   left: 50%;
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  padding: 0 0 0 4px; /* the play glyph's weight sits left of its box */
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent-c, var(--ink-e));
-  color: #000;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
-  transition: transform 0.2s var(--touch, ease);
-}
-.play.play:hover {
-  transform: translate(-50%, -50%) scale(1.06);
-}
-.play.play:focus-visible {
-  outline: 2px solid var(--accent-ink, var(--ink-e));
-  outline-offset: 4px;
+  translate: -50% -50%;
 }
 .loading {
   position: absolute;

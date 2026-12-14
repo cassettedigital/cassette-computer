@@ -24,6 +24,19 @@ const LINUX_VERSION = "0.5.56";
 
 export type PlatformStatus = "available" | "coming_soon";
 
+/**
+ * How ready a build is, said beside its name wherever it is offered (the founder, 2026-12-13, as the waitlist came
+ * down): the Mac and iPhone apps are nearly there (Beta); the Windows, Android and Linux apps are rougher (Early
+ * access), and whoever takes one is a little ahead of the curve, helping find what breaks. Move a build to "beta"
+ * when it has caught up.
+ */
+export type ReleaseStage = "beta" | "early";
+
+export const STAGE_WORDS: Record<ReleaseStage, string> = { beta: "Beta", early: "Early access" };
+
+/** The one line that says what Early access means, where an early build is offered. */
+export const EARLY_LINE = "Early access is newer and still rough in places. Grab it and you're helping find what breaks.";
+
 export interface PlatformRelease {
   platform: Platform;
   label: string;
@@ -34,6 +47,7 @@ export interface PlatformRelease {
    */
   name: string;
   status: PlatformStatus;
+  stage: ReleaseStage;
   version: string | null;
   /** The file's size, where the file is ours (the desktop builds; the phones' come from their stores): "162 MB". */
   sizeLabel: string | null;
@@ -52,8 +66,9 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     name: "Mac",
     label: "macOS",
     status: "available",
-    version: "0.5.54", // the release whose disk image /api/desktop/download serves; bump with each published DMG
-    sizeLabel: "162 MB", // Cassette-0.5.54.dmg in the desktop bucket (read 2026-12-06); update with the version
+    stage: "beta",
+    version: "0.5.59", // the release whose disk image /api/desktop/download serves; bump with each published DMG
+    sizeLabel: "163 MB", // Cassette-0.5.59.dmg in the desktop bucket (162,997,570 bytes, 2026-12-11); update with the version
     // Apple silicon only (only darwin-aarch64 is built); 13.5 is the bundled Node 24's floor.
     requirement: "Apple silicon · macOS 13.5 or later",
     // Signed-in only; redirects to the latest notarized disk image (scripts/publish-desktop-release.mts --dmg).
@@ -64,6 +79,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     platform: "ios",
     name: "iPhone",
     label: "iOS",
+    stage: "beta",
     status: "available", // TestFlight Public beta open since 2026-11-20 (0.1.0 build 7 approved)
     version: "0.1.0",
     sizeLabel: null,
@@ -77,6 +93,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     name: "Android",
     label: "Android",
     status: "available",
+    stage: "early",
     version: "0.1.114", // the APK scripts/publish-android-download.mts placed; a download only, no update feed yet
     sizeLabel: null,
     requirement: "Android 7 or later", // the app's minSdk 24
@@ -92,8 +109,9 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     name: "Windows",
     label: "Windows",
     status: "available",
-    version: "0.5.54", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
-    sizeLabel: "150 MB", // Cassette_0.5.54_x64-setup.exe in the desktop bucket (read 2026-12-06); update with the version
+    stage: "early",
+    version: "0.5.59", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
+    sizeLabel: "153 MB", // Cassette_0.5.59_x64-setup.exe in the desktop bucket (152,538,192 bytes, 2026-12-11); update with the version
     requirement: "Windows 10 or 11, 64-bit",
     // Signed-in only, like macOS; redirects to the installer in the private desktop bucket.
     downloadUrl: "/api/desktop/download/windows/x86_64",
@@ -107,6 +125,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     name: "Linux",
     label: "Linux",
     status: "available",
+    stage: "early",
     version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
     sizeLabel: "108 MB", // Cassette_0.5.55_amd64.deb in the desktop bucket (read 2026-12-06); update with the version
     // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer; x86_64 only.

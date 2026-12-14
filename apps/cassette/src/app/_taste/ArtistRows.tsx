@@ -17,77 +17,76 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Skeleton } from "./Skeleton";
+import { Bone } from "@discovery/cassette-kit";
 import { ArtistPicture } from "./ArtistPicture";
 import { artistHref } from "./links";
 import { fullRows } from "./rows";
+import { ARTIST_FACE_BIG } from "./frame-sizes";
+import type { PhotoSize } from "@/lib/images/picture";
 import a from "./artists.module.css";
 
 /** `end`: a page's own keys after the row (Saved's bookmark that takes the save out, round Save); the row's press stays its link. */
-export type ArtistRow = { slug: string; name: string; photo: string | null; cover?: string | null; line?: string; end?: ReactNode };
+export type ArtistRow = { slug: string; name: string; photo: string | null; photoSize?: PhotoSize | null; cover?: string | null; line?: string; end?: ReactNode };
 
-function Face({ r }: { r: ArtistRow }) {
+/** A face's box (artists.module.css .face, 56px; `big`, .rows.big .face, frame-sizes ARTIST_FACE_BIG). */
+function Face({ r, big }: { r: ArtistRow; big: boolean }) {
   return (
     <span className={a.face}>
-      <ArtistPicture name={r.name} photo={r.photo} cover={r.cover} sizes="64px" />
+      <ArtistPicture name={r.name} photo={r.photo} photoSize={r.photoSize} cover={r.cover} sizes={big ? ARTIST_FACE_BIG : "56px"} />
     </span>
   );
 }
 
+// bones: own slots (with no rows, each row's face and name a bone in its slot)
 export function ArtistRows({
   rows,
+  waiting = 12,
   wholeRows = true,
   single = false,
   twoLines = false,
   big = false,
 }: {
-  rows: ArtistRow[];
+  /** None inside the kit's Waiting: the rows on their way (an artist's Artists like while the server works it out),
+      `waiting` of them, each face and name a bone, so the list lands where they stood. */
+  rows?: ArtistRow[];
+  waiting?: number;
   wholeRows?: boolean;
   single?: boolean;
   twoLines?: boolean;
   big?: boolean;
 }) {
-  const in2 = wholeRows && !single ? fullRows(rows.length, 2) : rows.length;
-  const in3 = wholeRows && !single ? fullRows(rows.length, 3) : rows.length;
+  const n = rows ? rows.length : waiting;
+  const in2 = wholeRows && !single ? fullRows(n, 2) : n;
+  const in3 = wholeRows && !single ? fullRows(n, 3) : n;
   return (
-    <ul className={[a.rows, single && a.single, big && a.big].filter(Boolean).join(" ")}>
-      {rows.map((r, i) => (
-        <li key={r.slug} className={r.end ? a.withEnd : undefined} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
-          <Link className={a.link} href={artistHref(r.slug)}>
-            <Face r={r} />
-            <span className={a.text}>
-              <span className={a.name}>{r.name}</span>
-              {r.line ? <span className={a.line} data-two={twoLines || undefined}>{r.line}</span> : null}
-            </span>
-          </Link>
-          {r.end ? <span className={a.end}>{r.end}</span> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The rows on their way (an artist's Artists like while the server works it out): the same grid, each row its
- *  face and name as the shared skeleton's bones, so the list lands where they stood. */
-export function ArtistRowsSkeleton({ count = 12, big = false }: { count?: number; big?: boolean }) {
-  const in2 = fullRows(count, 2);
-  const in3 = fullRows(count, 3);
-  return (
-    <ul className={[a.rows, big && a.big].filter(Boolean).join(" ")} aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
-          <span className={a.link}>
-            <span className={a.face} style={{ background: "transparent" }}>
-              <Skeleton shape="circle" w="100%" />
-            </span>
-            <span className={a.text}>
-              <span className={a.name}>
-                <Skeleton shape="text" w={`${[62, 48, 70, 55, 66, 44][i % 6]}%`} />
+    <ul className={[a.rows, single && a.single, big && a.big].filter(Boolean).join(" ")} aria-hidden={rows ? undefined : true}>
+      {rows
+        ? rows.map((r, i) => (
+            <li key={r.slug} className={r.end ? a.withEnd : undefined} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
+              <Link className={a.link} href={artistHref(r.slug)}>
+                <Face r={r} big={big} />
+                <span className={a.text}>
+                  <span className={a.name}>{r.name}</span>
+                  {r.line ? <span className={a.line} data-two={twoLines || undefined}>{r.line}</span> : null}
+                </span>
+              </Link>
+              {r.end ? <span className={a.end}>{r.end}</span> : null}
+            </li>
+          ))
+        : Array.from({ length: waiting }, (_, i) => (
+            <li key={i} data-past2={i >= in2 || undefined} data-past3={i >= in3 || undefined}>
+              <span className={a.link}>
+                <span className={a.face} data-waiting="">
+                  <Bone shape="circle" w="100%" />
+                </span>
+                <span className={a.text}>
+                  <span className={a.name}>
+                    <Bone shape="text" w={`${[62, 48, 70, 55, 66, 44][i % 6]}%`} />
+                  </span>
+                </span>
               </span>
-            </span>
-          </span>
-        </li>
-      ))}
+            </li>
+          ))}
     </ul>
   );
 }

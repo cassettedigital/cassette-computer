@@ -4,7 +4,7 @@
  * (DiscoverFeed, under its title) and the desktop app's Discover (desk/Discover.tsx), so a change here is a change in
  * both.
  *
- *   Today's record → the listener's own shelves → genres as versions → This month's find → New & notable → New from
+ *   Today's record → the day's angle and the listener's own shelves (signed in) → genres as versions → This month's find → New & notable → New from
  *   artists you love, and ones you might (signed in) or If you can't get enough of the new record from … (signed
  *   out) → the Radio band
  *
@@ -17,14 +17,13 @@
  */
 
 import type { ReactNode } from "react";
-import { Skeleton, SkeletonPage } from "@/app/_taste/Skeleton";
 import { TopPick } from "@/app/discover/TopPick";
-import pick from "@/app/discover/toppick.module.css";
-import { tokens as kit } from "@discovery/cassette-kit";
+import { ShelfSection, Waiting, tokens as kit } from "@discovery/cassette-kit";
 import type { Surface } from "@/lib/app-surface";
 import { Accent } from "./Accent";
-import { PickKeys } from "./own";
+import { PickKeys, PickKeysWaiting } from "./own";
 import { Shelves } from "./Shelf";
+import { DiscoverTapsProvider } from "./taps";
 import type { DiscoverHero, DiscoverView } from "./view";
 import styles from "./feed.module.css";
 import lanesStyles from "./lanes.module.css";
@@ -34,12 +33,15 @@ export function DiscoverBody({ view, signedIn, surface, radio }: { view: Discove
   // two runs of shelves either side of This month's find, or one run when the find is up top; the Radio band ends the
   // last run, at a shelf's gap like the shelves before it
   return (
-    <div className={styles.feed}>
-      {top && <Hero p={top} signedIn={signedIn} surface={surface} />}
-      {find && upper.length > 0 && <Shelves shelves={upper} />}
-      {find && <Hero p={find} signedIn={signedIn} surface={surface} />}
-      <Shelves shelves={lower} after={radio} />
-    </div>
+    // a listener's taps: Not for me, I already know this, Less like this row (taps.tsx), each surface by its own door
+    <DiscoverTapsProvider on={signedIn} surface={surface}>
+      <div className={styles.feed}>
+        {top && <Hero p={top} signedIn={signedIn} surface={surface} />}
+        {find && upper.length > 0 && <Shelves shelves={upper} />}
+        {find && <Hero p={find} signedIn={signedIn} surface={surface} />}
+        <Shelves shelves={lower} after={radio} />
+      </div>
+    </DiscoverTapsProvider>
   );
 }
 
@@ -63,47 +65,20 @@ function Hero({ p, signedIn, surface }: { p: DiscoverHero; signedIn: boolean; su
   );
 }
 
-/** Loading state while the page comes: the feed's own shape as bones (the shared skeleton, _taste/Skeleton, the
- *  album and artist pages' too). The top pick's cover with its words beside it (TopPick's own grid), then two shelves
- *  as the kit's shelf lays them out (a name, then as many whole tiles as the width holds, each a cover, a title and a
- *  line). */
+/** Loading state while the page comes: the feed's own parts with nothing in them yet (inside the kit's Waiting), the
+ *  top pick's waiting form (its cover, its words and its row of keys as bones) and two of the kit's shelves in theirs
+ *  (a head, then as many whole tiles as the width holds), so the feed arrives where its shape stood (round skeletons,
+ *  2026-12-09; the old copy laid the pick's keys out in a row of its own and the shelves' columns in a second copy). */
 export function FeedSkeleton() {
   return (
-    <SkeletonPage label="Loading your feed">
+    <Waiting label="Loading your feed">
       <div className={styles.feed}>
-        <section className={pick.pick}>
-          <div className={pick.cover}>
-            <Skeleton shape="cover" w="100%" />
-          </div>
-          <div className={pick.text}>
-            <Skeleton w="9em" h={11} />
-            <Skeleton w="min(80%, 9em)" h={34} />
-            <Skeleton w="11em" h={12} />
-            <Skeleton w="min(100%, 26em)" h={18} style={{ marginTop: 4 }} />
-            <Skeleton w="min(70%, 17em)" h={18} />
-            <div className={styles.skelKeys}>
-              <Skeleton shape="pill" w={128} />
-              <Skeleton shape="pill" w={128} />
-            </div>
-          </div>
-        </section>
+        <TopPick waiting actions={<PickKeysWaiting />} />
         <div className={`${kit.kit} ${kit.follow} ${lanesStyles.lanes}`}>
-          {[0, 1].map((n) => (
-            <div key={n} className={styles.skelLane}>
-              <Skeleton w="13em" h={22} className={styles.skelHead} />
-              <div className={styles.skelShelf}>
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i}>
-                    <Skeleton shape="cover" w="100%" />
-                    <Skeleton w="78%" h={14} style={{ marginTop: "var(--pk-tile-title-gap)" }} />
-                    <Skeleton w="52%" h={11} style={{ marginTop: 6 }} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+          <ShelfSection waiting={8} />
+          <ShelfSection waiting={8} />
         </div>
       </div>
-    </SkeletonPage>
+    </Waiting>
   );
 }

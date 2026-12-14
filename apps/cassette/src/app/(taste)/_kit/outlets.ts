@@ -203,6 +203,7 @@ const NAME_FIXES: Record<string, string> = {
   "wallofsound.go.com": "Wall of Sound", // "GO": ABC's music site, read through the Wayback Machine
   "abcnews.go.com": "ABC News", // "GO"
   "al.com": "AL.com", // "AL"
+  "tinnitist.com": "Tinnitist", // stored as "The Tinnitist"; its editor, 2026-12-14: "it's just tinnitist. no the."
 };
 
 /** A stored name with junk round it: leading pipes, slashes or dashes, star glyphs, a trailing "»" or ellipsis. */
@@ -262,16 +263,20 @@ const DISCUSSION_SUBDOMAIN = /^(forum|forums|community|boards|discuss|discussion
 
 /* BUG-822: shops, labels, distributors and document dumps the editor took for press (found in the pre-submission
  * audit of wave 1 and its review, 2026-11-04) are whole sites in the outlet-name table (kind shop, label or archive),
- * which the editor reads too. Sites that also publish real criticism are refused by page in SHOP_PAGES. */
+ * which the editor reads too. Sites that also publish real criticism are refused by page in SHOP_PAGES.
+ * BUG-1293 + BUG-1287 (2026-12-07): every site an album page showed a quote from that the table did not know, or
+ * filed as press without being sure, was sorted again; 521 record shops, labels, distributors and PR agencies went
+ * into the table (On The Record's Hot Stamper sales pages among them). */
 
 /** Sites with both: refused only on their shop and catalogue pages (Forced Exposure's Features are Byron
- *  Coley's reviews, Presto's articles are its own criticism). */
+ *  Coley's reviews, Presto's articles are its own criticism, Vinyl Me, Please runs a magazine beside its shop). */
 const SHOP_PAGES: Array<[host: string, path: RegExp]> = [
   ["forcedexposure.com", /^\/(catalog|artists)\//i],
   ["prestomusic.com", /^\/[a-z-]+\/products\//i],
   ["roughtrade.com", /^\/([a-z]{2}(-[a-z]{2})?\/)?product\//i],
   ["numerogroup.com", /^\/products\//i],
   ["flyingnun.co.nz", /^\/products\//i],
+  ["vinylmeplease.com", /^\/products\//i],
 ];
 
 /** BUG-822: a shop or catalogue page on a site that also publishes criticism. */

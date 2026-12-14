@@ -36,8 +36,8 @@ export function SavedSongsPage() {
   const facts = songs ? [`${list.length} ${list.length === 1 ? "song" : "songs"}`, minutes >= 60 ? `${Math.floor(minutes / 60)} hr ${minutes % 60} min` : minutes ? `${minutes} min` : null].filter(Boolean).join(" · ") : null;
   const keys = (
     <ActionRow form="head" halves>
-      <PlayKey job="action" state={mine && owned.status === "playing" ? "playing" : "idle"} disabled={!list.length} onPress={() => (mine ? owned.toggle() : owned.playList(list, 0))} />
-      <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={list.length < 2} onClick={() => owned.shuffleList(list)}>
+      <PlayKey job="action" state={mine && owned.status === "playing" ? "playing" : "idle"} disabled={!list.length} onPress={() => (mine ? owned.toggle() : owned.playList(list, 0, { from: "saved songs" }))} />
+      <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={list.length < 2} onClick={() => owned.shuffleList(list, "saved songs")}>
         Shuffle
       </Button>
     </ActionRow>
@@ -72,8 +72,8 @@ export function SavedSongsPage() {
               live: on && owned.status === "playing",
             };
           })}
-          onPlay={(i) => owned.playList(songs, i)}
-          menu={(i, picked) => songsMenu(picked.map((r) => songs[r]), { play: [{ label: "Play", onSelect: () => owned.playList(songs, i), disabled: !songs[i].subsonicTrackId }] })}
+          onPlay={(i) => owned.playList(songs, i, { from: "saved songs" })}
+          menu={(i, picked) => songsMenu(picked.map((r) => songs[r]), { play: [{ label: "Play", onSelect: () => owned.playList(songs, i, { from: "saved songs" }), disabled: !songs[i].subsonicTrackId }] })}
           dragOut={(_, picked, e) => dragSongs(e, () => picked.map((r) => songs[r]).filter((x) => !!x), { now: true })}
         />
       )}

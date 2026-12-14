@@ -41,12 +41,17 @@ bucket cannot push code without the private key.
 2. **Put the public key in `tauri.conf.json`** — replace `REPLACE_WITH_MINISIGN_PUBLIC_KEY`
    under `plugins.updater.pubkey` with the printed public key. Commit that (public keys are safe to commit).
 
-3. **Store the private key + password** where your release shell can read them — never commit them:
+3. **Store the password in the login Keychain**, never in a shell profile or a file (card #69):
    ```bash
-   export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.cassette/updater.key)"
-   export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="…"
-   # (or use TAURI_SIGNING_PRIVATE_KEY_PATH=~/.cassette/updater.key)
+   security add-generic-password -a "$USER" -s cassette-updater-key -T "" -U -w
    ```
+   It asks for the password twice. (Moving it from an old `export TAURI_SIGNING_PRIVATE_KEY_PASSWORD` line: put
+   `"$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"` after `-w` instead, then delete the export line from the profile.) `-T ""` means macOS asks before any program reads it, the release
+   scripts included: press Allow (not Always Allow) when a release signs. `bundle-macos.sh --publish` and
+   `finish-release.sh` read it through `scripts/lib/updater-sign.sh` for the one signing call only; with no
+   Keychain item they fall back to `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, then to asking. The key file stays
+   at `~/.cassette/updater.key` (mode 600); `export TAURI_SIGNING_PRIVATE_KEY_PATH=~/.cassette/updater.key`
+   in the profile is fine (it only says where the key is) and `--publish` needs it.
 
 4. **Create the R2 bucket** for desktop builds (default name `cassette-desktop`; override with
    `R2_DESKTOP_BUCKET`). The feed route reads `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` /

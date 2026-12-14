@@ -36,7 +36,7 @@ function MixOfYears({ shelf, onMac }: { shelf: HomeShelf; onMac: OnMac }) {
       art={<WordArt name={shelf.answer} accent={NOSTALGIA_ACCENT} />}
       title={shelf.shout}
       line={songs(mix.songs.length)}
-      play={{ state: "play", label: `Play ${shelf.shout} ${shelf.answer}`, onClick: () => owned.playList(mix.songs, 0) }}
+      play={{ state: "play", label: `Play ${shelf.shout} ${shelf.answer}`, onClick: () => owned.playList(mix.songs, 0, { from: { kind: "mix", id: mix.id } }) }}
     />
   );
 }

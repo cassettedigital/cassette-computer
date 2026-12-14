@@ -100,29 +100,33 @@
     0 0 0 2px var(--pk-surface-raised),
     0 4px 10px rgb(0 0 0 / 0.28);
 }
-/* what it's playing, faded in as it arrives with its picture */
-.onAirNow[data-fresh] {
-  animation: onAirFresh 0.7s ease both;
-}
-@keyframes onAirFresh {
-  from {
-    opacity: 0;
-    translate: 0 3px;
-  }
-}
+/* what it's playing comes in from the side as it changes, the kit's arrival (RadioDial OnAirCard, arrive.ts: motion,
+   never a fade, round skeletons 2), inside the words' own column */
 @media (prefers-reduced-motion: reduce) {
   .onAirCover,
   .onAirMark {
     transition: none;
   }
-  .onAirNow[data-fresh] {
-    animation: none;
-  }
+}
+/* what's on and its line, one group (RadioDial OnAirFace), in one place with the words they replace while those leave */
+.onAirSwap {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+}
+.onAirSwap > * {
+  grid-area: 1 / 1;
+}
+.onAirWords {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
 }
 .onAirText {
   display: grid;
   gap: 5px;
   min-width: 0;
+  overflow: hidden;
   /* a key (or, on the website, a link to the station's page): a click looks into the station */
   align-self: stretch;
   text-decoration: none;

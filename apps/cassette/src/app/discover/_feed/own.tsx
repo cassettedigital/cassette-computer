@@ -12,12 +12,13 @@
 
 import Link from "next/link";
 import { createContext, useContext, type MouseEvent } from "react";
-import type { TilePlay } from "@discovery/cassette-kit";
+import type { MenuEntry, TilePlay } from "@discovery/cassette-kit";
 import { buttonClass } from "@/app/_taste/Button";
 import { HearIt } from "@/app/_taste/HearIt";
 import { albumHref } from "@/app/_taste/links";
 import { PlayKey, type Playing as PlayState } from "@discovery/cassette-kit/play-key";
-import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
+import { BuyMenu, BuyWaiting } from "@/app/(taste)/album/[slug]/BuyMenu";
+import { Button } from "@discovery/cassette-kit";
 import type { Surface } from "@/lib/app-surface";
 import type { DiscoverHero } from "./view";
 
@@ -31,8 +32,8 @@ export type OwnedHere = {
   /** the picture looks into it in the side view */
   selected?: boolean;
   onSelect?: (e: MouseEvent) => void;
-  /** the record's own menu */
-  onMenu?: (e: MouseEvent) => void;
+  /** the record's own menu, with a listener's tap lines at its end (taps.tsx) */
+  onMenu?: (e: MouseEvent, taps?: MenuEntry[]) => void;
 };
 
 const OwnedCtx = createContext<((slug: string) => OwnedHere | null) | null>(null);
@@ -64,6 +65,22 @@ export function PickKeys({ p, signedIn, surface }: { p: DiscoverHero; signedIn: 
         See the record
       </Link>
       {p.buy.options.length > 0 && <BuyMenu slug={p.slug} options={p.buy.options} pick={p.buy.pick} apple={p.buy.apple} signedIn={signedIn} surface={surface} />}
+    </>
+  );
+}
+
+/** PickKeys in their waiting form (inside the kit's Waiting, Discover's loading): Preview album, See the record and Buy,
+ *  each as its bone, in the order and the looks PickKeys draws them for a pick with previews. */
+export function PickKeysWaiting() {
+  // written as PickKeys is: its play key first, then its words key and its Buy, for TopPick's own ActionRow
+  const play = <PlayKey job="action" state="idle" verb="Preview album" short="Preview" />;
+  return (
+    <>
+      {play}
+      <Button look="line" give="keep">
+        See the record
+      </Button>
+      <BuyWaiting />
     </>
   );
 }

@@ -7,12 +7,36 @@
  */
 
 import f from "./facts.module.css";
-import { Glyph } from "@discovery/cassette-kit";
+import { Bone, Glyph } from "@discovery/cassette-kit";
 
 export type Fact = { k: string; v: string; href?: string };
 
-export function Facts({ facts, className }: { facts: Fact[]; className?: string }) {
-  if (facts.length === 0) return null;
+// a waiting fact's label and value widths, so the row reads as facts and not a ruled pad
+const LABELS = ["4.5em", "3.5em", "5em", "4em"];
+const VALUES = ["4em", "5.5em", "3em", "5em"];
+
+/**
+ * `waiting`: its waiting form (inside the kit's Waiting, round skeletons): this many facts in its own row, each label
+ * and value a bone in its own type, so the facts arrive where their bones stood at every width.
+ */
+export function Facts({ facts, className, waiting }: { facts?: Fact[]; className?: string; waiting?: number }) {
+  if (waiting) {
+    return (
+      <dl className={className ? `${f.facts} ${className}` : f.facts} data-n={waiting}>
+        {Array.from({ length: waiting }, (_, i) => (
+          <div key={i} className={f.fact}>
+            <dt>
+              <Bone shape="text" w={LABELS[i % LABELS.length]} />
+            </dt>
+            <dd>
+              <Bone shape="text" w={VALUES[i % VALUES.length]} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (!facts || facts.length === 0) return null;
   return (
     <dl className={className ? `${f.facts} ${className}` : f.facts} data-n={facts.length}>
       {facts.map((x) => (

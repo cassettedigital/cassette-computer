@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import { Bone } from "@discovery/cassette-kit";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
 import styles from "./AlbumCover.module.css";
@@ -46,7 +47,10 @@ interface AlbumCoverProps {
 }
 
 /** Displays album art, or ghost initials if missing or on load error. Every cover it draws is marked `data-lands`:
- *  clear over its frame until it has loaded, then a gentle fade in (the root layout's script, globals.css cs-land). */
+ *  clear over its frame until it has loaded, then a gentle fade in if it had to wait, the page's main picture included
+ *  (lib/covers-land.ts, globals.css cs-land). A cover in a frame it owns (fill mode, or the framed form) has the kit's
+ *  bone standing in that frame while it waits (Bone's "picture" shape; the founder, 2026-12-14: "have a skeleton loader
+ *  waiting there for it"). A bare cover at a fixed `size` owns no frame, so its caller's frame is all it waits in. */
 export function AlbumCover({
   imageUrl,
   title,
@@ -110,8 +114,8 @@ export function AlbumCover({
       <Picture {...common} width={size} height={size} data-lands="" />
     ) : (
       <span className={styles.fillBox}>
-        {/* not marked to land softly: a copy the browser already has shows the moment it's drawn */}
-        {under ? <Picture {...art} sizes={under} fill alt="" aria-hidden="true" className={className || undefined} loading="eager" /> : null}
+        {/* not marked to land softly: a copy the browser already has shows the moment it's drawn, so it needs no bone */}
+        {under ? <Picture {...art} sizes={under} fill alt="" aria-hidden="true" className={className || undefined} loading="eager" /> : <Bone shape="picture" />}
         <Picture {...common} fill data-lands="" />
       </span>
     );
@@ -125,6 +129,7 @@ export function AlbumCover({
         className={`${styles.wrap} ${className}`}
         style={inlineStyle}
       >
+        <Bone shape="picture" />
         <Picture
           {...art}
           {...frame}

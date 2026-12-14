@@ -27,3 +27,17 @@ export function uploadsIn(found: { key: string; at: number }[], prefix: string, 
     .sort((a, b) => b.at - a.at)
     .map((o) => ({ url: `${base}/${o.key}`, moving: o.name.endsWith(".still.jpg") }));
 }
+
+/**
+ * Whether a picture address is in this person's own folder of the store (`<base>/avatars/<their id>/<one file>`), so
+ * PATCH /api/account/avatar can wear it. Until 2026-12-13 any address under the store passed, so a person could wear
+ * someone else's uploaded photo by pasting its address (security audit, board card #1518). One file name of plain
+ * characters, nothing after it: a `..`, an escaped slash, a query or a second folder never reaches another folder.
+ */
+export function isOwnAvatarUpload(url: string, userId: string, base: string | null | undefined): boolean {
+  const root = base?.trim().replace(/\/+$/, "");
+  if (!root || !userId || !/^[A-Za-z0-9_-]+$/.test(userId)) return false;
+  const prefix = `${root}/avatars/${userId}/`;
+  if (!url.startsWith(prefix)) return false;
+  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/.test(url.slice(prefix.length));
+}

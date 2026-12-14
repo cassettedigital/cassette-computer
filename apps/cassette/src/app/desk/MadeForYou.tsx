@@ -79,8 +79,8 @@ export function useMixMenu() {
     }
   };
   return (m: DeskMix, opts: { onPage?: boolean } = {}): MenuEntry[] => [
-    { label: "Play", onSelect: () => owned.playList(m.songs, 0) },
-    { label: "Shuffle", onSelect: () => owned.shuffleList(m.songs) },
+    { label: "Play", onSelect: () => owned.playList(m.songs, 0, { from: { kind: "mix", id: m.id } }) },
+    { label: "Shuffle", onSelect: () => owned.shuffleList(m.songs, { kind: "mix", id: m.id }) },
     ...queue(m.songs),
     "separator",
     ...(opts.onPage ? [] : ([{ label: "Open the playlist", onSelect: () => router.push(deskMix(m.id)) }] as MenuEntry[])),
@@ -102,7 +102,7 @@ export function MixTile({ m }: { m: DeskMix }) {
         title={m.title}
         line={m.subtitle ?? songWord(m.songs.length)}
         href={deskMix(m.id)}
-        play={{ state: "play", label: `Play ${m.title}`, onClick: () => owned.playList(m.songs, 0) }}
+        play={{ state: "play", label: `Play ${m.title}`, onClick: () => owned.playList(m.songs, 0, { from: { kind: "mix", id: m.id } }) }}
         selected={aside.showing(look)}
         onSelect={(e: MouseEvent) => {
           e.preventDefault();
@@ -128,8 +128,8 @@ export function MixPage({ m }: { m: DeskMix }) {
   const keys = (
     <>
       <ActionRow form="head" halves>
-        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : owned.playList(m.songs, 0))} />
-        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs)}>Shuffle</Button>
+        <PlayKey job="action" state={moving ? "playing" : "idle"} onPress={() => (mine ? owned.toggle() : owned.playList(m.songs, 0, { from: { kind: "mix", id: m.id } }))} />
+        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={m.songs.length < 2} onClick={() => owned.shuffleList(m.songs, { kind: "mix", id: m.id })}>Shuffle</Button>
       </ActionRow>
       <button type="button" className={d.moreKey} aria-label={`More for ${m.title}`} onClick={(e) => pm.open(e, menu(m, { onPage: true }))}>
         <Glyph name="more" size={ICON.row} />
@@ -164,8 +164,8 @@ export function MixPage({ m }: { m: DeskMix }) {
             live: on && owned.status === "playing",
           };
         })}
-        onPlay={(i) => owned.playList(m.songs, i)}
-        menu={(i, picked) => songsMenu(picked.map((x) => m.songs[x]), { play: [{ label: "Play", onSelect: () => owned.playList(m.songs, i) }] })}
+        onPlay={(i) => owned.playList(m.songs, i, { from: { kind: "mix", id: m.id } })}
+        menu={(i, picked) => songsMenu(picked.map((x) => m.songs[x]), { play: [{ label: "Play", onSelect: () => owned.playList(m.songs, i, { from: { kind: "mix", id: m.id } }) }] })}
         dragOut={(_, picked, e) => dragSongs(e, () => picked.map((x) => m.songs[x]).filter((x) => !!x), { now: true })}
       />
       {pm.menu}

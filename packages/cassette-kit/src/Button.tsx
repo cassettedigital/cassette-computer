@@ -24,11 +24,15 @@
  * Saving): it is always as wide as the widest, its glyph and words now centred as one in that room, so nothing beside
  * it moves when its state changes (the founder, 2026-12-04: "we should have them reach their maximum state size
  * so they're not constantly bouncing in size on interactions"; the play key's model, PlayKey.tsx).
+ *
+ * Inside a waiting set (Bone.tsx's Waiting) it draws its waiting form: its own box with its words and glyph held unseen
+ * and the kit's one bone for a face, inert, so a loading state's row of keys is the row it will be (round skeletons).
  */
 
 import { Fragment, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ReactNode } from "react";
+import { Bone, useWaiting } from "./Bone";
 import { useKitLink } from "./KitProvider";
-import { buttonClass, type ButtonLook } from "./button-class";
+import { buttonClass, waitingKeyClass, type ButtonLook } from "./button-class";
 import b from "./button.module.css";
 
 /** How a key gives way in a row of keys (ActionRow, row-fit.ts). Every key in a row says one. */
@@ -82,6 +86,7 @@ export type ButtonProps = AsButton | AsLink;
 
 export function Button(props: ButtonProps) {
   const Link = useKitLink();
+  const waiting = useWaiting();
   const { look, tone, give, icon, trail, round, busy, live, holds, states, children, ...rest } = props;
   const marks = {
     "data-tone": tone,
@@ -116,6 +121,14 @@ export function Button(props: ButtonProps) {
       {trail}
     </>
   );
+  if (waiting) {
+    return (
+      <span className={waitingKeyClass} data-give={marks["data-give"]} data-round={marks["data-round"]} data-waiting="" aria-hidden="true">
+        <Bone shape="fill" />
+        {body}
+      </span>
+    );
+  }
   if (rest.href !== undefined) {
     const { href, opens, ...link } = rest as Omit<AsLink, keyof Own>;
     const away = opens === "tab" ? { target: "_blank", rel: "noopener noreferrer" } : opens === "download" ? { download: "" } : {};

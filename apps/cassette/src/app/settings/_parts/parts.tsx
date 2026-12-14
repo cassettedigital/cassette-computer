@@ -5,12 +5,11 @@
  * Note: packages/cassette-kit Pages.tsx, one key size) and Studio's (StudioSection, Rows, RowItem, Thumb,
  * studio/_kit/parts.tsx). See settings.module.css for what each looks like.
  *
- *   SettingsPage  a page's frame: the kit's heading as its title, keys at the end of the line, one plain
- *                 line under it, then the page. `fill` takes the box it's given (the desk's window holds
- *                 its own measure); otherwise it keeps the Settings window's reading measure.
- *   SettingList   settings one above the other, held apart by space
- *   Setting       one: its name, what it is now, a line about it, a key or a switch at the end, and what
- *                 opens under it (its form)
+ *   SettingsPage  a page's frame: the kit's PanePage (round Panes, 2026-12-06), its title, keys at the column's
+ *                 end, one plain line under it only where the title can't say it, then the page
+ *   SettingList   the kit's Settings: rows one above the other, held apart by the one row gap
+ *   Setting       the kit's Setting: its name, what it is now, a key or a switch at the column's end, and what
+ *                 opens under it (its form); never a line about it (W1)
  *   SettingForm   a small form: its fields, then its keys and what it says
  *   SettingsEmpty what a page says while it has nothing in it: the shape of what will be there (three faint
  *                 rows like its real ones), what lands here and how, and the keys that get someone there.
@@ -20,71 +19,57 @@
 
 import type { FormEvent, ReactNode } from "react";
 import NextLink from "next/link";
-import { PageTitle } from "@discovery/cassette-kit";
+import { PanePage, Settings, Setting as PaneSetting } from "@discovery/cassette-kit";
 import s from "./settings.module.css";
 
 export function SettingsPage({
   title,
   line,
   tools,
-  fill,
   children,
 }: {
   title: string;
   line?: ReactNode;
   tools?: ReactNode;
-  fill?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className={s.page} data-fill={fill || undefined}>
-      <header className={s.head}>
-        <div className={s.headRow}>
-          <PageTitle>{title}</PageTitle>
-          {tools && <div className={s.end}>{tools}</div>}
-        </div>
-        {line && <p className={s.line}>{line}</p>}
-      </header>
+    <PanePage title={title} tools={tools} line={line}>
       {children}
-    </div>
+    </PanePage>
   );
 }
 
 export function SettingList({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <ul className={s.list} aria-label={label}>
-      {children}
-    </ul>
-  );
+  return <Settings label={label}>{children}</Settings>;
 }
 
 export function Setting({
+  art,
+  href,
   name,
   value,
-  about,
   end,
   children,
-  as: El = "li",
+  find,
+  as = "li",
 }: {
+  art?: ReactNode;
+  href?: string;
   name: ReactNode;
   value?: ReactNode;
-  about?: ReactNode;
   end?: ReactNode;
   /** what opens under it: its form, the list it holds */
   children?: ReactNode;
+  /** its entry in the Account window's search (find.ts): every setting with a name of its own has one */
+  find?: string;
   /** a setting outside a SettingList is a div */
   as?: "li" | "div";
 }) {
   return (
-    <El className={s.setting}>
-      <div className={s.words}>
-        <span className={s.name}>{name}</span>
-        {value != null && <span className={s.value}>{value}</span>}
-        {about && <p className={s.about}>{about}</p>}
-      </div>
-      {end ? <div className={s.end}>{end}</div> : <span />}
-      {children && <div className={s.more}>{children}</div>}
-    </El>
+    <PaneSetting art={art} href={href} name={name} value={value} end={end} find={find} as={as}>
+      {children}
+    </PaneSetting>
   );
 }
 
@@ -121,9 +106,9 @@ export function QuietLink({ href, children }: { href: string; children: ReactNod
 }
 
 /** The quiet link's look on a key that does something here: the way into deleting an account. */
-export function QuietKey({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+export function QuietKey({ onClick, find, children }: { onClick: () => void; find?: string; children: ReactNode }) {
   return (
-    <button type="button" className={s.quiet} onClick={onClick}>
+    <button type="button" className={s.quiet} onClick={onClick} data-find={find}>
       {children}
     </button>
   );

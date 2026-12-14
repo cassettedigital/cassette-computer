@@ -5,7 +5,7 @@
  * When ON, this account sees early features as they land. It's a COHORT, not a
  * privilege: it grants no elevated access, and you can leave anytime. Named
  * "Early features" on screen so it never reads as the Cassette beta itself
- * (the seat everyone signs up for at /waitlist).
+ * (the account everyone makes at /sign-up).
  *
  * Authoritative write path for a user enrolling THEMSELVES; admins can also
  * enroll/remove from the Users pane. Mirrors ServerModeToggle's optimistic-with-
@@ -42,11 +42,8 @@ export function BetaToggle({ initial }: { initial: boolean }) {
   }
 
   return (
-    <Setting
-      name="Early features"
-      about="Try new features before they reach everyone. They may be rough around the edges. Turn it off any time: it only changes which features you see."
-      end={<Toggle on={on} onChange={toggle} label="Early features" disabled={pending} />}
-    >
+    // round Panes (2026-12-06): the name says what it does, so no paragraph under it (W1)
+    <Setting name="Try early features" find="early-features" end={<Toggle on={on} onChange={toggle} label="Try early features" disabled={pending} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
     </Setting>
   );

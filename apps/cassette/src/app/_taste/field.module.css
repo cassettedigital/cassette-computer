@@ -26,7 +26,7 @@
 .input {
   width: 100%;
   min-width: 0;
-  height: var(--control-h);
+  height: var(--key-action);
   padding: 0 22px;
   border: 1px solid var(--ink-4);
   border-radius: var(--r-pill);
@@ -73,7 +73,7 @@
   top: 50%;
   right: 6px;
   translate: 0 -50%;
-  height: calc(var(--control-h) - 12px);
+  height: calc(var(--key-action) - 12px);
   padding: 0 16px;
   border: 0;
   border-radius: var(--r-pill);

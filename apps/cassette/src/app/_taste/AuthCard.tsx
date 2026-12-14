@@ -20,7 +20,8 @@
  *               quiet links under it step down (the founder's pick, 11-23, under the stable-eyeline rule)
  *   another     another way in, above the form, with the word under it ("or with your email"): Google's key
  *   fields      the form's fields, as data (with onSubmit, or `action` for a form that sends itself as an address): text (each a label or a placeholder, never both, W5), a few lines of the
- *               person's own words, choices as chips, a box to tick, a list of things to take (a purchase's files)
+ *               person's own words, choices as chips, a box to tick, a list of things to take (a purchase's files), the
+ *               person check (open sign-up's Turnstile, drawn only when Cloudflare wants a click)
  *   keys        the card's keys, through the one row (ActionRow): an equal pair (Cancel and Sign in), or one key
  *               across the column; each says how it gives way (Button `give`)
  *   links       up to two quiet links under the keys ("Use another account", "Forgot your password?")
@@ -36,6 +37,7 @@ import { ArtistRows, type ArtistRow } from "./ArtistRows";
 import { DISCLOSURES, type DisclosureId, type DisclosurePart } from "@discovery/cassette-kit/words";
 import { buttonClass } from "./Button";
 import { Field } from "./Field";
+import { PersonCheck } from "./PersonCheck";
 import { TextArea } from "./TextArea";
 import { useFocus } from "./FocusFrame";
 import { GlyphTile } from "./GlyphTile";
@@ -93,7 +95,17 @@ export type AuthCheckField = { kind: "check"; name: string; label: string; check
 /** A list of things to take (a purchase's files): each a key across the column, its detail at the far end. */
 export type AuthListField = { kind: "list"; name: string; label: string; items: { label: string; detail?: string; href: string; download?: boolean }[] };
 
-export type AuthField = AuthTextField | AuthAreaField | AuthChoicesField | AuthCheckField | AuthListField;
+/** The person check (Cloudflare Turnstile, PersonCheck): nothing to see unless Cloudflare wants a click. */
+export type AuthPersonField = {
+  kind: "person";
+  name: string;
+  siteKey: string | undefined;
+  action: string;
+  onToken: (token: string | null) => void;
+  resetKey?: number;
+};
+
+export type AuthField = AuthTextField | AuthAreaField | AuthChoicesField | AuthCheckField | AuthListField | AuthPersonField;
 
 /** A quiet link under the keys: somewhere to go, or something to do (send the code again). */
 export type AuthLink = { label: string; href: string } | { label: string; onPress: () => void; disabled?: boolean };
@@ -177,6 +189,8 @@ function FieldOf({ f, said }: { f: AuthField; said: string }) {
           ))}
         </ul>
       );
+    case "person":
+      return <PersonCheck siteKey={f.siteKey} action={f.action} onToken={f.onToken} resetKey={f.resetKey} />;
     case "check":
       return (
         <label className={c.tick}>

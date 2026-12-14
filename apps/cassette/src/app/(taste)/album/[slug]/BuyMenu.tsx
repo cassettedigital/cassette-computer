@@ -61,7 +61,7 @@ import { countBuyClick, type BuyVia } from "@/lib/buy/click";
 import { BUY_STORE_COOKIE } from "./buy";
 import type { BuyOption } from "./types";
 import b from "./buy.module.css";
-import { Say, Glyph, KeyStates, Menu, MenuHead, MenuLine, MenuLink, Tip, TIP_MAX, splitMainClass } from "@discovery/cassette-kit";
+import { Say, Glyph, ICON, KeyStates, Menu, MenuHead, MenuLine, MenuLink, Tip, TIP_MAX, splitMainClass } from "@discovery/cassette-kit";
 
 /** What each store sells, by the store (not by this record): the chips narrow by it. */
 const SELLS: Record<BuyOption["key"], ReadonlyArray<"digital" | "physical">> = {
@@ -516,6 +516,25 @@ export function BuyMenu({
       }
     >
       {items}
+    </Menu>
+  );
+}
+
+/**
+ * The Buy in its waiting form (inside the kit's Waiting, a record's loading state): the same split key, its store half
+ * holding the words a record's Buy says ("Buy on <store>", "Buy" short of room) and its chevron half, as the kit's
+ * Menu draws it waiting, so the row it sits in gives way as the page's will (round skeletons, 2026-12-09).
+ */
+export function BuyWaiting() {
+  const store = (
+    <span className={splitMainClass} data-give="name">
+      <KeyStates now={<Say whole="Buy on Bandcamp" short="Buy" />} held={[]} />
+      <Glyph name="out" size={ICON.small} />
+    </span>
+  );
+  return (
+    <Menu trigger="split" align="row" label="Every store" buttonLabel="Every store" primary={store}>
+      {null}
     </Menu>
   );
 }

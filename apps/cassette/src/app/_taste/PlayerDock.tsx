@@ -19,7 +19,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Dock, DockCue, DockExpand, DockKey, DockUpNext } from "./Dock";
 import { albumHref, artistHref } from "./links";
 import { Bars } from "./Bars";
@@ -35,6 +35,9 @@ import { YOUTUBE_TEMP_PLAYLIST_MAX, youtubeTempPlaylistUrl } from "@/lib/preview
 import { ladderSrc } from "@/lib/images/picture";
 import { inPanelFrame, type PanelSays } from "@/lib/app-surface";
 import s from "./dock.module.css";
+import { useRailWide } from "./rail-wide";
+
+export { useRailWide };
 import { PlayKey } from "@discovery/cassette-kit";
 
 /** The playing song's Buy and Save, in the rail and the top bar: the song first, then its record (its stores asked for on Buy's warm). */
@@ -45,6 +48,7 @@ function SongOwn({ track }: { track: Playable }) {
       <CoverActions
         form="row"
         shown
+        bare
         track={{
           id: track.trackId,
           title: track.title,
@@ -55,42 +59,6 @@ function SongOwn({ track }: { track: Playable }) {
       />
     </span>
   );
-}
-
-/** Wide enough for the rail: at 1100 the page keeps 700 beside a 400 rail. In the account window's side panel
- *  (lib/app-surface PANEL_FRAME) the page is drawn with a 400 strip on its left that the window keeps out of
- *  sight (taste.module.css), so beside any panel (380 at the least) the rail goes in that strip, never along the
- *  top; only a phone's sheet is narrower. */
-const WIDE = "(min-width: 1100px)";
-const WIDE_IN_PANEL = "(min-width: 780px)";
-
-/** A media query, live. False on the server; the dock only mounts on a click, by when it is read. */
-function useMedia(q: string): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(q);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(q).matches,
-    () => false,
-  );
-}
-
-/** The player is a rail on this window (wide), not pinned along the top: the arrival asks, to know whether
- *  its song goes to the rail or stays at the top of the page. */
-export function useRailWide(): boolean {
-  return useMedia(useWideQuery());
-}
-
-/** The rail's breakpoint for this page: the window's, or the side panel's. */
-function useWideQuery(): string {
-  const panel = useSyncExternalStore(
-    () => () => {},
-    () => inPanelFrame(),
-    () => false,
-  );
-  return panel ? WIDE_IN_PANEL : WIDE;
 }
 
 /** Who and what, each a link where it has a page. */
@@ -228,7 +196,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
   const rail = useRailHost();
   const { cue } = useCue();
   const barRef = useRef<HTMLElement>(null);
-  const wide = useMedia(useWideQuery());
+  const wide = useRailWide();
   const mode = wide ? "rail" : "top";
   // a shared song waiting for its first press (wide only: along the top the page keeps it)
   const cued = !track && cue && !cue.started && mode === "rail" ? cue : null;
@@ -283,7 +251,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
         frame={<DockCue videoId={cued.track.videoId} title={cued.track.title} onPlay={cued.start} />}
         title={cued.track.title}
         by={byLine(cued.track)}
-        keys={<DockKey big glyph="play" label={`Play ${cued.track.title}`} onClick={cued.start} />}
+        keys={<PlayKey job="card" state="idle" label={`Play ${cued.track.title}`} onPress={cued.start} />}
         dismiss={<DockKey glyph="close" label="Close" onClick={cued.dismiss} />}
         listRef={rail.setSlot}
       />
@@ -327,7 +295,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
         upNext ? undefined : (
           <>
             <DockKey glyph="previous" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
-            <DockKey big glyph={status === "playing" ? "pause" : "play"} label={status === "playing" ? "Pause" : "Play"} onClick={toggle} />
+            <PlayKey job="card" state={status} label={status === "playing" ? "Pause" : "Play"} onPress={toggle} />
             {queue.length > 0 && <DockKey glyph="next" label={`Next: ${queue[0].title}`} onClick={next} />}
           </>
         )

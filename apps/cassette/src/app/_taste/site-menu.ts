@@ -7,7 +7,7 @@
  *   signed in    you (your account: the masthead draws it as its grown key's top row, your name left of your
  *                picture; a rail's menu says Account), Saved (round Save: yours, under your account), Apps, Studio
  *                and Admin when your own door lets you in
- *   signed out   Sign in, Apps (and, on a narrow phone, the page's action, Save a seat)
+ *   signed out   Sign in, Apps (and, on a narrow phone, the page's action, Sign up)
  *   then         the places: Discover, Radio, Search, Journal, Guides, and the page's own links
  *   signed in    last: Feedback (the one door, components/feedback-door) and Sign out. Settings is no row of its own:
  *                Account and Settings are one place, called Account (round Account, the founder 2026-12-06: "I'm also
@@ -32,7 +32,7 @@ export type SiteEntry =
       action?: "search" | "signOut" | "feedback";
       /** The page you're on. */
       current?: boolean;
-      /** Shown only where the page's own action has stepped out of a narrow bar (the masthead's Save a seat). */
+      /** Shown only where the page's own action has stepped out of a narrow bar (the masthead's Sign up). */
       seat?: boolean;
     }
   | { kind: "line" };
@@ -65,7 +65,7 @@ export function siteMenu(o: {
   /** The library (/desk), offered where the menu can reach it (Admin, which also opens in the computer app). */
   library?: boolean;
   here?: SitePlace;
-  /** The page's own action, for someone not yet in (the homepage's Save a seat). */
+  /** The page's own action, for someone not yet in (the homepage's Sign up). */
   cta?: { href: string; label: string };
   /** The page's own links, after the places. */
   links?: Array<{ href: string; label: string; icon?: GlyphName }>;

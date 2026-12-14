@@ -23,6 +23,20 @@ import { movingOf } from "../avatar-moving";
 
 export type StoredPicture = { image: ImageRef | null; original: string | null };
 
+/**
+ * A stored picture's natural size, carried beside its address from the database to the frame that draws it (artist
+ * photos: artist_images.width and height). With it a frame asks for the size the photo is drawn at, by its own shape;
+ * without it a photo is assumed 3:2 and a round face asks for one and a half times its box (board #1457).
+ */
+export type PhotoSize = { w: number; h: number };
+
+/** A size read from the database, or null when either side is missing or not a positive number. */
+export function photoSize(w: unknown, h: unknown): PhotoSize | null {
+  const width = Number(w);
+  const height = Number(h);
+  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? { w: Math.round(width), h: Math.round(height) } : null;
+}
+
 // A drawn cover's address at one size: /api/covers/<kind>/<id>?...&s=<size>, on this site or absolute.
 // This computer's own address, which mediaUrl would wrongly move to https.
 const LOCAL = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//;

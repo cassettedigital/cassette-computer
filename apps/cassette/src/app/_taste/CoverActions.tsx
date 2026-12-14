@@ -84,6 +84,7 @@ export function CoverActions({
   tip,
   menu,
   surface,
+  bare = false,
 }: {
   /** a record we carry, or (`song`) a song we can't name yet: one of the two */
   record?: CoverRecord;
@@ -112,6 +113,9 @@ export function CoverActions({
   menu?: { open: boolean; onOpenChange: (open: boolean) => void };
   /** where it's drawn, for Buy: the window's ("desk") hands a store to the browser, as every Buy in the window does */
   surface?: Surface;
+  /** a row's Save with nothing behind it, where it sits among bare glyph keys (the player's share and enlarge:
+      C-glyph-keys, the founder's 2026-12-13 question about a ringed Save beside a bare •••); a song row keeps its line */
+  bare?: boolean;
 }) {
   const { status } = useSession();
   const signedIn = status === "authenticated";
@@ -157,7 +161,7 @@ export function CoverActions({
         <span />
       )}
       {!save ? null : track ? (
-        <SaveRecord track={track.id} title={track.title} signedIn={signedIn} initial={saved} round="line" />
+        <SaveRecord track={track.id} title={track.title} signedIn={signedIn} initial={saved} round={bare ? "word" : "line"} />
       ) : record ? (
         <span className={c.save}>
           <SaveRecord albumId={record.id} slug={record.slug} title={record.title} signedIn={signedIn} initial={saved} round={look} />

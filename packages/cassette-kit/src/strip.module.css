@@ -1,0 +1,27 @@
+/*
+ * Settings' strip of covers (StripRow.tsx), drawn from the tokens with the iPhone app's geometry, as every kit part is
+ * (tile.module.css says how). Its own sheet, so only a page that draws one waits for it (board #1479).
+ */
+.strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: var(--pk-strip-gap);
+  overflow: hidden;
+  padding: 2px 14px 4px;
+  mask-image: linear-gradient(to right, #000 78%, transparent);
+}
+.stripCover {
+  display: block;
+  width: var(--pk-strip-cover);
+  height: var(--pk-strip-cover);
+  overflow: hidden;
+  border-radius: var(--pk-r-small);
+  background: var(--pk-surface-elevated);
+}
+.stripCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

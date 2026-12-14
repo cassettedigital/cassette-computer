@@ -1,6 +1,6 @@
 /*
  * Records as a grid of covers (RecordGrid.tsx): columns by the page's size container, whole rows only at
- * each count. Each record is the kit's RecordTile (its cover, lift and caption are the kit's, kit.module.css); a tile
+ * each count. Each record is the kit's RecordTile (its cover, lift and caption are the kit's, tile.module.css); a tile
  * past a count's whole rows says so in data-past ("2 3": past them at two and three columns).
  */
 .grid {

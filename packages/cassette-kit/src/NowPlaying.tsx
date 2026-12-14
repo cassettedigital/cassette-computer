@@ -17,7 +17,7 @@
  */
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import s from "./kit.module.css";
+import s from "./nowplaying.module.css";
 
 const mmss = (sec: number | null | undefined) =>
   sec == null || !Number.isFinite(sec) ? "–:––" : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;

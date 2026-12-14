@@ -20,12 +20,13 @@ import { ActionRow } from "./ActionRow";
 import { Glyph, ICON } from "./Glyph";
 import { PlayKey } from "./PlayKey";
 import { useKitLink } from "./KitProvider";
-import s from "./kit.module.css";
+import s from "./controls.module.css";
 
 export type PlayState = "play" | "pause" | "stop";
 
 export function PlayerTransport({
   state,
+  busy,
   onToggle,
   onPrevious,
   onNext,
@@ -33,6 +34,8 @@ export function PlayerTransport({
   nextLabel = "Next",
 }: {
   state: PlayState;
+  /** waiting on the music: the play key wears the loading arc round what a press does */
+  busy?: boolean;
   onToggle: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
@@ -49,6 +52,7 @@ export function PlayerTransport({
         state={state === "play" ? "idle" : "playing"}
         live={state === "stop"}
         label={state === "play" ? "Play" : state === "pause" ? "Pause" : "Stop"}
+        busy={busy}
         onPress={onToggle}
       />
       <button type="button" className={s.side} aria-label={nextLabel} disabled={!onNext} onClick={onNext}>

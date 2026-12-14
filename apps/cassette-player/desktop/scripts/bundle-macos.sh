@@ -26,8 +26,8 @@
 # --publish (auto-update release): after notarizing, tar the .app, minisign-sign
 # it, and upload the archive + feed manifest to R2 so installed apps auto-update
 # (see src-tauri/src/lib.rs spawn_update_check + app/api/desktop/update). Requires
-# the signing key in the environment:
-#   TAURI_SIGNING_PRIVATE_KEY (or _PATH) + TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+# the signing key in the environment (TAURI_SIGNING_PRIVATE_KEY or _PATH); its password
+# comes from the login Keychain, else TAURI_SIGNING_PRIVATE_KEY_PASSWORD (scripts/lib/updater-sign.sh)
 # and R2 creds in apps/cassette/.env.local. BUMP tauri.conf.json "version" first —
 # the feed compares it against each client's running version. See UPDATER.md.
 #
@@ -342,12 +342,14 @@ tar -xOf "$NODE_TARBALL" "node-$NODE_VERSION-darwin-arm64/bin/node" > "$RES/node
 chmod 755 "$RES/node"
 "$RES/node" --version >/dev/null || { echo "FATAL: bundled Node won't run"; exit 1; }
 
-echo "==> [legal] Licenses folder: every third-party licence + the GPL/LGPL sources…"
+echo "==> [legal] Licenses folder: every third-party licence + the GPL/LGPL sources + every face's licence…"
 python3 "$DESKTOP_DIR/scripts/collect-notices.py" --out "$RES/Licenses" \
   --tools "$TOOLS_OUT" --tool-sources "$HOME/Library/Caches/cassette-tools/src" \
   --navidrome "$NAVIDROME_SRC" --navidrome-url "$NAVIDROME_URL" \
   --node-tarball "$NODE_TARBALL" --node-version "$NODE_VERSION" \
   --server "$RES/server" --sidecar "$NATIVE_DIR/sidecar" --cargo "$DESKTOP_DIR/src-tauri/Cargo.toml" \
+  --npm-install "$SCREENS_ROOT/node_modules" --npm-install "$WEB_DIR/node_modules" \
+  --faces "$WEB_DIR/src/fonts" --font-list "$WEB_DIR/assets/cover-fonts/fonts.json" \
   --cassette-url "$CASSETTE_URL" --cassette-licence "$NATIVE_DIR/LICENSE" \
   --cassette-version "$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$DESKTOP_DIR/src-tauri/tauri.conf.json")" \
   || { echo "FATAL: couldn't write the Licenses folder"; exit 1; }
@@ -564,8 +566,10 @@ if [[ "$PUBLISH" == true ]]; then
     -C "$(dirname "$APP_OUT")" "$(basename "$APP_OUT")"
 
   echo "==> Signing the archive (minisign)…"
-  # Reads TAURI_SIGNING_PRIVATE_KEY(_PATH) + _PASSWORD from the environment.
-  pnpm -C "$DESKTOP_DIR" tauri signer sign "$TARBALL"
+  # The key from TAURI_SIGNING_PRIVATE_KEY(_PATH); its password from the Keychain, else the environment (#69).
+  # shellcheck source=lib/updater-sign.sh
+  source "$DESKTOP_DIR/scripts/lib/updater-sign.sh"
+  updater_sign "$TARBALL"
   [[ -f "$TARBALL.sig" ]] || { echo "signer produced no .sig" >&2; exit 1; }
 
   echo "==> Uploading archive + feed manifest to R2…"

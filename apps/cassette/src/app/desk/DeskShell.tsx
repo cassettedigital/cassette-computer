@@ -42,7 +42,6 @@ import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Glyph, KitProvider, tokens as kit, type KitLinkProps, ICON, Toast } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
-import { useReveal } from "@/app/_taste/reveal";
 import t from "@/app/_taste/taste.module.css";
 import { PlayerProvider, usePlayer } from "@/app/(taste)/_kit/player";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
@@ -68,6 +67,7 @@ import { DESK, type DeskData } from "./types";
 import { DiscProvider, useDisc } from "./disc";
 import { inDesktopApp, openOutside } from "@/lib/open-outside";
 import { inAppTarget } from "./in-app-links";
+import { bodyWatchFor, toolbarName, watchTitle } from "./toolbar-title";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { collectInputFiles, pickMusicInApp, startIngest } from "@/lib/library-ingest";
 import { ladderSrc } from "@/lib/images/picture";
@@ -266,21 +266,18 @@ function Toolbar({
   const { canBack, canForward, go } = nav;
   const [scrolled, setScrolled] = useState(false);
   const [title, setTitle] = useState("");
-  // the page's own name, from its <title> ("Albums · Cassette"), read once the new page has set it
+  // the page's own name, from its <title> ("Albums · Cassette"), heard whenever it arrives: a record's or an artist's
+  // streams in after the page (toolbar-title.ts, BUG-1100). Until then the bar holds no name; only Home is called Home.
+  // The last title heard goes to the next page's watch as the stale one, so a title already in place that isn't the
+  // last page's ends its body watch at once.
+  const heard = useRef<string | null>(null);
   useEffect(() => {
-    const read = () => {
-      const t = document.title.replace(/\s*·\s*Cassette$/, "").trim();
-      setTitle(!t || t === "Cassette" ? "Home" : t);
+    const stale = heard.current;
+    const name = (t: string) => {
+      heard.current = t;
+      setTitle(toolbarName(t, pathname));
     };
-    read();
-    const el = document.querySelector("title");
-    const mo = el ? new MutationObserver(read) : null;
-    if (el && mo) mo.observe(el, { childList: true, characterData: true, subtree: true });
-    const t = window.setTimeout(read, 120);
-    return () => {
-      mo?.disconnect();
-      window.clearTimeout(t);
-    };
+    return watchTitle(document, name, bodyWatchFor(pathname), stale);
   }, [pathname]);
   useEffect(() => {
     const el = pane.current;
@@ -562,7 +559,6 @@ function Window({ children }: { children: ReactNode }) {
       off?.();
     };
   }, []);
-  useReveal(paneRef);
 
   // the rail folded to its icons, remembered
   const [slim, setSlimState] = useState(false);

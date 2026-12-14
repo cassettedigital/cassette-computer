@@ -9,6 +9,108 @@
  * stylesheet loads first.
  */
 
+/* ── the pointer's menu (useMenu: a right-click, or "more" on a tile or a row). It loads before the dropdown's rules
+      below, as it did from the kit's old shared sheet (board #1454) ── */
+
+/* the right-click menu: a raised panel at the pointer, the system's own text face, as menus are */
+.cmenu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  /* its own width wherever it opens: left to shrink, it measured narrow beside the window's right edge, moved over
+     too little, then grew to the edge and cut its caption short (a phone's Buy on a right-hand cover, 2026-11-25) */
+  width: max-content;
+  max-width: calc(100vw - var(--space-16));
+  min-width: 200px;
+  padding: 5px;
+  border-radius: var(--pk-r-control);
+  background: var(--pk-surface-elevated);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 8%, transparent),
+    0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.cmenuItem {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--pk-text-primary);
+  font: 400 14px/1 var(--pk-f-body);
+  text-align: left;
+  cursor: default;
+}
+.cmenuItem:hover,
+.cmenuItem:focus-visible {
+  outline: none;
+  background: var(--pk-fill-selected);
+  color: var(--pk-text-on-fill);
+}
+.cmenuItem:disabled {
+  opacity: var(--pk-o-disabled);
+}
+.cmenuCaption {
+  margin: 0;
+  padding: 6px 12px 4px;
+  overflow: hidden;
+  font: var(--pk-t-caption);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-tertiary);
+}
+.cmenuSep {
+  height: 1px;
+  margin: 5px 8px;
+  border: 0;
+  background: color-mix(in srgb, var(--pk-text-primary) 10%, transparent);
+}
+/* a line that opens a submenu: its chevron at its end, lit while the submenu is open; the submenu sits
+   beside it, its first line level with this one, to the left when the window's edge is near (data-flip) */
+.cmenuHas {
+  position: relative;
+  display: grid;
+}
+.cmenuOpener {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cmenuOpener[data-open] {
+  background: var(--pk-fill-selected);
+  color: var(--pk-text-on-fill);
+}
+/* pick several (Menu's tick lines: a song onto several playlists, round Save 12-05): the tick in its own column, drawn
+   by the house on every platform, and every other line set in to the same edge so the words line up */
+.cmenuTick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmenuMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px; /* ICON.small, the tick's own size */
+}
+.cmenu[data-ticks] .cmenuItem:not(.cmenuTick) {
+  padding-left: calc(var(--space-12) + 16px + var(--space-8));
+}
+.cmenuSub {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 4px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.cmenuSub[data-flip] {
+  left: auto;
+  right: calc(100% + 4px);
+}
+
+/* ── the dropdown ── */
+
 .wrap {
   position: relative;
   flex: none;
@@ -120,31 +222,45 @@
 }
 /* the split button (Buy): one outlined pill in the set's Button look, split in two. The main half goes
    straight to your store; the chevron half opens every store. Each half takes its own wash when pointed at;
-   the chevron turns while the menu is open */
+   the chevron turns while the menu is open. Its numbers are the one Button's, the frame's density's
+   (src/system.css --key-*), so it stands at its row's height beside the keys it sits with: the page's 48, a
+   window's 34, a record head's 48 in every frame (ActionRow's head form). It read the website's fixed control
+   height before, and stood a third taller than its row in the Mac and Windows windows (the founder, 2026-12-13) */
 .split {
   display: inline-flex;
   align-items: stretch;
   max-width: 100%;
-  height: var(--control-h);
+  height: var(--key-action);
   border: var(--control-line) solid color-mix(in srgb, var(--ink-e) var(--control-line-alpha), transparent);
   border-radius: var(--r-pill);
   color: var(--ink-e);
   transition: border-color 0.2s;
 }
+/* waiting (inside Bone.tsx's Waiting, round skeletons): the split key's own two halves at their own size, their words
+   and glyphs held unseen, its face the kit's one bone */
+.split[data-waiting] {
+  position: relative;
+  border-color: transparent;
+}
+.split[data-waiting] > :not([data-bone]) {
+  visibility: hidden;
+}
 .split:hover,
 .split[data-open] {
   border-color: color-mix(in srgb, var(--ink-e) calc(var(--control-line-alpha) * 2), transparent);
 }
+/* the main half's room from the key's own: a touch more at the pill's round end, a touch less at the seam
+   (the page's 22 and 16, a gap of 10) */
 .wrap .splitMain {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(var(--key-gap) - 2px);
   min-width: 0;
-  padding: 0 16px 0 22px;
+  padding: 0 calc(var(--key-pad) - 4px) 0 calc(var(--key-pad) + 2px);
   border-radius: var(--r-pill) 0 0 var(--r-pill);
   color: var(--ink-e);
-  font: var(--t-button);
-  letter-spacing: var(--t-button-track);
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
   text-transform: uppercase;
   white-space: nowrap;
   text-decoration: none;
@@ -175,9 +291,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
+  width: calc(var(--key-action) - 2px);
   padding: 0;
   border: 0;
+  font: var(--key-letters);
   border-left: var(--control-line) solid color-mix(in srgb, var(--ink-e) var(--control-line-alpha), transparent);
   border-radius: 0 var(--r-pill) var(--r-pill) 0;
   background: none;
@@ -196,9 +313,10 @@
   outline: none;
   box-shadow: var(--ring);
 }
+/* the chevron at the letters' size, as the main half's glyphs are */
 .splitMore > svg {
-  width: 16px;
-  height: 16px;
+  width: 1em;
+  height: 1em;
   transition: rotate 0.2s var(--ease);
 }
 .split[data-open] .splitMore > svg {

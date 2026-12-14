@@ -90,16 +90,43 @@
 :global(:where([data-density="compact"])) .withAfter[data-inline] {
   font: var(--pk-t-shout);
 }
-/* a control at the head's far end (the shelf's own play key, D1) */
+/* a control after the head's words (the shelf's own play key, D1). The row's parts meet at their tops, and the trail
+   seats itself on the words' first line, so the key sits on the line however many lines the words take on a phone */
 .withTrail {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-8) var(--space-20);
 }
-.withTrail > .head,
-.withTrail > .withAfter {
+.withTrail > .head {
   min-width: 0;
+}
+/* the head's own row, with a control after its words or a key after it, is never wider than its box, whatever row
+   holds it (the window's shelf head, a flex row of its own): the head inside is then cut at the end on one line in the
+   windows, as every window head is, rather than running past the edge and pushing the shelf's paddles out. One rule for
+   both rows: with its key a shelf's head is the key's row, which held the words' whole width when only the row with a
+   control after it was let shrink (round discover-window, 2026-12-13) */
+.withAfter,
+.withTrail {
+  min-width: 0;
+}
+/* the trail: a box exactly as tall as the head's first line, in the head's own type and with the head's own room
+   above it, the key centred on that line and standing past it above and below, so a head with its key is no taller
+   than one without (the shelves keep their rhythm). Room under it keeps the key clear of what follows where the head's
+   own room is less than the key stands past its line (a one-line head on a phone). Discover's shelves seated their key
+   on the website's line inside the head's row, so in the windows, where a head has room above it, the key stood a
+   line above its words (the founder, 2026-12-13); the head's part seats it now, in every frame */
+.trail {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+  margin-bottom: calc(var(--key-shelf) / 2 + var(--space-8) - 0.5lh);
+  font: var(--t-head-small-page);
+}
+:global(:where([data-density="compact"])) .trail {
+  margin-top: var(--pk-heading-top);
+  font: var(--pk-t-shout);
 }
 
 /* ── PageTitle ────────────────────────────────────────────────────────────────────────────────────────────── */

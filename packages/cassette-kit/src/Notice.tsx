@@ -7,7 +7,7 @@
 
 import type { ReactNode } from "react";
 import type { Tone } from "./Pages";
-import s from "./kit.module.css";
+import s from "./pages.module.css";
 import t from "./toast.module.css";
 
 /**

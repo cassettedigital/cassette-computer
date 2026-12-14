@@ -60,8 +60,8 @@ export const DOWNLOAD_PUBLIC = false;
 
 /**
  * May download the apps that are out (config/release.ts says which): every signed-in account. The founder's
- * call (2026-10-30): access to the apps is decided at account creation, which is invite-only, so anyone let
- * in may use any app we've made available. A separate question from the desk.
+ * call (2026-10-30): access to the apps follows the account (sign-up is open to anyone since 2026-12-13),
+ * so every account may use any app we've made available. A separate question from the desk.
  */
 export function mayGetApps(account: { id: string } | null, open: boolean = DOWNLOAD_PUBLIC): boolean {
   if (open) return true;

@@ -60,12 +60,12 @@ export function SavedHere({ page = false, view = null }: { page?: boolean; view?
       // a record of yours plays as a record, from this computer's own copy
       const key = x.slug ? songs?.find((s) => s.albumSlug === x.slug)?.albumKey : null;
       if (!key) return false;
-      void owned.playRecords([key]);
+      void owned.playRecords([key], { from: { kind: "record", id: key } });
       return true;
     }
     const t = yours(x);
     if (!t) return false;
-    owned.playList(saved, Math.max(0, saved.indexOf(t)));
+    owned.playList(saved, Math.max(0, saved.indexOf(t)), { from: "saved songs" });
     return true;
   };
   const head = () => <SongsHead songs={saved} />;
@@ -95,8 +95,8 @@ function SongsHead({ songs }: { songs: OwnedTrack[] }) {
   return (
     <div className={d.heroKeys}>
       <ActionRow form="head" halves>
-        <PlayKey job="action" state={mine && owned.status === "playing" ? "playing" : "idle"} disabled={!songs.length} onPress={() => (mine ? owned.toggle() : owned.playList(songs, 0))} />
-        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={songs.length < 2} onClick={() => owned.shuffleList(songs)}>
+        <PlayKey job="action" state={mine && owned.status === "playing" ? "playing" : "idle"} disabled={!songs.length} onPress={() => (mine ? owned.toggle() : owned.playList(songs, 0, { from: "saved songs" }))} />
+        <Button give="keep" look="line" icon={<Glyph name="shuffle" size={17} />} disabled={songs.length < 2} onClick={() => owned.shuffleList(songs, "saved songs")}>
           Shuffle
         </Button>
       </ActionRow>

@@ -27,6 +27,8 @@ export interface ArtistHit {
   genre?: string | null;
   country?: string | null;
   imageUrl?: string | null;
+  /** The photo's stored size, so its face asks for it by its own shape (lib/search/name-search.ts, board #1457). */
+  imageSize?: { w: number; h: number } | null;
   /** With no photo, their best-known cover. */
   cover?: string | null;
   hasImage?: boolean;

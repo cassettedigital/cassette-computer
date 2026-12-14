@@ -6,7 +6,7 @@
  * dashboard/library/loading.tsx (which this now backs) and the home shelves.
  */
 
-import { SkeletonBlock } from "./SkeletonBlock";
+import { Bone } from "@discovery/cassette-kit";
 import styles from "./skeleton.module.css";
 
 export type AlbumGridSkeletonProps = {
@@ -38,19 +38,8 @@ export function AlbumGridSkeleton({ count = 12, label }: AlbumGridSkeletonProps)
         {Array.from({ length: count }).map((_, i) => (
         // The sheen sweeps the whole card (cover + caption) as one surface.
         <div key={i} className={styles.cardSheen}>
-          <SkeletonBlock
-            height="auto"
-            radius="md"
-            delay={i}
-            style={{ aspectRatio: "1" }}
-          />
-          <SkeletonBlock
-            width="68%"
-            height={11}
-            radius="sm"
-            delay={i}
-            style={{ marginTop: 9 }}
-          />
+          <Bone shape="cover" />
+          <div style={{ marginTop: 9 }}><Bone w="68%" h={11} /></div>
         </div>
       ))}
       </div>

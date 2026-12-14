@@ -23,24 +23,25 @@
  */
 
 import Link from "next/link";
-import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
-import { KitProvider, ShelfSection, RecordTile, tokens as kit, type KitLinkProps, Menu, MenuRadio } from "@discovery/cassette-kit";
-import { IMAGE_RUNGS } from "@discovery/cassette-kit/images";
+import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { KitProvider, ShelfSection, RecordTile, tokens as kit, type KitLinkProps, Menu, MenuItem, MenuRadio } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
+import { SHELF_TILE } from "@/app/_taste/frame-sizes";
 import { useHearRecord } from "@/app/_taste/hear-record";
 import { albumHref } from "@/app/_taste/links";
 import { PlayKey } from "@discovery/cassette-kit/play-key";
 import { SectionHead } from "@discovery/cassette-kit";
 import { usePlayerMaybe, type PlayerState } from "@/app/_taste/player";
-import { ladderSrc } from "@/lib/images/picture";
+import { drawnRung, warmPictures } from "@/lib/images/warm";
 import type { LanePlayable, LaneRecord } from "@/lib/discover/lane-playable";
 import { Accent } from "./Accent";
 import { useOwnedHere } from "./own";
+import { useDiscoverTaps } from "./taps";
 import o from "./order.module.css";
 
 /** One version of a shelf: its head ("Albums like Green Day's" and the word "90s pop-punk"), what its menu line says
  *  ("Green Day's 90s pop-punk"), and its records. A shelf with one version and no word is a plain head. */
-export type ShelfVersion = { key: string; lead: string; word?: string; item?: string; records: LaneRecord[] };
+export type ShelfVersion = { key: string; lead: string; word?: string; item?: string; records: LaneRecord[]; list?: string };
 export type ShelfModel = { id: string; menu?: string; versions: ShelfVersion[] };
 
 const KitLink = forwardRef<HTMLAnchorElement, KitLinkProps>(function KitLink({ href, ...rest }, ref) {
@@ -53,7 +54,7 @@ export function Shelves({ shelves, after }: { shelves: ShelfModel[]; after?: Rea
     <KitProvider link={KitLink}>
       <div className={`${kit.kit} ${kit.follow} ${o.shelves}`}>
         {shelves.map((s) => (
-          <Shelf key={s.id} shelf={s} />
+          <TappedShelf key={s.id} shelf={s} />
         ))}
         {after}
       </div>
@@ -66,34 +67,55 @@ function playRun(player: PlayerState, key: string, label: string, songs: LanePla
   player.playList(songs, 0, { lane: { key, label } });
 }
 
+/** Which of the shelf's records a person can see and reach: on a computer the shelf shows whole rows and leaves the rest
+ *  out (the kit marks them data-cull), and a shelf of versions shows one row; a phone swipes through them all. The run
+ *  plays only these, so a song never plays from a record with no tile to press (BUG-1081: Hundred Waters, twelfth on a
+ *  seven-wide shelf, was heard with nothing on screen to click). */
+function reachable(root: HTMLElement | null, total: number, oneRow: boolean): boolean[] {
+  const all = Array.from({ length: total }, () => true);
+  const list = root?.querySelector("ol");
+  if (!list || typeof window === "undefined" || !window.matchMedia("(hover: hover)").matches) return all;
+  const box = list.getBoundingClientRect();
+  return Array.from(list.children)
+    .slice(0, total)
+    .map((li) => {
+      if (li.hasAttribute("data-cull")) return false;
+      const r = li.getBoundingClientRect();
+      return r.width > 0 && (!oneRow || r.left < box.right - 1);
+    });
+}
+
 /** How many covers a page or a version shows at most (the kit shelf's widest row is eight). */
 const ROW = 8;
-const warmed = new Set<string>();
 
-/** Fetches covers at the rung the shelf's drawn tiles use, once each, so they are in the browser when shown. */
+/** Fetches covers at the rung the shelf's drawn tiles use, once each, so they are in the browser when shown (lib/images/warm). */
 function warm(root: HTMLElement | null, covers: (string | null)[]) {
-  const shown = root?.querySelector<HTMLImageElement>("ol > li img");
-  const drawn = shown?.currentSrc ? Number(/\/i\/(\d+)\//.exec(shown.currentSrc)?.[1]) : NaN;
-  const rung = IMAGE_RUNGS.find((r) => r === drawn);
-  if (!rung) return;
-  for (const c of covers) {
-    const url = c ? ladderSrc(c, rung) : null;
-    if (!url || warmed.has(url)) continue;
-    warmed.add(url);
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-  }
+  const rung = drawnRung(root?.querySelector<HTMLImageElement>("ol > li img"));
+  if (rung) warmPictures(covers, rung, "cover");
+}
+
+/** The shelf less what the listener has just tapped away (taps.tsx): a record, or the row's list; gone when empty. */
+function TappedShelf({ shelf }: { shelf: ShelfModel }) {
+  const taps = useDiscoverTaps();
+  if (!taps) return <Shelf shelf={shelf} />;
+  const versions = shelf.versions
+    .filter((v) => !(v.list && taps.listGone(v.list)))
+    .map((v) => ({ ...v, records: v.records.filter((r) => !taps.recordGone(r.id)) }))
+    .filter((v) => v.records.length > 0);
+  return versions.length ? <Shelf shelf={{ ...shelf, versions }} /> : null;
 }
 
 function Shelf({ shelf }: { shelf: ShelfModel }) {
-  const [at, setAt] = useState(0);
+  const taps = useDiscoverTaps();
+  const [turned, setAt] = useState(0);
   const player = usePlayerMaybe();
   const owned = useOwnedHere();
   const { asking, preview } = useHearRecord();
   const box = useRef<HTMLDivElement>(null);
   const near = useRef(false);
   const n = shelf.versions.length;
+  // a version tapped away can leave fewer than were turned through
+  const at = Math.min(turned, n - 1);
   const v = shelf.versions[at];
   const label = [v.lead, v.word].filter(Boolean).join(" ");
   const laneKey = `${shelf.id}:${v.key}`;
@@ -106,14 +128,18 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   // the shelf's key: its run, or pause and resume while the run is on
   const runKey =
     player && songs.length > 0 ? (
-      <span className={o.key}>
-        <PlayKey
-          job="shelf"
-          state={mine ? player.status : "idle"}
-          label={!mine ? `Preview ${label}, a song from each record` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
-          onPress={() => (mine ? player.toggle() : playRun(player, laneKey, label, songs))}
-        />
-      </span>
+      <PlayKey
+        job="shelf"
+        state={mine ? player.status : "idle"}
+        label={!mine || player.status === "loading" ? `Preview ${label}, a song from each record` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
+        onPress={() => {
+          if (mine) return player.toggle();
+          // only the records a person can reach on this shelf (BUG-1081): never one the shelf doesn't show
+          const seen = reachable(box.current, v.records.length, n > 1);
+          const run = v.records.flatMap((r, i) => (r.song && seen[i] !== false ? [r.song] : []));
+          playRun(player, laneKey, label, run.length ? run : songs);
+        }}
+      />
     ) : undefined;
 
   // what this shelf shows next: the versions either side of this one, or this one's next page
@@ -143,30 +169,33 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   // a pointer on the shelf is the moment someone might turn it more than once: everything it can show, warmed
   const everything = () => (n > 1 ? shelf.versions.flatMap((x) => x.records.slice(0, ROW).map((r) => r.cover)) : v.records.map((r) => r.cover));
 
-  const head =
+  // the head's word as a menu: a shelf of versions turns through them; a listener's row on one of a band's lists offers
+  // "Less like this row" (taps.tsx; the founder, 2026-12-13)
+  const wordMenu =
     n > 1 && v.word ? (
-      <SectionHead
-        inline
-        after={
-          <span className={o.word}>
-            <Menu trigger="word" align="start" label={shelf.menu ?? label} title={v.word}>
-              {shelf.versions.map((x, i) => (
-                <MenuRadio key={x.key} checked={i === at} onPick={() => turn(i)}>
-                  {x.item ?? x.word}
-                </MenuRadio>
-              ))}
-            </Menu>
-          </span>
-        }
-        trail={runKey}
-      >
-        {v.lead}
-      </SectionHead>
-    ) : (
-      <SectionHead trail={runKey}>
-        {label}
-      </SectionHead>
-    );
+      <Menu trigger="word" align="start" label={shelf.menu ?? label} title={v.word}>
+        {shelf.versions.map((x, i) => (
+          <MenuRadio key={x.key} checked={i === at} onPick={() => turn(i)}>
+            {x.item ?? x.word}
+          </MenuRadio>
+        ))}
+      </Menu>
+    ) : taps && v.list && v.word ? (
+      <Menu trigger="word" align="start" label={label} buttonLabel={`Options for ${label}`} title={v.word}>
+        <MenuItem onPick={() => taps.lessLike(v.list!)}>Less like this row</MenuItem>
+      </Menu>
+    ) : null;
+  const head = wordMenu ? (
+    <SectionHead inline after={<span className={o.word}>{wordMenu}</span>} trail={runKey}>
+      {v.lead}
+    </SectionHead>
+  ) : (
+    // one version: its word in the head's italic answer, no menu ("Albums like Jungle's" upbeat funk-house; a
+    // listener's shelves, the founder 2026-12-13)
+    <SectionHead answer={v.word} trail={runKey}>
+      {v.word ? v.lead : label}
+    </SectionHead>
+  );
 
   return (
     <Accent cover={v.records[0]?.cover} ref={box} onPointerEnter={() => warm(box.current, everything())}>
@@ -192,12 +221,14 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
           const whole = lit && !player?.lane;
           // in the desktop app, a record you own is your copy (own.tsx): its key plays it from your computer
           const yours = owned(r.slug);
-          if (yours)
+          if (yours) {
+            // its own menu, the window's, with the taps' lines at the end
+            const menu = yours.onMenu ? (e: MouseEvent) => yours.onMenu!(e, taps?.lines(r, v.list)) : undefined;
             return (
               <RecordTile
                 key={r.id}
                 disc="corner"
-                art={<Sleeve src={r.cover} title={r.title} sizes="(max-width: 560px) 45vw, 200px" />}
+                art={<Sleeve src={r.cover} title={r.title} sizes={SHELF_TILE} />}
                 title={r.title}
                 line={r.artist}
                 href={albumHref(r.slug)}
@@ -205,24 +236,29 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
                 play={yours.play}
                 selected={yours.selected}
                 onSelect={yours.onSelect}
-                onContextMenu={yours.onMenu}
-                onMore={yours.onMenu}
+                onContextMenu={menu}
+                onMore={menu}
               />
             );
+          }
           return (
             <RecordTile
               key={r.id}
-              art={<Sleeve src={r.cover} title={r.title} sizes="(max-width: 560px) 45vw, 200px" />}
+              art={<Sleeve src={r.cover} title={r.title} sizes={SHELF_TILE} />}
               title={r.title}
               line={r.artist}
               href={albumHref(r.slug)}
               playing={lit}
+              // a listener's own taps: Not for me, I already know this, Less like this row (taps.tsx)
+              onContextMenu={taps ? (e) => taps.recordMenu(e, r, v.list) : undefined}
+              onMore={taps ? (e) => taps.recordMenu(e, r, v.list) : undefined}
               play={
                 player && r.song
                   ? {
-                      state: whole && player.status !== "paused" ? "pause" : "play",
-                      busy: asking === r.id,
-                      label: !whole ? `Preview album, ${r.title}` : player.status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`,
+                      // while its song loads a press plays it, so the key shows play, with the loading arc (round play)
+                      state: whole && player.status === "playing" ? "pause" : "play",
+                      busy: asking === r.id || (whole && player.status === "loading"),
+                      label: !whole || player.status === "loading" ? `Preview album, ${r.title}` : player.status === "paused" ? `Resume ${r.title}` : `Pause ${r.title}`,
                       onClick: () => (whole ? player.toggle() : void preview(r.id, r.song)),
                     }
                   : null

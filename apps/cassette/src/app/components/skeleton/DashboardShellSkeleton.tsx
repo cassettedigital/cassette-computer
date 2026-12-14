@@ -9,7 +9,7 @@
  * centered search well) so the swap to the real shell has no layout shift.
  */
 
-import { SkeletonBlock } from "./SkeletonBlock";
+import { Bone } from "@discovery/cassette-kit";
 import { SidebarSkeleton } from "./SidebarSkeleton";
 import { DashboardHomeSkeleton } from "./DashboardHomeSkeleton";
 import styles from "./skeleton.module.css";
@@ -28,12 +28,12 @@ function TopBarSkeleton() {
     >
       {/* brand lockup: 24px mark + 80px wordmark */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <SkeletonBlock width={24} height={24} radius="md" />
-        <SkeletonBlock width={80} height={16} radius="sm" />
+        <Bone w={24} h={24} />
+        <Bone w={80} h={16} />
       </div>
       {/* search well (centered, max 540) */}
       <div style={{ flex: 1, maxWidth: 540, margin: "0 auto" }}>
-        <SkeletonBlock height={36} radius="lg" />
+        <Bone w="100%" h={36} />
       </div>
       <div style={{ width: 200 }} />
     </header>

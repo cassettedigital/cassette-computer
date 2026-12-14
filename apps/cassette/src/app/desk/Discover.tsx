@@ -6,7 +6,10 @@
  * as the album page and the Radio dial are shared. Only what the window does differently is here:
  *
  *   a record you own   is your copy: its key plays it from your computer on the player bar, its picture looks into it
- *                      in the side view, its name opens your copy, and a right click is the record's own menu
+ *                      in the side view, its name opens your copy, and a right click is the record's own menu, ending
+ *                      in Discover's taps
+ *   a tap              Not for me, I already know this, Less like this row, with Undo: the website's own (taps.tsx),
+ *                      sent over this Mac's token (/api/player/desk/discover/taps), so it holds on the website too
  *   any other record   opens its page in the catalog (the window keeps the website's links inside itself, DeskShell),
  *                      and its keys preview it in the booth, the window's preview player
  *   Saved              Discover's second view, switched from the title (discover/_feed/views.tsx, the website's too):
@@ -24,7 +27,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useMenu } from "@discovery/cassette-kit";
+import { useMenu, type MenuEntry } from "@discovery/cassette-kit";
 import { DiscoverBody } from "@/app/discover/_feed/DiscoverBody";
 import { DiscoverOwnedProvider, type OwnedHere } from "@/app/discover/_feed/own";
 import { RadioBand } from "@/app/discover/_feed/RadioBand";
@@ -68,7 +71,8 @@ export function DeskDiscover({ view, offline, initial = "discover" }: { view: Di
         playing: on && owned.status === "playing",
         status: on ? owned.status : st.pending === a.key ? "loading" : "idle",
         ...look({ kind: "record", key: a.key }),
-        onMenu: (e: MouseEvent) => cm.open(e, recordMenu(a)),
+        // the record's own menu, then Discover's taps (Not for me, I already know this, Less like this row)
+        onMenu: (e: MouseEvent, taps?: MenuEntry[]) => cm.open(e, taps?.length ? [...recordMenu(a), "separator", ...taps] : recordMenu(a)),
       };
     },
     [yours, owned.track, owned.status, st.pending, disc, look, cm, recordMenu],

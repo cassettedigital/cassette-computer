@@ -1,7 +1,7 @@
 /*
  * The dashboard's skeleton parts (AlbumGridSkeleton, SidebarSkeleton, DashboardHomeSkeleton, DeviceCardSkeleton,
  * PopularSongsSkeleton) draw their bones with SkeletonBlock, which wears the site's one bone
- * (app/_taste/skeleton.module.css: nothing for a quick load, then one band of light across every bone at once).
+ * (the kit's one Bone, packages/cassette-kit/src/Bone.tsx: nothing for a quick load, then one band of light across every bone at once).
  * The per-block pulse, its stagger and the per-card sheen that lived here are gone (the founder, 2026-11-17:
  * the loading states were "all over the place"); `.cardSheen` and `.cardSheenSoft` stay as names so a card
  * keeps its box, and add nothing.

@@ -28,6 +28,11 @@
   transition: translate 0.35s var(--spring);
 }
 
+/* waiting (ArtistRows with no rows): the face's bone is its own paper, no sleeve under it */
+.face[data-waiting] {
+  background: transparent;
+}
+
 .link:hover .face,
 .link:focus-visible .face {
   translate: 0 var(--cover-lift);

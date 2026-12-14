@@ -81,7 +81,8 @@ export function makerSizes(width: number): { size: number; fit: number } {
   // nine to a line on a pane with room for them at 56 or more; on a narrower one (a phone) seven, so the 14s still break
   // as 7 and 7, as today's maker does there
   const nine = (width - 8 * GAP) / 9;
-  const size = Math.round(Math.min(96, Math.max(32, nine >= 56 ? nine : (width - 6 * GAP) / 7)));
+  // whole pixels down, so a line of them never runs a pixel past its width
+  const size = Math.floor(Math.min(96, Math.max(32, nine >= 56 ? nine : (width - 6 * GAP) / 7)));
   return { size, fit: Math.max(1, Math.floor((width + GAP) / (size + GAP))) };
 }
 /** A row of `n` in as few lines as fit `fit`, its lines as even as they can be. */

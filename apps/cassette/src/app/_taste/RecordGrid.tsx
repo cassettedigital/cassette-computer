@@ -16,11 +16,12 @@
  */
 
 import type { ReactNode } from "react";
-import { KitProvider, RecordTile as Tile, tokens as kit } from "@discovery/cassette-kit";
+import { KitProvider, RecordTile as Tile, TileWaiting, tokens as kit } from "@discovery/cassette-kit";
 import { SiteLink } from "./kit-link";
 import { Sleeve } from "./Sleeve";
 import { albumHref } from "./links";
 import { fullRows } from "./rows";
+import { RECORD_TILE } from "./frame-sizes";
 import r from "./records.module.css";
 
 export type RecordTile = {
@@ -43,18 +44,34 @@ export function RecordGrid({
   priority = 0,
   wholeRows = false,
   rows,
+  waiting,
 }: {
-  records: RecordTile[];
+  records?: RecordTile[];
   /** how many covers load first */
   priority?: number;
   /** show only whole rows at each column count */
   wholeRows?: boolean;
   /** at most this many rows at each column count (whole rows) */
   rows?: number;
+  /** Its waiting form (inside the kit's Waiting, round skeletons): this many of the grid's own tiles, each its cover,
+      name and line as bones (the kit's TileWaiting), so the records arrive where their tiles stood. */
+  waiting?: number;
 }) {
-  const n = records.length;
+  const n = waiting ?? records?.length ?? 0;
   const at = (c: number) => (rows ? Math.min(fullRows(n, c), c * rows) : wholeRows ? fullRows(n, c) : n);
   const cut = { 2: at(2), 3: at(3), 4: at(4), 6: at(6) };
+  const pastAt = (i: number) => [2, 3, 4, 6].filter((c) => i >= cut[c as 2 | 3 | 4 | 6]);
+  if (waiting) {
+    // the grid's own whole rows, cut at each column count as its records will be
+    return (
+      <ul className={`${r.grid} ${kit.kit} ${kit.follow}`}>
+        {Array.from({ length: waiting }, (_, i) => (
+          <TileWaiting key={i} n={i} cut={pastAt(i)} />
+        ))}
+      </ul>
+    );
+  }
+  if (!records) return null;
   return (
     <KitProvider link={SiteLink}>
       <ul className={`${r.grid} ${kit.kit} ${kit.follow}`}>
@@ -68,7 +85,7 @@ export function RecordGrid({
             say={rec.stat ? `${rec.stat.value} ${rec.stat.word}` : undefined}
             href={albumHref(rec.slug)}
             over={rec.actions}
-            cut={[2, 3, 4, 6].filter((c) => i >= cut[c as 2 | 3 | 4 | 6])}
+            cut={pastAt(i)}
           />
         ))}
       </ul>
@@ -80,7 +97,7 @@ export function RecordGrid({
 function Art({ rec, eager }: { rec: RecordTile; eager: boolean }) {
   return (
     <>
-      <Sleeve src={rec.cover} title={rec.title} sizes="(max-width: 560px) 45vw, 200px" loading={eager ? "eager" : "lazy"} />
+      <Sleeve src={rec.cover} title={rec.title} sizes={RECORD_TILE} loading={eager ? "eager" : "lazy"} />
       {rec.stat ? (
         <span className={r.stat} aria-hidden="true">
           <span className={r.statValue}>{rec.stat.value}</span>

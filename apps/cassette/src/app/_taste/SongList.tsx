@@ -133,7 +133,7 @@ export function SongList({ items, one = false, label }: { items: SongItem[]; one
               </span>
             )}
             <span className={s.songArt}>
-              <Sleeve src={it.cover} title={it.sleeve.replace(/^the\s+/i, "")} small />
+              <Sleeve src={it.cover} title={it.sleeve.replace(/^the\s+/i, "")} small sizes="44px" />
             </span>
             <span className={s.songText}>
               <span className={s.songTitle}>{it.title}</span>

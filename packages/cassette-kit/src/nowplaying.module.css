@@ -1,0 +1,168 @@
+/*
+ * The now-playing screen's parts (NowPlaying.tsx: PlayerArt, StationLine, PlayerTitle, Scrubber), drawn from the
+ * tokens with the iPhone app's geometry as every kit part is (tile.module.css says how). A sheet of their own, so only a
+ * page that draws them waits for them (board #1454).
+ */
+
+/* ── Now Playing (LargeCurrentlyPlayingPlayerView, PlayerControlView) ── */
+.playerArt {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pk-r-player-artwork);
+  background: var(--pk-surface-elevated);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+}
+.playerArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stationLine {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-station-mark-gap);
+  margin: 0 0 var(--pk-station-mark-above);
+  font: var(--pk-t-meta);
+  letter-spacing: var(--pk-k-meta);
+  text-transform: uppercase;
+  color: var(--pk-text-secondary);
+}
+.stationMark {
+  flex: none;
+  width: var(--pk-station-mark-size);
+  height: var(--pk-station-mark-size);
+  overflow: hidden;
+  border-radius: var(--pk-shape-station);
+  background: var(--pk-surface-elevated);
+}
+.stationMark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.playerTitle {
+  min-width: 0;
+}
+.playerSong {
+  margin: 0;
+  overflow: hidden;
+  font: var(--pk-t-player-title);
+  letter-spacing: var(--pk-k-player-title);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-text-primary);
+}
+.playerArtist {
+  margin: 6px 0 0;
+  overflow: hidden;
+  font: var(--pk-t-answer-player);
+  letter-spacing: var(--pk-k-answer-player);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-tint-text, var(--pk-tint-neutral-text));
+}
+.playerArtist a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.scrub {
+  width: 100%;
+}
+.scrubTrack {
+  position: relative;
+  height: var(--pk-scrubber-track);
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pk-hairline);
+}
+.scrubTrack > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: var(--pk-tint-text, var(--pk-tint-neutral-text));
+  transition: transform 0.25s linear;
+}
+/* the hit area: the 4pt line plus 12pt above and below it (the phone's hitExtra), so the line is easy
+   to catch without looking thick */
+.scrubHit {
+  padding-block: var(--pk-scrubber-hit-extra, 12px);
+  margin-block: calc(-1 * var(--pk-scrubber-hit-extra, 12px));
+  touch-action: none;
+}
+.scrub[data-seek] .scrubHit {
+  cursor: pointer;
+}
+.scrub[data-seek] .scrubHit:focus-visible {
+  outline: none;
+}
+.scrub[data-seek] .scrubHit:focus-visible .scrubTrack {
+  box-shadow: 0 0 0 2px var(--pk-text-primary);
+}
+/* the line thickens in place (a scale, so the times beneath don't move) */
+.scrub .scrubTrack {
+  transition: transform 0.15s ease;
+}
+.scrub[data-seek] .scrubHit:hover .scrubTrack,
+.scrub[data-drag] .scrubTrack {
+  transform: scaleY(1.75);
+}
+/* while dragging, the line follows the pointer at once rather than easing after it */
+.scrub[data-drag] .scrubTrack > i {
+  transition: none;
+}
+.scrubTimes {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: var(--pk-t-metadata);
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-text-secondary);
+}
+/* inline (a computer's player bar): elapsed | the line | remaining, on one row */
+.scrub[data-inline] {
+  container: scrub / inline-size;
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr) 5ch;
+  align-items: center;
+  gap: 10px;
+}
+.scrub[data-inline] .scrubTimes {
+  display: contents;
+  font-size: 11px;
+}
+.scrub[data-inline] .scrubTimes > :first-child {
+  order: -1;
+  text-align: right;
+}
+.scrub[data-inline] .scrubTimes > :last-child {
+  text-align: left;
+}
+/* too narrow for its times: the line alone, the full width (the host shows the time elsewhere) */
+@container scrub (width < 300px) {
+  .scrub[data-inline] .scrubTimes > * {
+    display: none;
+  }
+  .scrub[data-inline] .scrubHit {
+    grid-column: 1 / -1;
+  }
+}
+.scrubLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: var(--pk-k-meta);
+  color: var(--pk-accent-text);
+}
+.scrubLive::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}

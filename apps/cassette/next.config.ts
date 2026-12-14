@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -21,6 +22,20 @@ function desktopVersion(): string {
   }
 }
 
+// The kit's own file names, as a fingerprint for webpack's saved build cache, as the website's config keeps one and for
+// its reason: with optimizePackageImports (below), a build that restores a cache made before a kit file was renamed
+// still asks for the old file ("Can't resolve './Parts'", 2026-12-10). The release's own builds start from a fresh
+// copy (screens.mjs), but a copy built in place keeps its cache from one version to the next.
+const KIT_FILES = (() => {
+  try {
+    const root = path.resolve(process.cwd(), "../../packages/cassette-kit/src");
+    const names = (fs.readdirSync(root, { recursive: true }) as unknown[]).map(String).sort();
+    return createHash("sha1").update(names.join("\n")).digest("hex").slice(0, 12);
+  } catch {
+    return "unread";
+  }
+})();
+
 // The cloud the pictures that stay on the website come from (station marks, the photographs drawn covers use).
 const CLOUD = process.env.CASSETTE_CLOUD_BASE?.trim().replace(/\/$/, "") || "https://www.cassette.digital";
 
@@ -30,8 +45,14 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), "../../"),
   // its own folder, so a build never clobbers a running `next dev`
   distDir: process.env.DESKTOP_DISTDIR || ".next-desktop",
-  // the server runs from inside the signed app: nothing may be written into it at runtime (BUG-512)
-  experimental: { isrFlushToDisk: false },
+  // the server runs from inside the signed app: nothing may be written into it at runtime (BUG-512).
+  //
+  // cssChunking and optimizePackageImports are the website's own (apps/cassette/next.config.ts says why), so the
+  // window cuts and orders its stylesheets as the website's build of the window does, the build every design and speed
+  // check runs on (board #1560). Without them the window loaded its styling in other files and in another order:
+  // the same on screen only while no two equal rules met, and the Mac and Windows builds of one copy already ordered
+  // two merged sheets differently. export/next-config.test.mjs fails if the two configs part on any such setting.
+  experimental: { isrFlushToDisk: false, cssChunking: false, optimizePackageImports: ["@discovery/cassette-kit"] },
   env: { NEXT_PUBLIC_APP_VERSION: desktopVersion() },
   // the player kit ships its TypeScript and CSS source
   transpilePackages: ["@discovery/cassette-kit"],
@@ -50,6 +71,10 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   webpack: (config) => {
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"] };
+    // a saved cache made with another list of kit files is not used (KIT_FILES above)
+    if (config.cache && typeof config.cache === "object" && config.cache.type === "filesystem") {
+      config.cache.version = `${config.cache.version ?? ""}|kit-files-${KIT_FILES}`;
+    }
     return config;
   },
   async rewrites() {

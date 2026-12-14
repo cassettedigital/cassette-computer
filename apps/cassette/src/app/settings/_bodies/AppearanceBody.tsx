@@ -1,14 +1,14 @@
 /**
  * Appearance: light or dark (kept per device). No skins (the founder's D14). Nothing to load, so a thin frame around
- * the client picker. Drawn in the website's Account window and in the desk's window (`fill`).
+ * the client picker. Drawn in the website's Account window and in the desk's window, on the kit's PanePage in both.
  */
 
 import { AppearancePicker } from "@/app/dashboard/appearance/AppearancePicker";
 import { SettingsPage } from "../_parts/parts";
 
-export function AppearanceBody({ fill }: { fill?: boolean }) {
+export function AppearanceBody() {
   return (
-    <SettingsPage title="Appearance" fill={fill}>
+    <SettingsPage title="Appearance">
       <AppearancePicker />
     </SettingsPage>
   );

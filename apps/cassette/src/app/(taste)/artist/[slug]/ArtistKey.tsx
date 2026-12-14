@@ -10,8 +10,12 @@
  *   + Follow      an artist you own and unfollowed
  *
  * One request for where the person stands once mounted (signed in on the website; always in the apps, which carry the
- * person's device sign-in rather than the website's session: `app`); until it answers the key holds its place unseen,
- * never guessing Save for someone who follows them (the founder saw Gordi flip from Save to Following, 2026-11-23).
+ * person's device sign-in rather than the website's session: `app`). Until it answers, the website draws the key as it
+ * is for someone signed out, Save, from the first frame (board #1472: the page is built for everyone, and a key that
+ * appeared after the page drew was a thing arriving late); only a browser that was signed in last time
+ * (html[data-who="in"], the root layout's mark, as the masthead draws by it) holds its place unseen until it knows,
+ * never guessing Save for someone who follows them (the founder saw Gordi flip from Save to Following, 2026-11-23;
+ * artist.module.css .acts [data-until]). In the apps, always signed in, it holds until it knows.
  * Then every press flips the key at once and
  * puts it back if the save fails; signed out, a press goes to sign-in and back (/api/follows answers 401). The menu is
  * the house menu every page button uses (Buy's). On the shared outlined Button, as Preview beside it.
@@ -134,7 +138,8 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
       give="word"
       icon={<Glyph name={st.owned ? "plus" : "bookmark"} size={14} />}
       aria-label={`${word} ${name}`}
-      holds={!known}
+      holds={!known && app}
+      data-until={!known && !app ? "" : undefined}
       states={[<Say key="now" whole={word} />, <Say key="after" whole={st.owned ? "Following" : "Saved"} />]}
       onClick={st.owned ? follow : save}
     >

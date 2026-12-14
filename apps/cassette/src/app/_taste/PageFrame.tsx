@@ -2,7 +2,7 @@
 
 /**
  * The taste page frame, one for every page on the site's paper (all but the desk's and the dashboard's
- * app shells): the paper, the reveal observer, the masthead (fixed over the page; the body leaves its
+ * app shells): the paper, the masthead (fixed over the page; the body leaves its
  * room at the top), the page in a size container (`taste`, which pages query at 760 and 1100), the
  * footer, and with `player` the one preview player and its dock. Inside the iPhone app
  * (lib/app-surface.ts) the masthead and footer step aside and the paper stays.
@@ -35,12 +35,15 @@ import { GlyphTile } from "./GlyphTile";
 import { Footer } from "./Footer";
 import { SiteLink } from "./kit-link";
 import { Masthead } from "./Masthead";
-import { PlayerDock } from "./PlayerDock";
 import { PlayerProvider } from "./player";
-import { RadioRail } from "./radio/RadioRail";
-import { useReveal } from "./reveal";
+import dynamic from "next/dynamic";
 import t from "./taste.module.css";
 import f from "./frame.module.css";
+
+// The player's dock and the radio's rail draw nothing until a song or a station plays (or a shared song waits): they
+// load once the page has started, with their styling, so no page waits on that styling before it paints (board #1454).
+const PlayerDock = dynamic(() => import("./PlayerDock").then((m) => m.PlayerDock), { ssr: false });
+const RadioRail = dynamic(() => import("./radio/RadioRail").then((m) => m.RadioRail), { ssr: false });
 
 type Body = { oldKit?: boolean; account?: boolean; children: ReactNode };
 
@@ -53,7 +56,6 @@ export function useReviewPaper(rootRef: RefObject<HTMLDivElement | null>) {
 }
 
 function Paper({ oldKit, account = true, rootRef, dock, children }: Body & { rootRef: RefObject<HTMLDivElement | null>; dock?: ReactNode }) {
-  useReveal(rootRef);
   useReviewPaper(rootRef);
   return (
     <div ref={rootRef} id="top" className={`${t.root} ${t.follows} ${f.pinned}`} data-follows="" data-density="page">

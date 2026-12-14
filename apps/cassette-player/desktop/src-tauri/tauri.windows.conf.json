@@ -9,7 +9,8 @@
       "resources-win/navidrome.exe": "navidrome.exe",
       "resources-win/cassette.env": "cassette.env",
       "resources-win/bin": "bin",
-      "resources-win/certs": "certs"
+      "resources-win/certs": "certs",
+      "resources-win/Licenses": "Licenses"
     },
     "windows": {
       "nsis": {

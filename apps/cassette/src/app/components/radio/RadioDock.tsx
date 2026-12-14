@@ -6,7 +6,8 @@
  * honest status light (the one orange while live), whatever the station's adapter can tell us about what
  * is on (the song's cover or the show's own picture over the station's square, when the show ends and
  * what comes next), and, when the record matched our catalog, a quiet link to it. The foot sends people
- * to the station: its website, then its ways to support it or buy from its shop (lib/radio/give). RadioDockView draws it from plain data; RadioDock wires it to the radio lane.
+ * to the station: its website, then its ways to support it or buy from its shop (lib/radio/give). RadioDockView draws it from plain data; RadioDock (RadioDockGate.tsx) wires it to the radio lane and loads this
+ * module only once a station is tuned, so no page waits on the dock's styling before it paints (board #1454).
  */
 
 import Link from "next/link";
@@ -16,11 +17,9 @@ import { Button } from "@/app/_taste/Button";
 import { giveItems, keepUsualGive, readUsualGive } from "@/lib/radio/give";
 import { liveArt } from "@/lib/radio/live-art";
 import type { RadioCatalogStation, RadioNowPlaying } from "@/lib/radio/types";
-import { useRadioNow, type RadioStatus } from "./RadioProvider";
+import type { RadioStatus } from "./RadioProvider";
 import { StationArt } from "@/app/_taste/radio/StationArt";
 import styles from "./RadioDock.module.css";
-import { inPanelFrame } from "@/lib/app-surface";
-import { useRadioInRail } from "./rail-claim";
 import { Glyph } from "@discovery/cassette-kit";
 
 /** "7:00 PM" in the listener's own time zone. */
@@ -28,19 +27,6 @@ function clock(iso?: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-/** The dock wired to the radio lane: it shows while a station is tuned. */
-export function RadioDock() {
-  // only shows what's on, so it never asks for the station list itself (it rides on every page)
-  const radio = useRadioNow();
-  const inRail = useRadioInRail();
-  const { station, status, nowPlaying } = radio;
-  // on a wide window in the taste frame the page's right rail shows it instead (_taste/radio/RadioRail)
-  if (inRail) return null;
-  // in the account window's side panel the window's own dock shows it (the panel's radio is the window's)
-  if (!station || status === "idle" || inPanelFrame()) return null;
-  return <RadioDockView station={station} status={status} nowPlaying={nowPlaying} onStop={radio.stop} onRetry={() => radio.play(station.slug)} />;
 }
 
 /** The dock as it draws, from plain data (so every state can be seen without tuning in). */

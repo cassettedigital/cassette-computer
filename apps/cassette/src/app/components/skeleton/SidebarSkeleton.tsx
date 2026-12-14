@@ -4,7 +4,7 @@
  * so the swap to live content doesn't jump.
  */
 
-import { SkeletonBlock } from "./SkeletonBlock";
+import { Bone } from "@discovery/cassette-kit";
 
 function Row({
   labelWidth,
@@ -24,8 +24,8 @@ function Row({
         padding: "var(--cs-space-2) var(--cs-space-5) var(--cs-space-2) var(--cs-space-4)",
       }}
     >
-      {lead ? <SkeletonBlock width={16} height={16} radius="sm" delay={delay} /> : null}
-      <SkeletonBlock width={labelWidth} height={11} radius="sm" delay={delay} />
+      {lead ? <Bone w={16} h={16} /> : null}
+      <Bone w={labelWidth} h={11} />
     </div>
   );
 }
@@ -72,8 +72,8 @@ export function SidebarSkeleton() {
           gap: "var(--cs-space-3)",
         }}
       >
-        <SkeletonBlock width={30} height={30} radius="full" delay={10} />
-        <SkeletonBlock width={96} height={11} radius="sm" delay={10} />
+        <Bone w={30} h={30} />
+        <Bone w={96} h={11} />
       </div>
     </aside>
   );

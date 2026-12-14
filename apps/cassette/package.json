@@ -1,6 +1,6 @@
 {
   "name": "cassette",
-  "version": "0.5.59",
+  "version": "0.5.60",
   "private": true,
   "type": "module",
   "description": "Cassette for your computer: the player screens (the desk), served inside the app",
@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@discovery/cassette-contract": "workspace:*",
     "@discovery/cassette-kit": "workspace:*",
     "@discovery/storage": "workspace:*",
     "@discovery/utils": "workspace:*",

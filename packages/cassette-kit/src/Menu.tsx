@@ -63,7 +63,7 @@ import m from "./menu.module.css";
 import t from "./taste.module.css";
 import { Glyph, type GlyphName, ICON } from "./Glyph";
 import { useKitMenu } from "./KitProvider";
-import s from "./kit.module.css";
+import { Bone, useWaiting } from "./Bone";
 
 const Ctx = createContext<{ close: (refocus: boolean) => void } | null>(null);
 function usePanel() {
@@ -128,6 +128,9 @@ export function Menu({
   const id = useId();
   // inside the Mac and Windows apps the key opens the system's own menu, made from these same lines (D16)
   const native = useKitMenu();
+  // inside a waiting set (Bone.tsx) a split key draws its waiting form: its own two halves, its words held unseen, the
+  // kit's one bone for a face, so a loading state's Buy is as wide as the Buy it stands for and gives way as it does
+  const waiting = useWaiting();
   const [openHere, setOpenHere] = useState(false);
   const asked = openAsked !== undefined;
   const open = asked ? openAsked : openHere;
@@ -308,6 +311,14 @@ export function Menu({
           <button type="button" className={m.avatar} data-open={open || undefined} {...buttonProps}>
             {face}
           </button>
+        ) : trigger === "split" && waiting ? (
+          <span className={m.split} data-waiting="" aria-hidden="true">
+            <Bone shape="fill" />
+            {primary}
+            <span className={m.splitMore}>
+              <Glyph name="chevron" size={ICON.small} />
+            </span>
+          </span>
         ) : trigger === "split" ? (
           <span className={m.split} data-open={open || undefined}>
             {primary}
@@ -354,6 +365,8 @@ export function Menu({
           data-grown={grown || undefined}
           popover={page ? "manual" : undefined}
           hidden={held ? asked && !open : !open}
+          // open, it is what Escape closes first (a Dialog around it waits its turn: Pages.tsx Dialog)
+          data-escape={open || undefined}
           onKeyDown={onMenuKey}
         >
           {grown ? (
@@ -627,9 +640,32 @@ function follow(href: string, away?: boolean) {
   a.click();
   a.remove();
 }
-const NO_EVENT = { preventDefault() {}, stopPropagation() {} } as unknown as MouseEvent<HTMLAnchorElement>;
-/** The flyout's lines as menu lines: a group's head as a caption, a choice checked, a line between kinds. */
-function entriesOf(children: ReactNode): MenuEntry[] {
+/** The click a store row's pick is handed when the system's menu picks it: a pick that starts something of its own
+    (Buy inside the apps opens the store in the person's browser) stops the link through it, as it does on the page,
+    so the store opens once, not twice. */
+function pickEvent() {
+  let stopped = false;
+  const e = {
+    preventDefault() {
+      stopped = true;
+    },
+    stopPropagation() {},
+    get defaultPrevented() {
+      return stopped;
+    },
+  } as unknown as MouseEvent<HTMLAnchorElement>;
+  return { e, stopped: () => stopped };
+}
+/** A store row as one line of the system's menu, which draws one line of words: its name, then what you get there and
+    its price, as the house row shows them (the name, the quiet line under it, the price at its end). */
+function storeWords(p: Record<string, unknown>): string {
+  return [p.name, p.what, p.price].map((part) => wordsOf(part as ReactNode).trim()).filter(Boolean).join(" · ");
+}
+/** The flyout's lines as menu lines: a group's head or a menu's head as a caption, a choice checked (the store a
+    person's Buy goes to, too), a line between kinds, and a line of small print (a menu's `<p>`) as a caption at its
+    place. A row the page has hidden stays out. Before 2026-12-13 a store row handed its children, which it has none
+    of, so Buy inside the Mac and Windows apps opened a menu of blank lines (the founder: "a tall empty sliver"). */
+export function entriesOf(children: ReactNode): MenuEntry[] {
   const out: MenuEntry[] = [];
   Children.forEach(children, (c) => {
     if (!isValidElement(c)) return;
@@ -640,14 +676,27 @@ function entriesOf(children: ReactNode): MenuEntry[] {
       if (out.length && out[out.length - 1] !== "separator") out.push("separator");
       out.push({ caption: String(p.label) }, ...entriesOf(p.children as ReactNode));
     } else if (el.type === MenuRadio) out.push({ label: wordsOf(p.children as ReactNode), checked: !!p.checked, onSelect: () => (p.onPick as () => void)() });
-    else if (el.type === MenuLink)
+    else if (el.type === MenuHead) {
+      const words = wordsOf(p.children as ReactNode).trim();
+      if (words) out.push({ caption: words });
+    } else if (el.type === MenuLink) {
+      if (p.hidden) return;
       out.push({
-        label: wordsOf(p.children as ReactNode),
+        label: storeWords(p),
+        checked: p.chosen ? true : undefined,
         onSelect: () => {
-          (p.onPick as ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined)?.(NO_EVENT);
-          follow(String(p.href), /^https?:/i.test(String(p.href)));
+          const pick = pickEvent();
+          (p.onPick as ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined)?.(pick.e);
+          if (!pick.stopped()) follow(String(p.href), /^https?:/i.test(String(p.href)));
         },
       });
+    } else if (el.type === "p") {
+      const words = wordsOf(p.children as ReactNode).trim();
+      if (words) {
+        if (out.length && out[out.length - 1] !== "separator") out.push("separator");
+        out.push({ caption: words });
+      }
+    }
     else if (el.type === MenuItem)
       out.push({
         label: wordsOf(p.children as ReactNode),
@@ -790,7 +839,7 @@ function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: Me
     }
   };
   return (
-    <div ref={ref} role="menu" className={s.cmenu} data-ticks={lines.some((it) => it !== "separator" && isTick(it)) || undefined} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} role="menu" className={m.cmenu} data-escape="" data-ticks={lines.some((it) => it !== "separator" && isTick(it)) || undefined} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
       <MenuLines
         lines={lines}
         level="top"
@@ -850,9 +899,9 @@ function MenuLines({
     <>
       {lines.map((it, i) =>
         it === "separator" ? (
-          <hr key={`sep-${i}`} className={s.cmenuSep} />
+          <hr key={`sep-${i}`} className={m.cmenuSep} />
         ) : "caption" in it ? (
-          <p key={`cap-${i}`} className={s.cmenuCaption}>
+          <p key={`cap-${i}`} className={m.cmenuCaption}>
             {it.caption}
           </p>
         ) : isTick(it) ? (
@@ -862,18 +911,18 @@ function MenuLines({
             role="menuitemcheckbox"
             aria-checked={ticks.get(i) ?? it.ticked}
             data-level={level}
-            className={`${s.cmenuItem} ${s.cmenuTick}`}
+            className={`${m.cmenuItem} ${m.cmenuTick}`}
             disabled={it.disabled}
             onMouseEnter={() => point?.(null)}
             onClick={() => tick(it, i)}
           >
-            <span className={s.cmenuMark} aria-hidden="true">
+            <span className={m.cmenuMark} aria-hidden="true">
               {(ticks.get(i) ?? it.ticked) ? <Glyph name="check" size={ICON.small} /> : null}
             </span>
             <span>{it.label}</span>
           </button>
         ) : isSub(it) ? (
-          <div key={`sub-${i}-${it.label}`} className={s.cmenuHas} onMouseEnter={() => !it.disabled && point?.(i)} onMouseLeave={() => point?.(null)}>
+          <div key={`sub-${i}-${it.label}`} className={m.cmenuHas} onMouseEnter={() => !it.disabled && point?.(i)} onMouseLeave={() => point?.(null)}>
             <button
               type="button"
               role="menuitem"
@@ -882,7 +931,7 @@ function MenuLines({
               data-level={level}
               data-line={i}
               data-open={openSub === i || undefined}
-              className={`${s.cmenuItem} ${s.cmenuOpener}`}
+              className={`${m.cmenuItem} ${m.cmenuOpener}`}
               disabled={it.disabled}
               onClick={() => openWithKey?.(i)}
               onKeyDown={(e) => {
@@ -905,7 +954,7 @@ function MenuLines({
             type="button"
             role="menuitem"
             data-level={level}
-            className={s.cmenuItem}
+            className={m.cmenuItem}
             disabled={it.disabled}
             onMouseEnter={() => point?.(null)}
             onClick={() => {
@@ -958,7 +1007,8 @@ function Submenu({ items, takeKeys, onClose, onStay, onBack }: { items: MenuEntr
     <div
       ref={ref}
       role="menu"
-      className={`${s.cmenu} ${s.cmenuSub}`}
+      className={`${m.cmenu} ${m.cmenuSub}`}
+      data-escape=""
       data-flip={place.flip || undefined}
       style={{ marginTop: -place.lift }}
       onMouseEnter={onStay}

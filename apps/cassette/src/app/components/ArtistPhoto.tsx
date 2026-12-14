@@ -1,15 +1,21 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import { Bone } from "@discovery/cassette-kit";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { HubPicture } from "./HubPicture";
-import { picture } from "@/lib/images/picture";
+import { picture, type PhotoSize } from "@/lib/images/picture";
 import { artistPhotoURL, SIDECAR_SAME_ORIGIN } from "@/lib/playback-remote";
 import styles from "./ArtistPhoto.module.css";
 
 interface ArtistPhotoProps {
   imageUrl?: string | null;
+  /** The photo's stored size (artist_images.width and height), so its frame asks for it by its own shape; without it
+   *  a photo is assumed 3:2 (board #1457). */
+  imageSize?: PhotoSize | null;
   name: string;
+  /** What the photo says aloud: the name unless given. "" where the name is drawn beside it (ArtistPicture). */
+  alt?: string;
   /**
    * Owned-library Subsonic track id anchoring the artist's on-disk folder, for
    * the sidecar's local artist-photo proxy. In the desktop app (same-origin
@@ -49,12 +55,19 @@ interface ArtistPhotoProps {
   onError?: () => void;
 }
 
-/** Circular artist photo with dark overlay, or ghost initials if missing or on load error. */
+/** Circular artist photo with dark overlay, or ghost initials if missing or on load error. Every catalog photo it
+ *  draws lands as a cover does (AlbumCover, lib/covers-land.ts, globals.css cs-land): clear over its frame until it has
+ *  loaded, then a gentle fade in if it had to wait, the artist header's included, with the kit's bone standing in its
+ *  frame while it waits (its own round one, or its caller's when it fills it), so a row of faces and covers lands evenly (the founder, 2026-12-09: "Same as covers",
+ *  board #1459; 2026-12-14). The hub's own photos
+ *  (HubPicture) are read from the person's computer, never drawn on the website, and appear as they always have. */
 export function ArtistPhoto({
   imageUrl,
+  imageSize,
   localArtistPhotoTrackId,
   imageIsOverride = false,
   name,
+  alt,
   size,
   className = "",
   sizes,
@@ -70,7 +83,7 @@ export function ArtistPhoto({
     setLocalError(false);
   }, [imageUrl, localArtistPhotoTrackId]);
 
-  const art = picture(imageUrl, "photo");
+  const art = picture(imageUrl, "photo", imageSize ?? undefined);
   // The caller's `sizes` when it gave one, else a fixed size is its own frame, else a small circle's.
   const frame = sizes ? { sizes, square: true } : size ? { frame: size } : { sizes: "120px", square: true };
 
@@ -79,7 +92,7 @@ export function ArtistPhoto({
   // imperceptible), at the smallest size.
   if (decorative) {
     if (!imageUrl) return null;
-    return <Picture {...art} rung={120} alt="" aria-hidden="true" fill className={className || undefined} />;
+    return <Picture {...art} rung={120} alt="" aria-hidden="true" fill className={className || undefined} data-lands="" />;
   }
 
   const initials = name
@@ -119,11 +132,11 @@ export function ArtistPhoto({
         if (!imageUrl || catalogError) onError?.();
       };
       return size ? (
-        <HubPicture src={localSrc} alt={name} priority={priority} width={size} height={size} className={className || undefined} onError={onLocalError} />
+        <HubPicture src={localSrc} alt={alt ?? name} priority={priority} width={size} height={size} className={className || undefined} onError={onLocalError} />
       ) : (
         <HubPicture
           src={localSrc}
-          alt={name}
+          alt={alt ?? name}
           priority={priority}
           className={className || undefined}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
@@ -135,7 +148,7 @@ export function ArtistPhoto({
       const common = {
         ...art,
         ...frame,
-        alt: name,
+        alt: alt ?? name,
         priority,
         className: className || undefined,
         onError: () => {
@@ -143,7 +156,15 @@ export function ArtistPhoto({
           onError?.();
         },
       };
-      return size ? <Picture {...common} width={size} height={size} /> : <Picture {...common} fill />;
+      // filling its caller's frame, it has the kit's bone standing in that frame while it waits, as a cover does
+      return size ? (
+        <Picture {...common} width={size} height={size} data-lands="" />
+      ) : (
+        <>
+          <Bone shape="picture" />
+          <Picture {...common} fill data-lands="" />
+        </>
+      );
     }
     return null;
   }
@@ -157,19 +178,23 @@ export function ArtistPhoto({
     return (
       <div className={`${styles.wrap} ${className}`} style={inlineStyle}>
         {showLocal && localSrc ? (
-          <HubPicture src={localSrc} alt={name} priority={priority} className={styles.img} onError={() => setLocalError(true)} />
+          <HubPicture src={localSrc} alt={alt ?? name} priority={priority} className={styles.img} onError={() => setLocalError(true)} />
         ) : (
-          <Picture
-            {...art}
-            {...frame}
-            alt={name}
-            width={size}
-            height={size}
-            fill={!size}
-            priority={priority}
-            className={styles.img}
-            onError={() => setCatalogError(true)}
-          />
+          <>
+            <Bone shape="picture" />
+            <Picture
+              {...art}
+              {...frame}
+              alt={alt ?? name}
+              width={size}
+              height={size}
+              fill={!size}
+              priority={priority}
+              className={styles.img}
+              onError={() => setCatalogError(true)}
+              data-lands=""
+            />
+          </>
         )}
         <div className={styles.overlay} />
       </div>

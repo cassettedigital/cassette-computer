@@ -3,6 +3,11 @@
 .mark {
   display: inline-flex;
 }
+/* the bookmark alone with its circle taken off (C-glyph-keys: the founder, 2026-12-13, "we shouldn't use the circle
+   convention unless it's there for a good reason") keeps the ink it had in its ring: only the circle goes */
+.mark[data-ink] {
+  color: var(--k-ink);
+}
 .mark[data-spring] {
   animation: save-spring var(--motion-spring) var(--curve-spring);
 }

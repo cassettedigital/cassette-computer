@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { EmptyInvite, Glyph, Grid, SongTable, Tile, useMenu, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, artistCovers, trackCovers } from "./Art";
+import { ArtistName } from "@/app/_taste/ArtistPicture";
 import { useDesk } from "./DeskShell";
 import { useOwned } from "./owned";
 import { useSongs } from "./songs";
@@ -143,7 +144,7 @@ export function Search() {
     );
   }
   const total = found.records.length + found.artists.length + (found.songs?.length ?? 0) + found.playlists.length + found.stations.length;
-  const playSong = (t: OwnedTrack) => (t.albumKey ? void owned.playRecord(t.albumKey, t.title) : owned.playList([t], 0));
+  const playSong = (t: OwnedTrack) => (t.albumKey ? void owned.playRecord(t.albumKey, t.title) : owned.playList([t], 0, { from: "one song" }));
   const shownSongs = found.songs?.slice(0, SHOW.songs) ?? [];
   return (
     <div className={d.page}>
@@ -169,7 +170,7 @@ export function Search() {
               <Tile
                 key={x.name}
                 shape="circle"
-                art={<Art src={artistCovers(x.albums, 200)} sizes="200px" />}
+                art={<Art src={artistCovers(x.albums, 200)} sizes="200px" none={<ArtistName name={x.name} sizes="200px" />} />}
                 title={x.name}
                 count={artistCount(x.albums)}
                 href={deskArtistOf({ artist: x.name, artistSlug: x.slug })}

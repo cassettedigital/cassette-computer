@@ -32,6 +32,8 @@ MSYS2_ROOT="$(cygpath -u "${MSYS2_ROOT:-C:\\msys64}" 2>/dev/null || echo "${MSYS
 # MinGW's own tools, called by full path: Git Bash has a /mingw64 of its own that is not MSYS2's.
 MINGW_BIN="$MSYS2_ROOT/mingw64/bin"
 NAVIDROME_URL="https://github.com/cassettedigital/cassette-navidrome"
+# This app's own public source, exported per release and tagged v<version> (apps/cassette-player/export)
+CASSETTE_URL="https://github.com/cassettedigital/cassette-computer"
 CLOUD="https://www.cassette.digital"
 
 DESKTOP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -64,6 +66,13 @@ with_dlls() {
 
 rm -rf "$RES" "$WORK"
 mkdir -p "$RES" "$BIN" "$WORK"
+# The programs fetched ready-made, each with its licence texts and where its source is, for the Licenses folder
+# (collect-notices.py --staged; BUG-1415): file in the app, name, version, licence, licence texts (|-separated,
+# Windows paths, since Windows' Python reads them), source. MSYS2's programs need no line: MSYS2's own records say.
+STAGED="$WORK/staged.tsv"
+: > "$STAGED"
+staged() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$STAGED"; }
+LICENCES="$DESKTOP_DIR/licences"
 
 # ─── Signing: set up first, so a bad login stops the build in a minute, not after half an hour ───────────────
 SIGN_ENDPOINT="https://eus.codesigning.azure.net"
@@ -283,6 +292,17 @@ if [[ "$MPV_REL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]+$ ]] && [ -n "$MPV_NAME
   cp "$(find "$WORK/mpv" -name mpv.exe | head -1)" "$BIN/mpv.exe"
   "$BIN/mpv.exe" --no-config --version | head -1 || flag "mpv.exe won't start"
   echo "    sha256 $(sha256sum "$BIN/mpv.exe" | cut -c1-64)"
+  # The archive holds no licence, so it comes from mpv's own source at the commit this build is of (its name ends
+  # git-<commit>): the GPL 2 it is under by default, the LGPL some of it is under, and its Copyright notes.
+  MPV_SHA="${MPV_NAME##*-git-}"; MPV_SHA="${MPV_SHA%.7z}"
+  mkdir -p "$WORK/mpv-licence"
+  for f in LICENSE.GPL LICENSE.LGPL Copyright; do
+    fetch "https://raw.githubusercontent.com/mpv-player/mpv/$MPV_SHA/$f" "$WORK/mpv-licence/$f" \
+      || { echo "FATAL: mpv's $f at $MPV_SHA couldn't be fetched, so mpv can't ship with its licence"; exit 1; }
+  done
+  staged "bin/mpv.exe" "mpv" "git-$MPV_SHA" "GPL-2.0-or-later" \
+    "$(win "$WORK/mpv-licence/LICENSE.GPL")|$(win "$WORK/mpv-licence/LICENSE.LGPL")|$(win "$WORK/mpv-licence/Copyright")" \
+    "https://github.com/mpv-player/mpv/tree/$MPV_SHA, built with the libraries in https://github.com/zhongfly/mpv-winbuild/releases/tag/$MPV_REL"
 else
   flag "mpv not staged: no playback in this build"
 fi
@@ -297,6 +317,14 @@ FF_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$FF_NAME"
 if [ -n "$FF_NAME" ] && fetch "$FF_URL" "$WORK/ffmpeg.zip" && unpack "$WORK/ffmpeg.zip" "$WORK/ffmpeg"; then
   cp "$(find "$WORK/ffmpeg" -name ffmpeg.exe | head -1)" "$BIN/ffmpeg.exe"
   echo "    $(basename "$FF_URL") sha256 $(sha256sum "$BIN/ffmpeg.exe" | cut -c1-64)"
+  # BtbN's LGPL builds are LGPL 3 (their LICENSE.txt), which builds on the GPL 3, so both texts travel: the GPL 3 as
+  # FFmpeg's own source carries it (licences/windows/ffmpeg/).
+  FF_LIC="$(find "$WORK/ffmpeg" -maxdepth 2 -name LICENSE.txt | head -1)"
+  [ -n "$FF_LIC" ] || { echo "FATAL: the ffmpeg zip holds no LICENSE.txt, so ffmpeg can't ship with its licence"; exit 1; }
+  FF_VER="$( ("$BIN/ffmpeg.exe" -hide_banner -version 2>/dev/null || true) | awk 'NR == 1 { print $3 }' | tr -d '\r')"
+  staged "bin/ffmpeg.exe" "FFmpeg" "${FF_VER:-$FF_NAME}" "LGPL-3.0-or-later" \
+    "$(win "$FF_LIC")|$(win "$LICENCES/windows/ffmpeg/COPYING.GPLv3")" \
+    "https://github.com/FFmpeg/FFmpeg (version ${FF_VER:-unknown}), built by https://github.com/BtbN/FFmpeg-Builds ($FF_NAME)"
 else
   flag "ffmpeg not staged: Navidrome can't convert formats in this build"
 fi
@@ -306,6 +334,10 @@ echo "==> [rip] fpcalc, flac, cd-paranoia, cd-info…"
 if fetch "https://github.com/acoustid/chromaprint/releases/download/v1.5.1/chromaprint-fpcalc-1.5.1-windows-x86_64.zip" "$WORK/fpcalc.zip" \
    && unpack "$WORK/fpcalc.zip" "$WORK/fpcalc"; then
   cp "$(find "$WORK/fpcalc" -name fpcalc.exe | head -1)" "$BIN/fpcalc.exe"
+  # The zip holds only the program; Chromaprint's licence at v1.5.1 is carried (licences/windows/README.md).
+  staged "bin/fpcalc.exe" "Chromaprint (fpcalc)" "1.5.1" "MIT AND LGPL-2.1-or-later" \
+    "$(win "$LICENCES/windows/chromaprint/LICENSE.md")|$(win "$LICENCES/windows/chromaprint/COPYING.LGPLv2.1")" \
+    "https://github.com/acoustid/chromaprint/releases/tag/v1.5.1"
 else
   flag "fpcalc not staged"
 fi
@@ -352,6 +384,29 @@ GNUDB_CLIENT_NAME=
 GNUDB_CONTACT_EMAIL=
 ENV
 mkdir -p "$RES/certs" && : > "$RES/certs/.keep"
+
+# ─── The licences of what the app carries (BUG-1415) ────────────────────────────────────────────────────────
+# Help > Open-Source Licenses opens <install folder>/Licenses (lib.rs). The same collect-notices.py as the Mac's,
+# for Windows: Cassette and Navidrome with where their exact source is, Node from the very zip, every npm package,
+# Go module and Rust crate as built for Windows, every face, and every program in the app with whose it is (the
+# staged list above, and MSYS2's own records for MinGW's). It stops on anything it can't license, and the check
+# after it holds the folder to every program and face in the app, before an installer can be made.
+echo "==> [legal] Licenses folder: every program, module and face the app carries, with its licence…"
+# The shell's crates for Windows, so the listing below reads them offline as the Mac's does.
+cargo fetch --locked --target x86_64-pc-windows-msvc --manifest-path "$(win "$DESKTOP_DIR/src-tauri/Cargo.toml")" \
+  || { echo "FATAL: couldn't fetch the shell's crates to list their licences"; exit 1; }
+python "$(win "$DESKTOP_DIR/scripts/collect-notices.py")" --platform windows --out "$(win "$RES/Licenses")" \
+  --package "$(win "$RES")" --staged "$(win "$STAGED")" --msys2-root "$(win "$MSYS2_ROOT")" \
+  --navidrome "$(win "$ND_SRC")" --navidrome-url "$NAVIDROME_URL" \
+  --node-archive "$(win "$WORK/$NODE_ZIP")" --node-version "$NODE_VERSION" \
+  --server "$(win "$RES/server")" --sidecar "$(win "$NATIVE_DIR/sidecar")" \
+  --npm-install "$(win "$SCREENS_ROOT/node_modules")" --npm-install "$(win "$WEB_DIR/node_modules")" \
+  --cargo "$(win "$DESKTOP_DIR/src-tauri/Cargo.toml")" \
+  --faces "$(win "$WEB_DIR/src/fonts")" --font-list "$(win "$WEB_DIR/assets/cover-fonts/fonts.json")" \
+  --cassette-url "$CASSETTE_URL" --cassette-version "$APP_VERSION" --cassette-licence "$(win "$NATIVE_DIR/LICENSE")" \
+  || { echo "FATAL: couldn't write the Licenses folder"; exit 1; }
+python "$(win "$DESKTOP_DIR/scripts/check-licences.py")" "$(win "$RES")" \
+  || { echo "FATAL: the Licenses folder leaves something in the app without its licence"; exit 1; }
 
 # ─── Signing what the app carries ───────────────────────────────────────────────────────────────────────────
 # Every program in resources-win. One its own publisher already signed (Node) keeps that signature; the rest (the

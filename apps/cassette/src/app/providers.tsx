@@ -21,7 +21,8 @@ import { ToastProvider } from "./components/Toast";
 import { NavProgress } from "./components/NavProgress";
 import { DashboardNavOverlay } from "./components/DashboardNavOverlay";
 import { RadioProvider } from "./components/radio/RadioProvider";
-import { RadioDock } from "./components/radio/RadioDock";
+// the dock's gate: what the dock draws loads once a station is tuned (board #1454)
+import { RadioDock } from "./components/radio/RadioDockGate";
 import { FollowAccountLook } from "./components/FollowAccountLook";
 
 export function Providers({
@@ -52,7 +53,7 @@ export function Providers({
       <RouterProvider navigate={(href) => router.push(href)}>
         {/* Global 2px indeterminate top bar for every internal navigation. */}
         <NavProgress />
-        {/* Instant full-screen dashboard skeleton when entering /dashboard. */}
+        {/* Instant full-screen dashboard skeleton when entering /dashboard (the skeleton loads on the way there). */}
         <DashboardNavOverlay />
         <ToastProvider>
           {/* The radio lane lives at the root so a station keeps playing across

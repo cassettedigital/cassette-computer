@@ -1,0 +1,177 @@
+/*
+ * The account panes' frame and page (Pane.tsx, round Panes 2026-12-06). One column from the pane's left edge, one
+ * gutter from the rail, at one measure, never centred; a row's key at the column's end; one rhythm from the space list.
+ * The inks are the window's own (the kit's follow scope, which the account window and the desktop windows carry).
+ */
+
+/* ── the pane: scrolls on its own; its page one gutter from the rail and from the top ── */
+.frame {
+  --pane-gutter: var(--layout-edge-wide);
+  --pane-rhythm: var(--space-48);
+  grid-column: 2;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
+  padding: var(--pane-gutter) var(--pane-gutter) var(--space-48);
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-hairline) transparent;
+}
+/* a window that already frames the box it gives (the desktop window's Account) keeps its own room */
+.frame[data-fill] {
+  grid-column: auto;
+  overflow: visible;
+  padding: 0;
+}
+/* on a phone the window's rail is a bar along the top, and the pane sits under it */
+@media (max-width: 760px) {
+  .frame {
+    --pane-gutter: var(--layout-edge);
+    --pane-rhythm: var(--space-32);
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+/* ── the page: one column at the measure (the layout's 36em, read at the page's 16px), or the frame's width for a
+      place of records, from the same left edge ── */
+.page {
+  /* every heading in a pane (a section's, a shelf's) takes the pane's rhythm: nothing over it, the section's 16 under it */
+  --pk-heading-top: 0px;
+  --pk-heading-bottom: var(--space-16);
+  display: grid;
+  align-content: start;
+  gap: var(--pane-rhythm, var(--space-48));
+  width: 100%;
+  max-width: 36rem;
+  min-width: 0;
+  color: var(--pk-text-primary);
+}
+.page[data-wide] {
+  max-width: var(--layout-frame);
+}
+.head {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+  min-width: 0;
+}
+.titleRow > h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+/* one sentence under a title or a heading, in the line role */
+.line {
+  margin: 0;
+  font: var(--t-line);
+  color: var(--pk-text-secondary);
+}
+
+/* ── a section: its heading 16 over its rows ── */
+.section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-24);
+  min-width: 0;
+}
+.sectionHead > h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ── setting rows: 24 apart, never a rule; the name, its value under it, the key at the column's end ── */
+.settings {
+  display: grid;
+  gap: var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12) var(--space-24);
+  min-width: 0;
+}
+/* a row led by its picture: the picture, the words, the key */
+.setting[data-art] {
+  grid-template-columns: var(--space-48) minmax(0, 1fr) auto;
+}
+.art {
+  display: grid;
+  width: var(--space-48);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-cover);
+}
+.art > * {
+  width: 100%;
+  height: 100%;
+}
+.words {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.name {
+  overflow-wrap: anywhere;
+  font: var(--t-name-compact);
+  color: var(--pk-text-primary);
+}
+/* a name that goes somewhere reads as the name, underlined only under the pointer */
+.nameLink {
+  justify-self: start;
+  border-radius: var(--pk-r-small);
+  text-decoration: none;
+}
+.nameLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nameLink:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.value {
+  overflow: hidden;
+  font: var(--pk-t-metadata);
+  color: var(--pk-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+/* what a setting opens (its form) takes the row's whole width */
+.more {
+  grid-column: 1 / -1;
+  min-width: 0;
+}

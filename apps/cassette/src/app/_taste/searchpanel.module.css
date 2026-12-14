@@ -188,29 +188,6 @@
   color: var(--ink-3);
 }
 /* the round preview key */
-.key {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-}
-.key:hover {
-  background: var(--wash);
-  color: var(--ink-e);
-}
-.row[data-lit] .key:hover {
-  background: var(--track);
-}
 
 .hint {
   margin: 0;

@@ -4,8 +4,9 @@
  * ProfileAvatarPicker: wear your own photo, a face, or your own letter.
  *
  * At rest it is your picture alone, with a pencil over its edge (rising as you point at the picture; always there on a
- * touch screen) that opens the picker in its place (the founder, 2026-12-04: "going to the avatar pulls up a pencil
- * button. That pencil button should pull users into an edit flow").
+ * touch screen) that opens the picker (the founder, 2026-12-04: "going to the avatar pulls up a pencil button. That
+ * pencil button should pull users into an edit flow"), on the kit's Dialog since round Panes (2026-12-06): the page
+ * stays where it was underneath, and Escape or a click outside is Cancel.
  *
  * Open: at the top, what you're wearing, big enough to work on (176, or 112 in a narrow column); its name and a held
  * line for what a face you made is fighting or how an upload is going; undo, redo, Shuffle, Cancel and Save. Under it
@@ -39,7 +40,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { ActionRow, Button, EmptyInvite, Glyph, ICON, Note, PictureBusy, PictureChoice, Say, Segmented } from "@discovery/cassette-kit";
+import { ActionRow, Button, Dialog, EmptyInvite, Glyph, ICON, Note, PictureBusy, PictureChoice, Say, Segmented } from "@discovery/cassette-kit";
 import { AvatarDisc } from "@/app/components/AvatarDisc";
 import { coerceAvatarPreset, type AvatarPresetId } from "@/lib/avatar";
 import { normalizeCoverImage } from "@/lib/library-cover";
@@ -57,6 +58,8 @@ import { HEAD_TABS, headPicture, hintFor, type HeadSpec } from "@/lib/avatar-hea
 import { SCENES, dealScene, sceneCover, skinFor, type Scene } from "@/lib/avatar-heads/scenes";
 import { libraryCover, libraryFace, loadLibrary } from "@/lib/avatar-heads/library";
 import { HeadDisc, HeadMaker } from "./HeadMaker";
+import { leaveNow } from "./picker-leave";
+import { saveRequest } from "./picker-save";
 import styles from "./ProfileAvatarPicker.module.css";
 
 const NOT_SAVED = "Your picture didn't save. Try again in a moment.";
@@ -113,12 +116,15 @@ function inTime<T>(work: Promise<T>, ms: number, say: string): Promise<T> {
 const NARROW_PX = 520;
 /**
  * Every choice the same size, on one grid, so faces, letters, the photo and More faces line up (2026-11-27): twelve
- * across where twelve fit at 48 or more, otherwise two whole lines of six; as big as the line lets them be, 44 to 72.
+ * across where twelve fit at 48 or more, otherwise two whole lines of six; as big as the line lets them be, at most 72,
+ * and on a narrow phone's dialog smaller than 40 before they'd spill out of it (round Panes' build, review 1: 32 at least).
  */
-function choiceGrid(width: number): { cols: 12 | 6; size: number } {
-  const fit = (cols: number) => Math.floor((width - (cols - 1) * 12) / cols);
-  const cols = fit(12) >= 48 ? 12 : 6;
-  return { cols, size: Math.max(44, Math.min(72, fit(cols))) };
+function choiceGrid(width: number): { cols: 12 | 6; size: number; gap: 12 | 8 } {
+  const fit = (cols: number, gap: number) => Math.floor((width - (cols - 1) * gap) / cols);
+  const cols = fit(12, 12) >= 48 ? 12 : 6;
+  // the dialog on a phone holds six faces only a step closer together (round Panes): the gap steps down before a face
+  const gap = fit(cols, 12) >= 44 ? 12 : 8;
+  return { cols, gap, size: Math.max(32, Math.min(72, fit(cols, gap))) };
 }
 
 /**
@@ -204,6 +210,7 @@ export function ProfileAvatarPicker({
   email,
   preview = false,
   openOn,
+  start,
 }: {
   currentImage: string | null;
   currentPreset: string;
@@ -213,6 +220,8 @@ export function ProfileAvatarPicker({
   preview?: boolean;
   /** the preview only: open the maker on this tab once faces are ready (a sample link straight into the maker) */
   openOn?: string | null;
+  /** the preview only: open on one of its states, for a picture of each (proto/account-panes) */
+  start?: { kind?: Kind; going?: { phase: "ready" | "shrink" | "upload"; done: number | null }; error?: string; uploads?: PastUpload[] };
 }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -220,7 +229,7 @@ export function ProfileAvatarPicker({
   const [preset, setPreset] = useState<AvatarPresetId>(coerceAvatarPreset(currentPreset));
   // what an upload is doing, drawn over the picture itself and said in the picker's line, so a long one never looks
   // like nothing happening: getting it ready, making a GIF smaller, then sending it, with how much of it has gone
-  const [going, setGoing] = useState<{ phase: "ready" | "shrink" | "upload"; done: number | null } | null>(null);
+  const [going, setGoing] = useState<{ phase: "ready" | "shrink" | "upload"; done: number | null } | null>(preview ? (start?.going ?? null) : null);
   // the file they picked, drawn from their own computer at once while it goes up (`pending`), and after (`local`, for
   // the address it went up to) while the picture server makes its sizes, so the picture never blinks out between
   const [pending, setPending] = useState<string | null>(null);
@@ -229,12 +238,13 @@ export function ProfileAvatarPicker({
   const [stills, setStills] = useState<Record<string, string>>({});
   const files = useRef<string[]>([]);
   useEffect(() => () => files.current.forEach((src) => URL.revokeObjectURL(src)), []);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(preview ? (start?.error ?? null) : null);
   const [ready, setReady] = useState(false);
   const [headsReady, setHeadsReady] = useState(false);
   const [width, setWidth] = useState(0);
-  const narrow = width > 0 && width < NARROW_PX;
-  const grid = choiceGrid(width || 700);
+  // open, the picker is the dialog's width; at rest, the page column's (round Panes)
+  const [boxWidth, setBoxWidth] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
   const [making, setMaking] = useState(false);
   const [makerTab, setMakerTab] = useState("face");
   // the pinned top while the maker is open, and whether it has stuck to the top of what scrolls
@@ -265,8 +275,11 @@ export function ProfileAvatarPicker({
   const [saving, setSaving] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
   // the picker open (else the picture alone, with its pencil), and the kind of picture it shows
-  const [editing, setEditing] = useState(false);
-  const [kind, setKind] = useState<Kind>(() => kindOf({ url: currentImage }));
+  const [editing, setEditing] = useState(preview && !!start);
+  const [kind, setKind] = useState<Kind>(() => (preview && start?.kind) || kindOf({ url: currentImage }));
+  const across = editing && boxWidth > 0 ? boxWidth : width;
+  const narrow = across > 0 && across < NARROW_PX;
+  const grid = choiceGrid(across || 700);
 
   const letter = initialOf(name, email);
   const now = trail.worn[trail.at]!;
@@ -434,10 +447,10 @@ export function ProfileAvatarPicker({
 
   /** Store a letter look or a face as a picture (a few KB, through the server so it works from any address). */
   async function store(picture: Blob, kind: "letter" | "head"): Promise<string> {
-    const res = await fetch(`/api/account/avatar/letter${kind === "head" ? "?kind=head" : ""}`, {
+    // with a time limit, as each of Save's requests (picker-save.ts): past it, "didn't save", and Cancel works again
+    const res = await saveRequest(`/api/account/avatar/letter${kind === "head" ? "?kind=head" : ""}`, {
       method: "POST",
       headers: { "Content-Type": picture.type },
-      credentials: "include",
       body: picture,
     });
     if (!res.ok) throw new Error(NOT_SAVED);
@@ -445,10 +458,9 @@ export function ProfileAvatarPicker({
   }
 
   async function wearOnAccount(url: string) {
-    const res = await fetch("/api/account/avatar", {
+    const res = await saveRequest("/api/account/avatar", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ image_url: url }),
     });
     if (!res.ok) throw new Error(NOT_SAVED);
@@ -520,7 +532,7 @@ export function ProfileAvatarPicker({
     // the upload on screen (a kept draft's) and the one the account wears, first, whether or not the store lists them
     const wearing = [now.letter || now.head ? null : now.url, savedUrl].filter(isPhotoUrl).map((url) => ({ url, moving: Boolean(movingOf(url)) }));
     if (preview) {
-      setUploads(joinUploads(wearing));
+      setUploads(joinUploads([...wearing, ...(start?.uploads ?? [])]));
       return;
     }
     void fetch("/api/account/avatar/uploads", { credentials: "include" })
@@ -576,11 +588,38 @@ export function ProfileAvatarPicker({
     setEditing(true);
   }
 
+  // the dialog's width, while it's open (the dialog draws what it holds only then)
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!editing || !el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e!.contentRect.width);
+      if (w >= 240) setBoxWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [editing]);
+
+  // open, the first thing in hand is the kind you wear on the switch, not the first key the dialog finds (Cancel, when
+  // Undo, Redo and Shuffle are off): the dialog opens it first (its own effect, a child's, runs before this one), then
+  // this moves the focus (the navigator, round Panes 2026-12-06)
+  useEffect(() => {
+    if (!editing) return;
+    boxRef.current?.querySelector<HTMLElement>('[role="radiogroup"][aria-label="Kind of picture"] [aria-checked="true"]')?.focus();
+  }, [editing]);
+
   /** Back to the picture alone (once Save has worn the new one). */
   function closePicker() {
     setMaking(false);
     setMoreOpen(false);
     setEditing(false);
+  }
+
+  // leaving, by the key, Escape or a press outside, all by one rule (picker-leave.ts, round Panes' build review 1)
+  const leave = leaveNow({ making: makerOpen, busy: going !== null || saving });
+  function leaveBy() {
+    if (leave === "back") setMaking(false);
+    else if (leave === "cancel") cancel();
   }
 
   /** Cancel: what the account wears goes back on (with its look, when it was made this visit), and the picker closes. */
@@ -799,20 +838,20 @@ export function ProfileAvatarPicker({
   const leaveStates = [<Say key="back" whole="Back" />, <Say key="cancel" whole="Cancel" />];
 
   return (
-    // while the maker is open the picker is all the page shows (the founder, 2026-11-28): data-making hides the account's
-    // other settings (settings.module.css .page) and the rest of its own section
-    <div ref={rootRef} className={styles.picker} data-making={makerOpen || undefined}>
-      {!editing ? (
-        // at rest: the picture alone, with a pencil over its edge that opens the picker (the founder, 2026-12-04: "going
-        // to the avatar pulls up a pencil button. That pencil button should pull users into an edit flow")
-        <span className={styles.worn}>
-          {drawWorn(narrow ? 112 : 176, "label")}
-          <span className={styles.pencil}>
-            <Button look="glass" round aria-label="Change your picture" title="Change your picture" icon={<Glyph name="edit" size={ICON.row} />} onClick={openPicker} />
-          </span>
+    // open, the picker is a dialog over the page, so while a face is being made it is all there is to scroll (the founder,
+    // 2026-11-28: should you "even be able to scroll through all of the miscellaneous other account stuff??")
+    <div ref={rootRef} className={styles.picker} data-find="picture">
+      {/* at rest: the picture alone, with a pencil over its edge that opens the picker (the founder, 2026-12-04: "going to
+          the avatar pulls up a pencil button. That pencil button should pull users into an edit flow"); it stays under
+          the open dialog, the picture the account wears */}
+      <span className={styles.worn}>
+        {editing ? <AvatarDisc image={savedUrl} preset={preset} name={name} email={email} size={width > 0 && width < NARROW_PX ? 112 : 176} /> : drawWorn(narrow ? 112 : 176, "label")}
+        <span className={styles.pencil}>
+          <Button look="glass" round aria-label="Change your picture" title="Change your picture" icon={<Glyph name="edit" size={ICON.row} />} onClick={openPicker} />
         </span>
-      ) : (
-        <>
+      </span>
+      <Dialog open={editing} onClose={leaveBy} title="Your picture" width={640}>
+        <div ref={boxRef} className={styles.box} data-making={makerOpen || undefined}>
           {/* where the top would sit unpinned: the pinned top has stuck once it has moved below this */}
           {makerOpen && <span ref={sentinelRef} className={styles.pinMark} aria-hidden="true" />}
           <div ref={pinRef} className={`${styles.top} ${makerOpen ? styles.pinned : ""}`} data-stuck={(makerOpen && stuck) || undefined}>
@@ -860,12 +899,12 @@ export function ProfileAvatarPicker({
                   <Button look="line" give="word" icon={<Glyph name="shuffle" size={ICON.row} />} disabled={kind === "upload" || (kind === "letter" ? !ready : !headsReady)} onClick={shuffle}>
                     <Say whole="Shuffle" />
                   </Button>
-                  {makerOpen ? (
-                    <Button look="line" give="word" icon={<Glyph name="profile" size={ICON.row} />} onClick={() => setMaking(false)} states={leaveStates}>
+                  {leave === "back" ? (
+                    <Button look="line" give="word" icon={<Glyph name="profile" size={ICON.row} />} onClick={leaveBy} states={leaveStates}>
                       <Say whole="Back" />
                     </Button>
                   ) : (
-                    <Button look="line" give="word" icon={<Glyph name="close" size={ICON.row} />} disabled={going !== null || saving} onClick={cancel} states={leaveStates}>
+                    <Button look="line" give="word" icon={<Glyph name="close" size={ICON.row} />} disabled={leave === "wait"} onClick={leaveBy} states={leaveStates}>
                       <Say whole="Cancel" />
                     </Button>
                   )}
@@ -891,10 +930,11 @@ export function ProfileAvatarPicker({
             )}
           </div>
 
+          {/* the maker sized from the dialog's own width, as the choices are, never the page column behind it (review 1) */}
           {makerOpen && now.head ? (
-            <HeadMaker cur={now.head.spec} tab={makerTab} onPick={pickInMaker} width={width || 700} />
+            <HeadMaker cur={now.head.spec} tab={makerTab} onPick={pickInMaker} width={across || 700} />
           ) : (
-            <div className={styles.board} style={{ "--choice": `${grid.size}px`, "--cols": grid.cols } as React.CSSProperties}>
+            <div className={styles.board} style={{ "--choice": `${grid.size}px`, "--cols": grid.cols, "--choice-gap": `${grid.gap}px` } as React.CSSProperties}>
               {kind === "upload" &&
                 (uploads?.length === 0 && !going ? (
                   // nothing uploaded yet: the kit's empty invite, with the one key (the founder, 2026-12-06: "The 'upload'
@@ -1011,8 +1051,8 @@ export function ProfileAvatarPicker({
               )}
             </div>
           )}
-        </>
-      )}
+        </div>
+      </Dialog>
 
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onFile(e)} />
     </div>

@@ -73,8 +73,8 @@ export function ConnectClient({ cloudBase, start }: { cloudBase: string; /** the
 
   const links: AuthLink[] = [];
   if (waiting) links.push({ label: "Open the page again", onPress: () => void signIn() });
-  // the seat form is on the website, so it opens in the browser; its page points a friend's link on to /invite
-  links.push({ label: "Save a seat", onPress: () => openOutside(`${cloudBase}/waitlist`) });
+  // sign-up is on the website, so it opens in the browser
+  links.push({ label: "Sign up", onPress: () => openOutside(`${cloudBase}/sign-up`) });
 
   return (
     <AuthCard

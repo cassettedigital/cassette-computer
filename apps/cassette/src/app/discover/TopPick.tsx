@@ -3,7 +3,8 @@
  * beside it (under it on a phone) why it is here in the label type, the title in the head role linking to
  * the record, the artist and the year, a verified critic's line (the kit's Quote) when there is one and
  * nothing in its place when there isn't (never words of ours, 2026-11-10), and the keys the page passes in
- * (the record's page, the Buy menu, a play key) on the shared one-line ActionRow. No card around it.
+ * (the record's page, the Buy menu, a play key) on the shared one-line ActionRow, in its head form (a lead record). No
+ * card around it.
  */
 
 import Link from "next/link";
@@ -14,19 +15,9 @@ import { Sleeve } from "@/app/_taste/Sleeve";
 import { albumHref } from "@/app/_taste/links";
 import type { ReviewLine } from "@/lib/discovery/review-line-pick";
 import p from "./toppick.module.css";
-import { ActionRow } from "@discovery/cassette-kit";
+import { ActionRow, Bone } from "@discovery/cassette-kit";
 
-export function TopPick({
-  id,
-  slug,
-  title,
-  cover,
-  kicker,
-  artist,
-  meta,
-  line,
-  actions,
-}: {
+type TopPickProps = {
   /** the title's id, for the section's label */
   id: string;
   slug: string;
@@ -40,25 +31,49 @@ export function TopPick({
   /** a verified critic's line about the record, when we have one */
   line: ReviewLine | null;
   actions: ReactNode;
-}) {
+};
+
+/**
+ * A top pick, or with `waiting` (inside the kit's Waiting) its waiting form: the same section, cover column and words,
+ * each slot a bone in its own type, and the keys its caller gives in its own ActionRow, as their bones: each caller's
+ * keys in their waiting form (Discover's PickKeysWaiting, the station's SpotlightKeys), so the pick arrives where its
+ * shape stood at every width (round skeletons, 2026-12-09).
+ */
+// bones: own slots (with `waiting`, the pick's cover and words each a bone in its slot)
+export function TopPick(props: TopPickProps | { waiting: true; actions: ReactNode }) {
+  const t = "waiting" in props ? null : props;
   return (
-    <section className={p.pick} aria-labelledby={id}>
-      <Link className={p.cover} href={albumHref(slug)} tabIndex={-1} aria-hidden="true">
-        <CoverArt>
-          <Sleeve src={cover} title={title} sizes="(max-width: 760px) 90vw, 400px" loading="eager" />
-        </CoverArt>
-      </Link>
+    <section className={p.pick} aria-labelledby={t?.id} aria-label={t ? undefined : "Today's record"}>
+      {t ? (
+        <Link className={p.cover} href={albumHref(t.slug)} tabIndex={-1} aria-hidden="true">
+          <CoverArt>
+            <Sleeve src={t.cover} title={t.title} sizes="(max-width: 760px) 90vw, 400px" loading="eager" />
+          </CoverArt>
+        </Link>
+      ) : (
+        <span className={p.cover}>
+          <Bone shape="cover" />
+        </span>
+      )}
       <div className={p.text}>
-        <p className={p.why}>{kicker}</p>
-        <h2 id={id} className={p.title}>
-          <Link href={albumHref(slug)}>{title}</Link>
+        <p className={p.why}>{t ? t.kicker : <Bone shape="text" w="9em" />}</p>
+        <h2 id={t?.id} className={p.title}>
+          {t ? <Link href={albumHref(t.slug)}>{t.title}</Link> : <Bone shape="text" w="7em" />}
         </h2>
         <p className={p.by}>
-          <Link href={artist.href}>{artist.name}</Link>
-          {meta ? <span> · {meta}</span> : null}
+          {t ? (
+            <>
+              <Link href={t.artist.href}>{t.artist.name}</Link>
+              {t.meta ? <span> · {t.meta}</span> : null}
+            </>
+          ) : (
+            <Bone shape="text" w="11em" />
+          )}
         </p>
-        {line ? <Quote size="inline" quote={line.quote} by={{ outlet: line.publication, url: line.url, icon: null }} /> : null}
-        <div className={p.actions}><ActionRow>{actions}</ActionRow></div>
+        {t?.line ? <Quote size="inline" quote={t.line.quote} by={{ outlet: t.line.publication, url: t.line.url, icon: null }} /> : null}
+        {/* a lead record's row: the head form, the website's head keys in every frame (ActionRow; C-play-sizes), so in the
+            Mac and Windows windows Today's record keeps its page-scale keys as the album head does */}
+        <div className={p.actions} data-anchor="keys"><ActionRow form="head">{props.actions}</ActionRow></div>
       </div>
     </section>
   );

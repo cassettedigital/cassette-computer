@@ -1,0 +1,145 @@
+/*
+ * The now-playing card (CardFrame.tsx), drawn from the tokens as every kit part is (tile.module.css says how). Its wash
+ * is the Ambient part's own (ambient.module.css), found here by its data-wash mark. Its own sheet, so only a page that
+ * draws the card waits for it (board #1479).
+ */
+
+/* ── the now-playing card (CardFrame): the record's wash behind it all, the cover at its start, the name and the artist in
+      the record's ink, a quiet line while it plays, and one key on the card's right, centred on its height (the
+      founder's Beside, 2026-11-29). Every size a role or the frame's own; nothing fades ── */
+.nowCard {
+  --now-cover: 184px;
+  --now-track: 3px; /* the progress line's weight */
+  --wash-radius: var(--pk-r-card);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--now-cover) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-24);
+  padding: var(--space-16) var(--space-24) var(--space-16) var(--space-16);
+  border-radius: var(--pk-r-card);
+  overflow: hidden;
+  color: var(--pk-text-primary);
+  /* the glass's lit edge, brightest along its top (the card glass's rim, 2026-11-02), in the paper's own light */
+  box-shadow:
+    inset 0 1px 0 light-dark(color-mix(in srgb, var(--pk-surface-raised) 80%, transparent), color-mix(in srgb, var(--pk-text-primary) 7%, transparent)),
+    inset 0 0 0 1px light-dark(color-mix(in srgb, var(--pk-surface-raised) 30%, transparent), color-mix(in srgb, var(--pk-text-primary) 4%, transparent));
+}
+/* Deep dive's bigger cover gives way in a narrow window, down to Resume's, so the hero name keeps two lines' room beside
+   the key on the right (at 985 the 248 cover left "For Emma, Forever Ago" a word to a line) */
+.nowCard[data-size="big"] {
+  --now-cover: min(248px, max(184px, 36%));
+}
+.nowCard > :not([data-wash]) {
+  position: relative;
+  z-index: 1;
+}
+.nowCover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pk-r-artwork-tile);
+  box-shadow: var(--cover-shadow);
+  animation: nowSettle var(--motion-spring) var(--curve-spring) both;
+}
+.nowCover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the words: one block (the name, the artist and the progress line's room, held in every state) centred on the card's
+   height, the disc's line, so nothing moves between paused and playing and a long name grows the block both ways from
+   that centre (the navigator, round 1129: one alignment for the words and the disc) */
+.nowWords {
+  position: relative;
+  display: grid;
+  align-self: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding-bottom: calc(var(--space-8) + var(--now-track));
+}
+/* the name is never cut (E-record-head's rule for a record's name): it wraps and the words grow up the card */
+.nowName {
+  min-width: 0; /* the words' room, so a word past it shows (CardFrame steps the name down) and breaks at the floor */
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: inherit;
+  text-decoration: none;
+}
+.nowCard[data-size="big"] .nowName {
+  font: var(--pk-t-hero-name);
+  letter-spacing: var(--pk-k-hero-name, -0.23px);
+}
+/* a name whose block would pass the cover's top or foot, or whose word would pass the words' room, steps down a role at
+   a time (CardFrame measures it) to the section heading's size, its floor (E-record-head): Resume 36, 30, 22; Deep dive
+   46, 36, 30, 22. At the floor a word may break; the name is never cut */
+.nowCard[data-step="1"] .nowName {
+  font: var(--pk-t-hero-title);
+  letter-spacing: var(--pk-k-hero-title);
+}
+.nowCard[data-step="2"] .nowName {
+  font: var(--pk-t-section-title);
+  letter-spacing: var(--pk-k-section-title);
+}
+.nowCard[data-size="big"][data-step="1"] .nowName {
+  font: var(--pk-t-page-title);
+  letter-spacing: var(--pk-k-page-title);
+}
+.nowCard[data-size="big"][data-step="2"] .nowName {
+  font: var(--pk-t-hero-title);
+  letter-spacing: var(--pk-k-hero-title);
+}
+.nowCard[data-size="big"][data-step="3"] .nowName {
+  font: var(--pk-t-section-title);
+  letter-spacing: var(--pk-k-section-title);
+}
+.nowCard[data-floor] .nowName {
+  overflow-wrap: break-word;
+}
+.nowBy {
+  font: var(--pk-t-answer-player);
+  letter-spacing: var(--pk-k-answer-player, -0.23px);
+  color: var(--now-ink, var(--pk-tint-text, var(--pk-tint-neutral-text)));
+}
+/* while it plays: the quiet line of how far in, across the words' width, in the room the block holds for it under the
+   artist, so the name and the artist never move when it appears (E-eyeline) */
+.nowTrack {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: block;
+  height: var(--now-track);
+  border-radius: var(--pk-r-pill);
+  background: color-mix(in srgb, var(--pk-text-primary) 14%, transparent);
+  overflow: hidden;
+}
+.nowPlayed {
+  display: block;
+  width: calc(var(--now-at) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--now-ink, var(--pk-tint-text, var(--pk-tint-neutral-text)));
+}
+/* the one key: on the card's right, centred on its height, at every width */
+.nowKey {
+  display: flex;
+}
+
+@keyframes nowSettle {
+  from {
+    transform: translateY(var(--space-8)) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nowCover {
+    animation: none;
+  }
+}

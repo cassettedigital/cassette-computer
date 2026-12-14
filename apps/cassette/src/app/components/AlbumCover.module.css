@@ -6,7 +6,9 @@
   flex-shrink: 0;
 }
 
+/* positioned, so it paints over the bone before it in its frame (a static picture paints under a positioned bone) */
 .img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -28,6 +30,8 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* the frame's own corners, so the bone standing in it while the cover waits has them too */
+  border-radius: inherit;
 }
 
 /* Ghost initials fallback */

@@ -1,24 +1,30 @@
 "use client";
 
 /**
- * A record's colour, one path for every page (F3): read off its cover in the browser, then brightened
- * once to read as an accent on the dark paper (accentOf: OK Computer is #79b4d8 wherever it shows), plus
- * one text-safe version of it, lifted until it reads at 4.5:1 on the paper (inkOf), for anything set in
- * the record's colour. A page sets the two as --accent-c and --accent-ink. On a page whose paper follows
- * the device (light or dark), accentVars writes both in a version for each paper: the light card stock
- * takes the same hue deepened, since a colour brightened for the dark reads washed out on cream.
+ * A record's colour, one path for every page (F3): read off its cover, then brightened once to read as an accent on the
+ * dark paper (accentOf: OK Computer is #79b4d8 wherever it shows), plus one text-safe version of it, lifted until it
+ * reads at 4.5:1 on the paper (inkOf), for anything set in the record's colour. A page sets the two as --accent-c and
+ * --accent-ink. On a page whose paper follows the device (light or dark), accentVars writes both in a version for each
+ * paper: the light card stock takes the same hue deepened, since a colour brightened for the dark reads washed out on cream.
  *
  * Covers are read at the image ladder's smallest size, which the edge lets any page read the pixels of
- * (docs/reference/CASSETTE_IMAGES.md), and cached per cover. A grey cover (saturation under 0.12), an unreadable one or none has no colour to give, so it
- * paints in the paper's ink, NO_COLOUR, and so does every record before its colour is read: its first paint is ink, then
- * its colour (the founder's D12 A, 2026-11-22: "Ink; brass for quotes"). Brass is only for other people's quoted words.
+ * (docs/reference/CASSETTE_IMAGES.md), the same way wherever it runs (colour-pick.ts), and cached per cover. The artist and
+ * album pages carry their record's colour, read where the page is built (colour-server.ts), so they draw in it from
+ * their first frame (board card 1451); a hook handed that `known` colour keeps it and reads nothing. Anywhere else the
+ * browser reads it. A grey cover (saturation under 0.12), an unreadable one or none has no colour to give, so it paints
+ * in the paper's ink, NO_COLOUR, and so does a record whose colour the browser is still reading (the founder's D12 A,
+ * 2026-11-22: "Ink; brass for quotes"). Brass is only for other people's quoted words.
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { IMAGE_RUNGS } from "@discovery/cassette-kit/images";
 import { SYSTEM } from "@discovery/cassette-kit/scales";
 import { mediaUrl } from "@/lib/image-url";
-import { ladderSrc } from "@/lib/images/picture";
+import { READ_SIZE, coverAt, hslToHex, pickColour, rgbToHsl } from "./colour-pick";
+
+export { coverAt };
+
+/** What coverColor resolves to when it cannot read a cover: counts as no colour. */
+export const READ_FAILED = "#b53f27";
 
 /** The paper's own light, for other people's quoted words only (D12); never a record's colour. */
 export const BRASS = "#c9a25a";
@@ -32,13 +38,7 @@ export const NO_COLOUR = "var(--record-ink, currentColor)";
 const OWN = "#1c1914";
 /** The light card stock, the darker of the two light stocks, for contrast checks on the light paper. */
 const CREAM = "#f3eadb";
-/** What coverColor resolves to when it cannot read a cover: counts as no colour. */
-export const READ_FAILED = "#b53f27";
-
 const cache = new Map<string, Promise<string>>();
-
-/** A cover at the ladder's size that holds `w` pixels (the original when the ladder cannot serve it). */
-export const coverAt = (url: string, w = 120) => ladderSrc(url, IMAGE_RUNGS.find((r) => r >= w) ?? 1200) ?? mediaUrl(url);
 
 /**
  * One usable colour out of a cover, pushed toward a poster palette: vivid enough to read as a stripe,
@@ -54,33 +54,13 @@ export function coverColor(url: string | null | undefined): Promise<string> {
   return p;
 }
 
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h: number;
-  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
-  else if (max === g) h = (b - r) / d + 2;
-  else h = (r - g) / d + 4;
-  return [h / 6, s, l];
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  const f = (n: number) => {
-    const k = (n + h * 12) % 12;
-    const a = s * Math.min(l, 1 - l);
-    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(c * 255)
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+/**
+ * A cover's colour already read where its page was built (colour-server.ts), kept as this cover's, so every part that reads
+ * this cover draws that one colour and none reads it again. In the browser only: the server keeps nothing between pages.
+ */
+export function knowColour(url: string | null | undefined, base: string | null | undefined): void {
+  if (typeof window === "undefined" || !url || !isHex(base) || cache.has(url)) return;
+  cache.set(url, Promise.resolve(base));
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -197,41 +177,13 @@ async function extract(url: string): Promise<string> {
   const small = coverAt(url, 120);
   const img = await readable(small).catch((e) => (small === mediaUrl(url) ? Promise.reject(e) : readable(mediaUrl(url))));
 
-  const size = 24;
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = READ_SIZE;
+  canvas.height = READ_SIZE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return READ_FAILED;
-  ctx.drawImage(img, 0, 0, size, size);
-  const { data } = ctx.getImageData(0, 0, size, size);
-
-  // The strongest hue family wins, weighted toward saturated mid-tones.
-  const bins = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
-  const all = { w: 0, r: 0, g: 0, b: 0 };
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    all.w += 1;
-    all.r += r;
-    all.g += g;
-    all.b += b;
-    const [h, s, l] = rgbToHsl(r, g, b);
-    if (s < 0.2 || l < 0.1 || l > 0.9) continue;
-    const w = s * (1 - Math.abs(l - 0.5));
-    const bin = bins[Math.floor(h * 12) % 12];
-    bin.w += w;
-    bin.r += r * w;
-    bin.g += g * w;
-    bin.b += b * w;
-  }
-  const best = bins.reduce((a, c) => (c.w > a.w ? c : a));
-  const src = best.w > 8 ? best : all;
-  const [h, s0, l0] = rgbToHsl(src.r / src.w, src.g / src.w, src.b / src.w);
-  const s = s0 > 0.12 ? Math.max(s0, 0.55) : s0 * 0.5;
-  const l = Math.min(0.55, Math.max(0.28, l0));
-  return hslToHex(h, s, l);
+  ctx.drawImage(img, 0, 0, READ_SIZE, READ_SIZE);
+  return pickColour(ctx.getImageData(0, 0, READ_SIZE, READ_SIZE).data);
 }
 
 const tinies = new Map<string, Promise<string | null>>();
@@ -311,10 +263,17 @@ export function useCoverTiny(src: string | null | undefined): string | null {
   return tiny;
 }
 
-/** One cover's accent (the album page). The paper's ink until the read lands (D12: first paint is ink). */
-export function useCoverAccent(src: string | null | undefined): string {
+/**
+ * One cover's accent (the album page). `known`: the colour its page was built with (colour-server.ts), its accent from the
+ * first frame; without one, the paper's ink until the browser's read lands (D12: first paint is ink).
+ */
+export function useCoverAccent(src: string | null | undefined, known?: string | null): string {
+  knowColour(src, known);
+  // carried by the page: its accent from the first frame, and nothing to read
+  const kept = src && isHex(known) ? accentOf(known) : null;
   const [accent, setAccent] = useState(NO_COLOUR);
   useEffect(() => {
+    if (kept) return;
     if (!src) {
       setAccent(NO_COLOUR);
       return;
@@ -327,8 +286,8 @@ export function useCoverAccent(src: string | null | undefined): string {
     return () => {
       live = false;
     };
-  }, [src]);
-  return accent;
+  }, [src, kept]);
+  return kept ?? accent;
 }
 
 /**
@@ -357,19 +316,31 @@ export function useCoverWash(src: string | null | undefined): { room: string; ac
  * Many covers' accents, keyed (the artist page), read only for the `keys` asked for: the lead record at
  * once, then each record as a person points at it or opens it. Reading a colour costs one small resized
  * copy of the cover, so a long list never reads them all. Each is accentOf(c), the same colour the
- * record's own page shows: NO_COLOUR (the paper's ink) for grey or unreadable covers.
+ * record's own page shows: NO_COLOUR (the paper's ink) for grey or unreadable covers. `known`: the colours the
+ * page was built with, by key (the lead record's, colour-server.ts), there from the first frame and never read again.
  */
-export function useCoverColours(items: Array<{ key: string; src: string | null | undefined }>, keys: Array<string | null | undefined>): Record<string, string> {
-  const [colours, setColours] = useState<Record<string, string>>({});
-  const asked = useRef(new Set<string>());
+export function useCoverColours(
+  items: Array<{ key: string; src: string | null | undefined }>,
+  keys: Array<string | null | undefined>,
+  known?: Record<string, string>,
+): Record<string, string> {
+  const [colours, setColours] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(known ?? {}).filter(([, c]) => isHex(c)).map(([k, c]) => [k, accentOf(c)])),
+  );
+  const asked = useRef<Set<string> | null>(null);
+  if (!asked.current) {
+    asked.current = new Set(Object.keys(colours));
+    for (const [k, c] of Object.entries(known ?? {})) knowColour(items.find((i) => i.key === k)?.src, c);
+  }
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
   const want = useCallback((key: string | null | undefined) => {
-    if (!key || asked.current.has(key)) return;
+    const done = asked.current!;
+    if (!key || done.has(key)) return;
     const item = itemsRef.current.find((i) => i.key === key);
     if (!item) return;
-    asked.current.add(key);
+    done.add(key);
     if (!item.src) {
       setColours((m) => ({ ...m, [key]: NO_COLOUR }));
       return;

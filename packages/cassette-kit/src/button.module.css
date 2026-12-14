@@ -183,41 +183,44 @@
   color: var(--k-ink);
 }
 
-/* glass: a key over a picture (a record's Save and Buy on its cover), made of what the cover's play disc is made of:
-   the cover itself, blurred and deepened behind a dark wash, a hairline of light round the edge and the faintest lit
-   top, with light letters, so it reads on any art, pale or dark, and takes a little of the record's own colour.
-   Pointed at or open, the wash deepens; latched on (Saved), it turns to the paper's light with the ink's letters, so
-   the state shows at a glance over any cover. The ring is drawn twice, dark then light, to read on any picture. Its
-   colours are the over-a-picture roles (tokens.json taste.overArt, --over-*). */
+/* glass: a key over a picture (a record's Save and Buy on its cover), in the one glass every key on a picture wears,
+   the play key's paper glass (C-cover-glass; the founder, 2026-12-10: "Yes, all paper glass"): the cover blurred and
+   saturated under the paper's wash, a sheen from its top left, a rim and a soft shadow, the letters in the paper's ink,
+   each colour the paper's own (--pk-glass-* beside the ink in the kit's frames, --play-glass-* on the taste stocks). Pointed
+   at or open, the wash lies twice, so it deepens; latched on (Saved), it turns to the paper's ink as a solid fill with
+   the paper's own letters, keeping the glass's rim and shadow so its edge still reads where the ink meets a cover of
+   the same dark (or, on the dark paper, the same pale), on either paper. */
 .key.glass {
+  --key-glass-tint: var(--pk-glass-wash, var(--play-glass-wash));
+  --key-glass-lit: linear-gradient(155deg, var(--pk-glass-sheen, var(--play-glass-sheen)), transparent var(--play-glass-sheen-stop));
   border: 0;
-  background: var(--over-glass);
-  backdrop-filter: blur(14px) saturate(1.7);
+  background: var(--key-glass-lit), var(--key-glass-tint);
+  -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
+  backdrop-filter: blur(var(--play-glass-blur)) saturate(var(--play-glass-saturate));
   box-shadow:
-    inset 0 0 0 1px var(--over-rim),
-    inset 0 1px 0 var(--over-lit),
-    0 2px 10px var(--over-drop);
-  color: var(--over-ink);
+    inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim)),
+    var(--play-glass-drop) var(--pk-glass-shade, var(--play-glass-shade));
+  color: var(--pk-text-primary, var(--ink-e));
 }
 .key.glass:hover,
 .key.glass[aria-expanded="true"] {
-  background: var(--over-glass-deep);
+  background: var(--key-glass-lit), linear-gradient(var(--key-glass-tint), var(--key-glass-tint)), var(--key-glass-tint);
 }
 .key.glass[aria-pressed="true"] {
-  background: var(--over-on);
+  background: var(--pk-text-primary, var(--ink-e));
   box-shadow:
-    inset 0 0 0 1px var(--over-on-rim),
-    0 2px 10px var(--over-drop);
-  color: var(--over-on-ink);
+    inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim)),
+    var(--play-glass-drop) var(--pk-glass-shade, var(--play-glass-shade));
+  color: var(--pk-surface-base, var(--bg));
 }
 .key.glass[aria-pressed="true"]:hover {
-  background: var(--over-ink);
+  background: color-mix(in srgb, var(--pk-text-primary, var(--ink-e)) 86%, var(--pk-surface-base, var(--bg)));
 }
 .key.glass:focus-visible {
   box-shadow:
-    inset 0 0 0 1px var(--over-rim),
-    0 0 0 2px var(--over-on-ink),
-    0 0 0 4px var(--over-ink);
+    inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim)),
+    0 0 0 2px var(--pk-surface-base, var(--bg)),
+    0 0 0 4px var(--pk-text-primary, var(--ink-e));
 }
 
 /* danger: a key that removes something, its line and word in the danger colour */
@@ -245,4 +248,16 @@
 .key.word:disabled {
   background: transparent;
   color: var(--k-quiet);
+}
+
+/* waiting (inside Bone.tsx's Waiting, round skeletons 2026-12-09): the key's own box at its own height, padding, letters
+   and gap, its words and glyph held unseen so it is as wide as it will be and gives way in its row as it will; its face
+   is the kit's one bone (a fill bone at its corners), never a look of its own */
+.key.waiting {
+  position: relative;
+  cursor: default;
+  color: transparent;
+}
+.key.waiting > :not([data-bone]) {
+  visibility: hidden;
 }

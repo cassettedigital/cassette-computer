@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
 import { cleanPhotoCredit } from "@/lib/photo-credit";
+import { THUMB_PX, commonsThumb } from "@/app/(taste)/artist/_lib/rules";
 import g from "./gallery.module.css";
 import { Glyph, ICON } from "@discovery/cassette-kit";
 
@@ -31,6 +32,20 @@ export interface GalleryImage {
   sourceUrl?: string | null;
   attributionRequired?: boolean | null;
   changesNote?: string | null;
+}
+
+/**
+ * A photo in the strip, 52px. From the ladder at its size, Commons files included (board #158: the picture server takes
+ * upload.wikimedia.org). When the ladder can't answer (a size refused, the day's sizes used up), a Commons file falls
+ * back to Commons' own small copy, as the header's circle does (the artist page's rules: commonsThumb), and only then
+ * to the file itself: never a whole file for a thumbnail (board #1457).
+ */
+function Thumb({ img }: { img: GalleryImage }) {
+  const art = picture(img.url, "photo", { w: img.width, h: img.height });
+  const small = commonsThumb(art.original ?? img.url, THUMB_PX);
+  const [smallGone, setSmallGone] = useState(false);
+  if (small && !smallGone) return <Picture image={art.image} original={small} frame={52} alt="" onError={() => setSmallGone(true)} />;
+  return <Picture image={small ? null : art.image} original={art.original} frame={52} alt="" />;
 }
 
 function Credit({ img }: { img: GalleryImage }) {
@@ -180,7 +195,7 @@ export function ArtistGallery({ images, artistName }: { images: GalleryImage[]; 
                     aria-current={i === idx ? "true" : undefined}
                     onClick={() => setIdx(i)}
                   >
-                    <Picture {...picture(img.url, "photo", { w: img.width, h: img.height })} frame={52} alt="" />
+                    <Thumb img={img} />
                   </button>
                 ))}
               </div>

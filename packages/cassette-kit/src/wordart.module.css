@@ -1,0 +1,45 @@
+/*
+ * A station with no picture (WordArt.tsx). Its own sheet, so only a page that draws one waits for it (board #1479).
+ */
+
+/* ── a station with no picture (phoneWordArt) ── */
+.wordArt {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  padding: 9%;
+  background: linear-gradient(140deg, var(--word), var(--pk-surface-sunken));
+  container-type: inline-size;
+}
+/* the name, a sixth of the width but never under 11px (BUG-637: in a 34px sidebar tile it printed 4.5px tall) */
+.wordArt > span {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 800 clamp(11px, 16cqi, 160px)/0.92 var(--pk-f-display);
+  text-transform: uppercase;
+  color: var(--pk-text-primary);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.wordArt > .wordInitials {
+  display: none;
+}
+/* a tile under about 84px wide (68px of room inside its padding, where a sixth of it is 11px) cannot set a name big
+   enough to read: its initials, 11px or more, take its place, and the name stays for anyone listening (the sidebar's
+   34px tiles, the player bar's, a station's mark in a row) */
+@container (max-width: 68px) {
+  .wordArt > .wordFull {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .wordArt > .wordInitials {
+    display: block;
+    font: 800 clamp(11px, 30cqi, 18px)/1 var(--pk-f-display);
+    letter-spacing: 0.02em;
+  }
+}

@@ -16,7 +16,7 @@
  * Padding intentionally omitted: the shell's <main> cell already supplies it.
  */
 
-import { SkeletonBlock } from "./SkeletonBlock";
+import { Bone } from "@discovery/cassette-kit";
 import { AlbumGridSkeleton } from "./AlbumGridSkeleton";
 import { DeviceCardSkeleton } from "./DeviceCardSkeleton";
 import styles from "./skeleton.module.css";
@@ -31,8 +31,8 @@ function SectionHeaderSkeleton({ delay }: { delay: number }) {
         marginBottom: "var(--cs-space-4)",
       }}
     >
-      <SkeletonBlock width={160} height={18} radius="sm" delay={delay} />
-      <SkeletonBlock width={64} height={12} radius="sm" delay={delay + 1} />
+      <Bone w={160} h={18} />
+      <Bone w={64} h={12} />
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function DashboardHomeSkeleton() {
   return (
     <div style={{ maxWidth: "var(--cs-mw-app)" }} aria-busy="true">
       <header style={{ marginBottom: "var(--cs-space-7)" }}>
-        <SkeletonBlock width={320} height={34} radius="sm" />
+        <Bone w={320} h={34} />
       </header>
       <DashboardHomeBodySkeleton />
     </div>

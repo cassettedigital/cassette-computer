@@ -630,6 +630,15 @@ export function useRailSlot(): HTMLElement | null {
   return v.slot;
 }
 
+/** useRailSlot where the player's frame may not be there (a loading state drawn in hub mode, which skips the frame):
+ *  the slot, or null outside the frame, claiming the rail only inside it (round skeletons 2, the hostile read). */
+export function useRailSlotIfFramed(): HTMLElement | null {
+  const v = useContext(RailCtx);
+  const claim = v?.claim;
+  useEffect(() => claim?.(), [claim]);
+  return v?.slot ?? null;
+}
+
 /** The page's record colour for the rail beside it (its hover-play draws in it), for as long as the page is
  *  on screen. Outside the player's frame it does nothing. */
 export function useRailAccent(accent: string | null | undefined): void {

@@ -215,3 +215,18 @@ export function artistSearchLine(
   parts.push(reviewed ? "Their records, and what critics said about them, on Cassette." : "Their records on Cassette.");
   return parts.join(" ");
 }
+
+/** Cassette in one sentence, for a searcher who has never heard of it: player first, then finding (founder, 2026-11-18). */
+export const CASSETTE_IN_ONE_LINE = "Cassette plays the music you own and helps you find your next record.";
+
+/**
+ * A page's own short line, with who Cassette is after it when that fits a search listing (Bing flags lines
+ * under about 100 characters as too short, 2026-12-13). Search descriptions only: the page and its share card
+ * keep the short line.
+ */
+export function withCassetteLine(line: string): string {
+  const own = line.trim();
+  if (!own) return CASSETTE_IN_ONE_LINE;
+  const ended = /[.!?]$/.test(own) ? own : `${own}.`;
+  return ended.length + 1 + CASSETTE_IN_ONE_LINE.length <= ROOM ? `${ended} ${CASSETTE_IN_ONE_LINE}` : own;
+}

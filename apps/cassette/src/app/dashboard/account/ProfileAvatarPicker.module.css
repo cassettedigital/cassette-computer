@@ -20,10 +20,14 @@
   align-items: center;
   column-gap: 24px;
 }
-/* while the maker is open the picker is all the page shows: the rest of its own section steps away (the account's
-   other settings do too, settings.module.css .page) */
-.picker[data-making] ~ * {
-  display: none;
+/* open, inside the kit's Dialog (round Panes): the top, the kinds and the choices, the dialog's own room between them */
+.box {
+  --pane-top: var(--space-24);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-24);
+  min-width: 0;
 }
 
 /* while the maker is open its top (what you wear, the keys, the tabs) stays in view as the rows scroll under it, above
@@ -35,8 +39,8 @@
   /* its paper reaches a little past the column, over a lit choice's ring as it scrolls under */
   margin-inline: calc(-1 * var(--space-8));
   padding: 0 var(--space-8) var(--space-12);
-  /* the page's own paper, grain and all (the taste frame's --surface), so it never reads as a box laid over the page */
-  background: var(--surface, var(--pk-surface-base));
+  /* the dialog's own paper, so it never reads as a box laid over the rows */
+  background: var(--pk-surface-elevated);
 }
 /* stuck, a hairline under it says the rows pass beneath */
 .pinned[data-stuck] {
@@ -51,7 +55,7 @@
   right: 0;
   bottom: 100%;
   height: var(--pane-top, 0px);
-  background: var(--surface, var(--pk-surface-base));
+  background: var(--pk-surface-elevated);
 }
 /* where the top sits in the page, so the picker can tell when it has stuck */
 .pinMark {
@@ -128,12 +132,12 @@
    lines up with the one above it ── */
 .board {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--choice-gap, var(--space-12));
 }
 .line {
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--choice));
-  gap: var(--space-12);
+  gap: var(--choice-gap, var(--space-12));
   align-items: end;
 }
 /* a row's name in the maker */

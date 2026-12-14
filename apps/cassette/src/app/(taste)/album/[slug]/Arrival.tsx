@@ -35,14 +35,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Bars } from "@/app/_taste/Bars";
 import { usePlayer, useCue } from "@/app/_taste/player";
-import { useRailWide } from "@/app/_taste/PlayerDock";
+import { useRailWide } from "@/app/_taste/rail-wide";
 import { fmtTime } from "@/app/(taste)/_kit/format";
 import type { Playable } from "@/app/_taste/play";
 import type { AlbumPage } from "./types";
 import r from "./arrival.module.css";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
-import { Glyph } from "@discovery/cassette-kit";
+import { PlayKey } from "@discovery/cassette-kit";
 
 export type ArrivalShare = {
   trackId: number;
@@ -170,9 +170,9 @@ export function Arrival({ p, share }: { p: AlbumPage; share: ArrivalShare }) {
         <div className={r.stage}>
           <Still videoId={playable?.videoId ?? null} cover={p.cover ?? p.coverSmall} title={song.title} />
           {playable && !current && (
-            <button type="button" className={r.play} onClick={play} aria-label={`Play ${song.title}`}>
-              <Glyph name="play" size={28} />
-            </button>
+            <span className={r.play}>
+              <PlayKey job="cover" state="idle" label={`Play ${song.title}`} onPress={play} />
+            </span>
           )}
           {current && (
             <span className={r.loading} aria-hidden="true">

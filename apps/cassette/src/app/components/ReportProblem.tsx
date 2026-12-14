@@ -4,7 +4,7 @@
  * ReportProblem — the web's in-app note to the founder ("Send me a note"; it was "Report a problem").
  *
  * LOOK (founder, 2026-11-09): the player kit's own Dialog, in the founder's voice, asking for ideas as much as
- * bugs, since a first note is what opens a member's friend invites (account/invites). Wrapped in the kit's tokens
+ * bugs. Wrapped in the kit's tokens
  * (`kit.kit`, a `display: contents` box) because it is mounted once in the root layout, outside any window, and
  * the kit's dialog draws from those tokens.
  *
@@ -29,8 +29,9 @@
  *
  * TRIGGER: renders no launcher of its own. It opens INSTANTLY on the global
  * Feedback door's event (components/feedback-door: the corner key, every account
- * menu, the help dock and Invite friends all open it through openFeedback).
- * Mounted once in the root layout so the event reaches it from anywhere.
+ * menu, the help dock and Share Cassette all open it through openFeedback).
+ * Mounted once in the root layout so the event reaches it from anywhere: ReportProblemDoor hears the first opening and
+ * loads this box then (with its styling), so no page waits on the box's styling before it paints (board #1454).
  *
  * SENDING: it waits for the note to be stored before saying thanks, and says so
  * plainly if it didn't get there, keeping what they wrote. Closing without
@@ -53,13 +54,15 @@ import { OPEN_FEEDBACK_EVENT, type FeedbackOpen } from "./feedback-door";
 import styles from "./ReportProblem.module.css";
 
 
-/** Dispatched on `window` once a note has been stored, so a surface waiting on a first note (the account window's
- *  Invite friends) can look again. */
+/** Dispatched on `window` once a note has been stored, so a surface waiting on a note can look again (none does
+ *  since Invite friends became Share Cassette, 2026-12-14). */
 export const REPORT_SENT_EVENT = "cassette:report-sent";
 
 const MAX_SHOT_BYTES = 8 * 1024 * 1024; // 8 MB — a screenshot, not a video.
 
-export function ReportProblem() {
+/** `first`: the opening that loaded it (ReportProblemDoor loads this box on the first time a door opens it), opened at
+ *  once as if its event had arrived here. */
+export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [shot, setShot] = useState<File | null>(null);
@@ -109,11 +112,12 @@ export function ReportProblem() {
       setOpen(true);
     };
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpenEvent);
+    if (first) onOpenEvent(new CustomEvent<FeedbackOpen>(OPEN_FEEDBACK_EVENT, { detail: first }));
     return () => {
       window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpenEvent);
       stopClosing();
     };
-    // reset/clearShot are stable enough here; deps intentionally [].
+    // reset/clearShot are stable enough here, and `first` is only the opening it mounted with; deps intentionally [].
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

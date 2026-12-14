@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "tauri": "tauri",
-    "dev:app": "CASSETTE_UI_URL=${CASSETTE_UI_URL:-http://localhost:3100} '/Applications/Cassette Dev.app/Contents/MacOS/cassette-desktop'"
+    "dev:app": "CASSETTE_UI_URL=${CASSETTE_UI_URL:-http://localhost:3100} '/Applications/Cassette Dev.app/Contents/MacOS/cassette-desktop'",
+    "test:sign": "bash scripts/lib/updater-sign.test.sh"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

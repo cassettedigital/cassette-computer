@@ -16,10 +16,12 @@
  *            R-station-outlinks); never a see-all at the far edge
  *   after    a small control right after the words, on their baseline (the records' Newest first, R-records-menu);
  *            `inline` when the control is the sentence's last word (a Discover shelf's word)
- *   trail    a control at the far end (only the shelf's own play key, D1); passing it at all keeps the row
+ *   trail    a control after the words, seated on their first line (only the shelf's own play key, D1); passing it
+ *            at all keeps the row
  */
 
 import type { ReactNode } from "react";
+import { Bone, useWaiting } from "./Bone";
 import { Glyph, ICON } from "./Glyph";
 import { useKitLink } from "./KitProvider";
 import s from "./heads.module.css";
@@ -52,7 +54,13 @@ export function SectionHead({
   as?: "h2" | "h3";
 }) {
   const Link = useKitLink();
-  const words = (
+  // its waiting form (Bone.tsx): a head with nothing to say yet is a line of its own capitals, in its own place
+  const waiting = useWaiting() && children === undefined && shout === undefined;
+  const words = waiting ? (
+    <span className={s.shout}>
+      <Bone shape="text" w="7em" />
+    </span>
+  ) : (
     <>
       {lead ? (
         <>
@@ -95,7 +103,7 @@ export function SectionHead({
   return (
     <div className={s.withTrail}>
       {row}
-      {trail}
+      {trail === null || trail === false ? null : <span className={s.trail}>{trail}</span>}
     </div>
   );
 }

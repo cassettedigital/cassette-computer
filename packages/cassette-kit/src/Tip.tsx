@@ -102,7 +102,8 @@ export function Tip({
   }, [open, place]);
 
   return (
-    <span ref={wrap} className={s.tip}>
+    // open, it is what Escape closes first (a Dialog around it waits its turn: Pages.tsx Dialog)
+    <span ref={wrap} className={s.tip} data-escape={open || undefined}>
       <button type="button" className={s.key} aria-label={label} aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
         <Glyph name="help" size={17} />
       </button>

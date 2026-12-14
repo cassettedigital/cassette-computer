@@ -26,22 +26,43 @@ export function initials(s: string): string {
  *
  * Without `className` it draws its own box, `size` square, the app icon's shape with the cover's shadow (a station
  * pitch's picture of the station's page on Cassette), so a new host never has to hand it a class.
+ *
+ * `sizes`: a box `className` sizes by the page's width (a station page's opener) says its width as for any <img>
+ * (frame-sizes.ts), so the picture is the size it is drawn at; else `size` is the frame. `priority`: above the fold, it
+ * loads at once and first (the station page's mark, board #1457).
  */
-export function StationArt({ src, name, size, className, glass }: { src: string | null; name: string; size: number; className?: string; glass?: boolean }) {
+export function StationArt({
+  src,
+  name,
+  size,
+  className,
+  glass,
+  sizes,
+  priority,
+}: {
+  src: string | null;
+  name: string;
+  size: number;
+  className?: string;
+  glass?: boolean;
+  sizes?: string;
+  priority?: boolean;
+}) {
   const [gone, setGone] = useState(false);
   const own = className === undefined;
   const box = own ? a.own : className;
   const sized = own ? ({ "--art-size": `${size}px` } as CSSProperties) : undefined;
   const pic = src && !gone ? picture(src, "station") : null;
+  const frame = sizes ? { sizes } : { frame: size };
   if (pic && (pic.image || pic.original)) {
     if (glass) {
       return (
         <span className={box} data-station-glass="" style={{ overflow: "hidden", ...sized }}>
-          <Picture {...pic} frame={size} fill width={size} height={size} alt="" style={{ objectFit: "cover" }} onError={() => setGone(true)} />
+          <Picture {...pic} {...frame} priority={priority} fill width={size} height={size} alt="" style={{ objectFit: "cover" }} onError={() => setGone(true)} />
         </span>
       );
     }
-    return <Picture {...pic} frame={size} className={box} style={sized} width={size} height={size} alt="" onError={() => setGone(true)} />;
+    return <Picture {...pic} {...frame} priority={priority} className={box} style={sized} width={size} height={size} alt="" onError={() => setGone(true)} />;
   }
   return (
     <span className={box} style={sized} data-tile="" data-station-glass={glass ? "" : undefined} aria-hidden="true">

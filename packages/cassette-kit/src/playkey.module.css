@@ -1,8 +1,38 @@
 /*
  * The play key's sizes by job (PlayKey.tsx, design wave 4, C-play-sizes): every one a step of the scales
  * (src/system.css), never a number of its own. The action key is the Button at the frame's action step; the discs are
- * the kit's disc (kit.module.css) at their job's step.
+ * the disc below at their job's step.
  */
+
+/* ── the key without words (card, row, player, cover): its room is the job's step, 44 to hit; the triangle is drawn in the
+   room's own box (play.generated.ts), so it is the model's share of it at every size. Its looks every page shares (the
+   wash, the glass, the press, the ring, the loading arc) are in play.css (round play) ── */
+.disc {
+  display: grid;
+  place-items: center;
+  width: max(var(--key-touch), var(--disc, 0px));
+  height: max(var(--key-touch), var(--disc, 0px));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pk-text-primary, var(--ink-e));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.discFace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--disc, var(--key-row));
+  height: var(--disc, var(--key-row));
+  border-radius: 50%;
+}
+.discFace svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
 
 /* the shelf's run key (D1): the Button's round key at the named shelf step */
 .shelf {
@@ -39,7 +69,7 @@
   color: var(--cs-orange);
 }
 
-/* the discs: the kit's disc at the job's step (row is the disc's own 34) */
+/* the keys without words, each at its job's step */
 .disc[data-job="card"] {
   --disc: var(--key-card);
 }
@@ -48,4 +78,7 @@
 }
 .disc[data-job="player"] {
   --disc: var(--key-player);
+}
+.disc[data-job="cover"] {
+  --disc: var(--key-over-cover-max);
 }
