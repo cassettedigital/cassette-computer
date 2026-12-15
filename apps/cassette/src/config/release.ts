@@ -20,7 +20,7 @@
 export type Platform = "macos" | "ios" | "android" | "windows" | "linux";
 
 /** The Linux build out now (bundle-linux.sh's tauri.conf.json version): its download note names the file. */
-const LINUX_VERSION = "0.5.56";
+const LINUX_VERSION = "0.5.60";
 
 export type PlatformStatus = "available" | "coming_soon";
 
@@ -67,8 +67,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "macOS",
     status: "available",
     stage: "beta",
-    version: "0.5.59", // the release whose disk image /api/desktop/download serves; bump with each published DMG
-    sizeLabel: "163 MB", // Cassette-0.5.59.dmg in the desktop bucket (162,997,570 bytes, 2026-12-11); update with the version
+    version: "0.5.60", // the release whose disk image /api/desktop/download serves; bump with each published DMG
+    sizeLabel: "163 MB", // Cassette-0.5.60.dmg in the desktop bucket (162,708,162 bytes, 2026-12-15); update with the version
     // Apple silicon only (only darwin-aarch64 is built); 13.5 is the bundled Node 24's floor.
     requirement: "Apple silicon · macOS 13.5 or later",
     // Signed-in only; redirects to the latest notarized disk image (scripts/publish-desktop-release.mts --dmg).
@@ -110,8 +110,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "Windows",
     status: "available",
     stage: "early",
-    version: "0.5.59", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
-    sizeLabel: "153 MB", // Cassette_0.5.59_x64-setup.exe in the desktop bucket (152,538,192 bytes, 2026-12-11); update with the version
+    version: "0.5.60", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
+    sizeLabel: "152 MB", // Cassette_0.5.60_x64-setup.exe in the desktop bucket (151,978,192 bytes, 2026-12-15); update with the version
     requirement: "Windows 10 or 11, 64-bit",
     // Signed-in only, like macOS; redirects to the installer in the private desktop bucket.
     downloadUrl: "/api/desktop/download/windows/x86_64",
@@ -127,7 +127,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     status: "available",
     stage: "early",
     version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
-    sizeLabel: "108 MB", // Cassette_0.5.55_amd64.deb in the desktop bucket (read 2026-12-06); update with the version
+    sizeLabel: "108 MB", // Cassette_0.5.60_amd64.deb in the desktop bucket (107,809,914 bytes, 2026-12-15); update with the version
     // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer; x86_64 only.
     requirement: "Ubuntu 22.04 or Mint 21 and later, 64-bit",
     // Signed-in only, like the others; redirects to the .deb in the private desktop bucket. The AppImage, for any

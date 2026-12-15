@@ -221,15 +221,19 @@ button.tileLink {
 /* the box is the art's square with no padding, and the disc is placed in its corner: WebKit (the
    desktop app's webview, and Safari) sizes a padded, absolutely placed aspect-ratio box short by its
    padding, which had set the disc 20px in from the corner (measured in the app, 2026-10-22) */
+/* the key's box is what it draws (playkey.module.css, BUG-1439), so its face stands where it always has: where the old
+   44 box stood (its inset less that box's overhang, none where the window's pane makes its disc 44 itself) plus the
+   overhang, the 34 drawing's room inside it. 8 from the corner on a phone, 13 in a window touched with no mouse; a
+   circle's 5 (a computer's, below, in its corner and the middle) */
 .tileDisc {
-  --disc-at: max(0px, calc(var(--pk-play-disc-inset) - (max(var(--pk-play-disc-hit), var(--disc, 0px)) - var(--disc, var(--pk-play-disc-size))) / 2));
+  --disc-at: calc(max(0px, calc(var(--pk-play-disc-inset) - (max(var(--pk-play-disc-hit), var(--disc, 0px)) - var(--disc, var(--pk-play-disc-size))) / 2)) + (var(--pk-play-disc-hit) - var(--pk-play-disc-size)) / 2);
   position: absolute;
   inset: 0 0 auto;
   aspect-ratio: 1;
   pointer-events: none;
 }
 .tileDisc[data-shape="circle"] {
-  --disc-at: 0px;
+  --disc-at: calc((var(--pk-play-disc-hit) - var(--pk-play-disc-size)) / 2);
 }
 .tileDisc > button {
   position: absolute;
@@ -250,9 +254,14 @@ button.tileLink {
      the art. A press on it plays; a double click anywhere on the picture still plays. At rest only a
      playing tile shows it, small in its corner as before, so the pause is at hand without covering the
      art; pointed at, it grows into the middle like any other */
+  /* the tile sizes its key itself here (--d), and its box is all a press reaches, as it always was (--play-reach) */
   .tileDisc {
     --disc-at: var(--tile-key-inset);
     --d: min(64px, 72%);
+    --play-reach: 0px;
+  }
+  .tileDisc[data-shape="circle"] {
+    --disc-at: 0px;
   }
   .tileDisc > [data-play-disc] {
     top: calc(50% - var(--d) / 2);

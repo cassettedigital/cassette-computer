@@ -7,17 +7,28 @@
 /* ── the key without words (card, row, player, cover): its room is the job's step, 44 to hit; the triangle is drawn in the
    room's own box (play.generated.ts), so it is the model's share of it at every size. Its looks every page shares (the
    wash, the glass, the press, the ring, the loading arc) are in play.css (round play) ── */
+/* The key's box is its room, exactly what it draws, and nothing more: the slot it sits in centres the drawing by centring
+   the box. The finger's 44 (--key-touch) reaches past a smaller room unseen (::after), so it never takes room in a row and
+   no slot can push the drawing off its centre. Until BUG-1439 (the founder, 2026-12-15: the window's On repeat key sat low
+   and right of its playing bars) the box itself was 44 round a 34 drawing, and every slot sized to the drawing let it
+   hang 5px out of its bottom-right corner. A host that sizes the key itself (a tile's hover-play) sets --play-reach */
 .disc {
+  position: relative;
   display: grid;
   place-items: center;
-  width: max(var(--key-touch), var(--disc, 0px));
-  height: max(var(--key-touch), var(--disc, 0px));
+  width: var(--disc, var(--key-row));
+  height: var(--disc, var(--key-row));
   padding: 0;
   border: 0;
   background: none;
   color: var(--pk-text-primary, var(--ink-e));
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--play-reach, max(0px, (var(--key-touch) - var(--disc, var(--key-row))) / 2)));
 }
 .discFace {
   position: relative;

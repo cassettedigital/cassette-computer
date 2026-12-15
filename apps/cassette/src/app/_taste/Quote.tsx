@@ -13,7 +13,8 @@
  *       behind the headline, for the strongest verdict only; `voice` marks a speaker's own words.
  *   Byline, the one byline under every one of them (and alone in the album's row of grades): the
  *     outlet's mark, the outlet's name in the label type (a link with its up-and-out arrow when there is
- *     a link), the meta (the year, or "Looking back · year") in the meta type at ink-3, and the grade
+ *     a link; when the outlet has its own page on Cassette, the name goes to that page and the arrow alone
+ *     out to the piece, board card 1598), the meta (the year, or "Looking back · year") in the meta type at ink-3, and the grade
  *     chip. A speaker's own words name them first.
  *   OutletMark: the outlet's favicon on its light chip, or its first letter (drawn by the stylesheet, so it
  *     is never in the page's text), at 20, 24 or 32px with one corner. GradeChip: the grade the outlet printed, in one size, as plain mono type in full ink: no
@@ -64,16 +65,31 @@ export type By = {
   speaker?: string | null;
   /** The fan archive a link reprints the piece on. */
   carrier?: string | null;
+  /** The outlet's own page on Cassette (/press/<slug>, board card 1598): the name goes there, the arrow out to the piece. */
+  page?: string | null;
 };
 
 const MARK: Record<"feature" | "inline" | "card", MarkSize> = { feature: 20, inline: 24, card: 32 };
 
 /** The one byline: under every quote, and alone in the album's row of grades. */
 export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
-  const outlet = by.url ? (
-    <a className={q.byLink} href={by.url} target="_blank" rel="noopener noreferrer nofollow" title={by.carrier ? `${by.outlet}, reprinted at ${by.carrier}` : undefined}>
+  const title = by.carrier ? `${by.outlet}, reprinted at ${by.carrier}` : undefined;
+  const out = <Glyph name="out" size={12} />;
+  const outlet = by.page ? (
+    <>
+      <a className={q.byLink} href={`/press/${by.page}`}>
+        {by.outlet}
+      </a>
+      {by.url ? (
+        <a className={q.byLink} href={by.url} target="_blank" rel="noopener noreferrer nofollow" title={title} aria-label={`Read it at ${by.carrier ?? by.outlet}`}>
+          {out}
+        </a>
+      ) : null}
+    </>
+  ) : by.url ? (
+    <a className={q.byLink} href={by.url} target="_blank" rel="noopener noreferrer nofollow" title={title}>
       {by.outlet}
-      <Glyph name="out" size={12} />
+      {out}
     </a>
   ) : (
     <span>{by.outlet}</span>

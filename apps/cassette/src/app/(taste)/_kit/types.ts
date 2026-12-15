@@ -149,6 +149,9 @@ export type PressEntry = {
   pct: number | null;
   kind: string; // review | interview | press
   member: boolean; // source.member: a reader review
+  /** The outlet's own page on Cassette (/press/<slug>), when the outlet list holds it (src/lib/press-outlets.ts); set by
+   *  readPressSets after buildPress, so the album page's byline links the name there and the arrow out to the piece. */
+  page?: string | null;
 };
 
 export type PressSet = {

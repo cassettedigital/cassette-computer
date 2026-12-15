@@ -12,7 +12,7 @@
  *            glyph)
  *   shelf    a Discover shelf's run key right after its name (D1: the named 26, the founder's filled round key)
  *   card     the key ending a wide card: On now, Resume, Deep dive, the sure result, the dock (40)
- *   row      the key at a row's end or on a tile's corner (34, 44 to hit)
+ *   row      the key at a row's end or on a tile's corner (34, the finger's 44 reaching past it unseen)
  *   player   Now Playing's big key (78)
  *   cover    the key in the middle of a picture a press plays, the shared song's arrival (the over-a-cover size, 64)
  *   over     the hover picture over art a click plays: a disc three quarters of the art, at most 64 (tokens.json,

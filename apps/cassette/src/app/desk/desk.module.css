@@ -1315,8 +1315,10 @@ button.barMode:focus-visible {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* the play key in the middle of its column, as every slot holds one (BUG-1439): the key's box is what it draws */
 .atPlay {
-  --disc: 34px;
+  display: grid;
+  place-items: center;
   opacity: 0;
   transition: opacity 0.15s;
 }
