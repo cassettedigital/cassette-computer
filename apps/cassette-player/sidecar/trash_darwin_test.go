@@ -15,6 +15,10 @@ import (
 //
 // The test attempts to clean up the trashed file afterwards.
 func TestTrashFile(t *testing.T) {
+	// It puts a file in the person's own Trash, and two runs at once trip over each other there: only when asked.
+	if os.Getenv("CASSETTE_TEST_REAL_TRASH") != "1" {
+		t.Skip("uses the real ~/.Trash; set CASSETTE_TEST_REAL_TRASH=1 to run it")
+	}
 	// Create a temp directory and a file inside it.
 	tmpDir := t.TempDir()
 	tmpFile := filepath.Join(tmpDir, "cassette-trash-test.txt")

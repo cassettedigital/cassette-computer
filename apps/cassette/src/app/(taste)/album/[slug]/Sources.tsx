@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { OutletMark } from "@/app/_taste/Quote";
+import { OutletMark } from "@/app/_taste/OutletMark";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage, SourceItem } from "./types";
 import a from "./album.module.css";

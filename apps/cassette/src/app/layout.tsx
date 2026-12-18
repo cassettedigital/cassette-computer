@@ -32,6 +32,9 @@ import "@discovery/cassette-kit/rise.css";
 // the one play key's looks every page shares: the calm wash, the paper glass, the press, the ring, the loading arc and a
 // track number's triangle (round play, 12-09; the key's own room and drawing stay in PlayKey's stylesheets)
 import "@discovery/cassette-kit/play.css";
+// every row of keys' bar, Buy always a menu and fill (card 1566: C-row-bar, C-buy-menu, C-record-panel-fill), read off the
+// row's data attributes; loaded once here so the row's own sheet keeps its size and the shared sheets their grouping
+import "@discovery/cassette-kit/bar.css";
 import { ROW_FIT_SCRIPT } from "@discovery/cassette-kit";
 
 /**

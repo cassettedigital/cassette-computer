@@ -51,9 +51,9 @@
  * elsewhere on the page. The page holds the two together with `open` and `onOpenChange`, so the key's chevron says
  * whether its stores are showing, and pressing it closes and opens them in place (never a second panel over the page).
  *
- * Items: MenuRadio (one choice of several), MenuLink (a store), MenuItem (a plain place or action:
- * the account's Apps, Settings, Sign out), MenuPerson (the signed-in person at the top of the masthead's
- * menu), MenuLine (a line between kinds of rows).
+ * Items: MenuRadio (one choice of several), MenuLink (a store), MenuFold (a store whose rows fold under it),
+ * MenuItem (a plain place or action: the account's Apps, Settings, Sign out), MenuPerson (the signed-in person at the
+ * top of the masthead's menu), MenuLine (a line between kinds of rows).
  */
 
 import { Children, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
@@ -64,6 +64,15 @@ import t from "./taste.module.css";
 import { Glyph, type GlyphName, ICON } from "./Glyph";
 import { useKitMenu } from "./KitProvider";
 import { Bone, useWaiting } from "./Bone";
+import { Alone, Brief } from "./Brief";
+import { Marked, markedWords } from "./Marks";
+
+/** under its key short of room, a panel still lands there, shorter, while it has this much; less, it takes the roomier side */
+const ROOM_MIN = 200;
+/** a list shortened to fit the window keeps at least this much, two rows; past that the page itself has to scroll */
+const LIST_MIN = 96;
+/** the first thing inside a panel that scrolls on its own: the list that gives up height when the window is short */
+const scrollsIn = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>("*")).find((n) => /auto|scroll/.test(getComputedStyle(n).overflowY)) ?? null;
 
 const Ctx = createContext<{ close: (refocus: boolean) => void } | null>(null);
 function usePanel() {
@@ -79,6 +88,8 @@ export function Menu({
   title,
   face,
   primary,
+  brief,
+  alone,
   buttonLabel,
   focusOnOpen,
   onWarm,
@@ -97,6 +108,12 @@ export function Menu({
   label: string;
   /** trigger "split": the main half, drawn by the page (a link with `splitMainClass`). */
   primary?: ReactNode;
+  /** trigger "split": the glyph the key keeps where its row's bar is down to glyphs (card 1566, row-fit.ts): the menu's
+      half stands for the whole key (Buy's bag). */
+  brief?: ReactNode;
+  /** trigger "split": the key's word on the menu's half where the key is always a menu (Buy on the website, card 1566):
+      "Buy". */
+  alone?: ReactNode;
   /** The button's word ("Buy"), the small text of a "text" trigger, the word of a "word" one. */
   title?: ReactNode;
   /** trigger "avatar" or "menu": the person's photo or initial (or, for "menu", the empty face). */
@@ -147,12 +164,17 @@ export function Menu({
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  // the panel's own scrolling list (Buy's stores), and its height while whole: shortened when the window hasn't room
+  const scroller = useRef<HTMLElement | null>(null);
+  const whole = useRef(0);
   const focusRef = useRef(focusOnOpen);
   focusRef.current = focusOnOpen;
   // a key over a cover hangs its panel off the page itself, in the browser's top layer (a popover): inside the cover
   // the next record along would paint over it, and a cover that clips, or a shelf that scrolls sideways, would cut it
-  // off. It stays where it is in the page's order, after its key, so it keeps the page's colours and Tab moves on
-  const page = trigger === "cover" && !inPlace;
+  // off. It stays where it is in the page's order, after its key, so it keeps the page's colours and Tab moves on.
+  // The split key (Buy) does the same: drawn in place, a later section of the page painted over its stores (the
+  // artist page's record panel, cut off by the songs under it; the founder, 2026-12-17: "this dropdown not working")
+  const page = (trigger === "cover" || trigger === "split") && !inPlace;
 
   // the items the keys walk: never one a page has hidden (Buy's chips leave stores out)
   const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []).filter((el) => !el.hidden);
@@ -165,7 +187,9 @@ export function Menu({
   useEffect(() => {
     if (!open || inPlace) return;
     const list = items();
-    (focusRef.current?.(list) ?? list[0])?.focus();
+    // a pointer's press never scrolls the page: the button it pressed would slide out from under it (card 1119). A key
+    // opened it when the button still shows its focus ring; only then may taking the focus scroll to the row
+    (focusRef.current?.(list) ?? list[0])?.focus({ preventScroll: !button.current!.matches(":focus-visible") });
     const away = (e: PointerEvent) => {
       const at = e.target as Node;
       if (!wrap.current?.contains(at) && !panel.current?.contains(at)) setOpen(false);
@@ -174,13 +198,16 @@ export function Menu({
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
-  // off the page (a cover's key): the panel is placed on the window itself, hung from the key's own edge, under it or,
-  // when the window has no room below, over it; it follows the key as the page or a shelf scrolls, grows with what it
-  // holds (Buy's chips), and closes once the key has left the window
+  // off the page (a cover's key, a split key): the panel is placed on the window itself, hung from the key's own edge,
+  // under it or, when the window has no room below, over it; it follows the key as the page or a shelf scrolls, grows
+  // with what it holds (Buy's chips), and closes once the key has left the window. A split key's panel hangs from the
+  // whole key, both halves, from the edge toward the window's middle (`side`), as it did drawn in place
   useLayoutEffect(() => {
     const el = panel.current;
-    const key = button.current;
+    const key = trigger === "split" ? button.current?.parentElement : button.current;
     if (!open || !page || !el || !key) return;
+    scroller.current?.style.removeProperty("max-height");
+    scroller.current = null;
     let frame = 0;
     // the top layer where the browser has one; elsewhere the panel is fixed to the window from where it sits
     const top = "showPopover" in el;
@@ -192,13 +219,49 @@ export function Menu({
       const gap = 6;
       const w = el.offsetWidth;
       const h = el.offsetHeight;
-      // from the key's own left edge, slid back only as far as the window needs, so it stays under its own cover; it
-      // grows out of the key wherever along its top (or foot) the key ends up
-      const left = Math.max(room, Math.min(b.left, window.innerWidth - room - w));
-      const up = b.bottom + gap + h > window.innerHeight - room && b.top - gap - h >= room;
+      // from the key's own left edge (a split key's right edge when it sits in the window's right half), so it stays
+      // under its own key (a cover's slides back only as far as the window needs); a cover's grows out of the key's middle, a split
+      // key's out of the edge it hangs from, wherever along its top (or foot) the key ends up
+      const split = trigger === "split";
+      // a split key tucked under the round play key beside it (the bar, card 1566) hangs from where it shows, the
+      // play key's far edge, not from its own edge hidden under the circle: hung from that, it sat under nothing
+      // (the founder, 2026-12-17: "awkwardly aligned, not centered, not left or right aligned")
+      // When the window has no room for it there, it lines up with the whole row's own edge on that side, and failing
+      // that it sits centred under the row, and failing that it lines up with the row's other edge, so it always
+      // shares a line with something above it
+      const { start, end } = shown(key, b);
+      const toEnd = split && side === "end";
+      const row = split ? rowSpan(key) : null;
+      const fits = (x: number) => x >= room - 0.5 && x + w <= window.innerWidth - room + 0.5;
+      const spots = [toEnd ? end - w : start];
+      if (row) spots.push(toEnd ? row.end - w : row.start, (row.start + row.end - w) / 2, toEnd ? row.start : row.end - w);
+      const edge = toEnd ? end : start;
+      const left = spots.find(fits) ?? Math.max(room, Math.min(spots[0], window.innerWidth - room - w));
+      // under the key, or over it when only there has room; with room on neither side it stays under its key, and the
+      // panel's own scrolling list gives up what the window hasn't got, so its last row is always in reach (BUG-1537,
+      // card 1776; the founder, 2026-12-18: "users should always be able to get to the bottom of the buy menu ... the
+      // buy menu should just land a bit shorter")
+      const below = window.innerHeight - room - (b.bottom + gap);
+      const above = b.top - gap - room;
+      const list = scroller.current ?? (scroller.current = scrollsIn(el));
+      // short of room both ways a panel with a list to shorten stays under its key, unless under has hardly any room at
+      // all; one with nothing to shorten (a station's Give) keeps the old rule, under unless it fits over
+      const up = h > below && (h <= above || (list !== null && below < ROOM_MIN && above > below));
+      const over = h - (up ? above : below);
+      if (list) {
+        // its own height with nothing held back, kept while it's whole, is as tall as it ever grows back to
+        if (!list.style.maxHeight) whole.current = list.clientHeight;
+        if (over > 0 || list.style.maxHeight) {
+          const fit = Math.floor(list.clientHeight - over);
+          if (fit >= whole.current) list.style.removeProperty("max-height");
+          else list.style.maxHeight = `${Math.max(LIST_MIN, fit)}px`;
+        }
+      }
+      // the height it has now its list may have given some up, so a panel over its key sits right on it
+      const tall = list ? el.offsetHeight : h;
       el.style.left = `${Math.round(left)}px`;
-      el.style.top = `${Math.round(up ? b.top - gap - h : b.bottom + gap)}px`;
-      el.style.transformOrigin = `${Math.round(b.left + b.width / 2 - left)}px ${up ? "100%" : "0"}`;
+      el.style.top = `${Math.round(up ? b.top - gap - tall : b.bottom + gap)}px`;
+      el.style.transformOrigin = `${Math.round((split ? Math.min(Math.max(edge, left), left + w) : b.left + b.width / 2) - left)}px ${up ? "100%" : "0"}`;
       if (up) el.dataset.up = "";
       else delete el.dataset.up;
     };
@@ -218,7 +281,7 @@ export function Menu({
       window.removeEventListener("resize", soon);
       if (top && el.matches(":popover-open")) el.hidePopover();
     };
-  }, [open, page]);
+  }, [open, page, side]);
 
   // attached: the panel hangs from its button's edge and only slides along it to stay inside the window
   useLayoutEffect(() => {
@@ -312,17 +375,21 @@ export function Menu({
             {face}
           </button>
         ) : trigger === "split" && waiting ? (
-          <span className={m.split} data-waiting="" aria-hidden="true">
+          <span className={m.split} data-split="" data-waiting="" aria-hidden="true">
             <Bone shape="fill" />
             {primary}
-            <span className={m.splitMore}>
+            <span className={m.splitMore} data-split-more="">
+              {alone && <Alone>{alone}</Alone>}
+              {brief && <Brief>{brief}</Brief>}
               <Glyph name="chevron" size={ICON.small} />
             </span>
           </span>
         ) : trigger === "split" ? (
-          <span className={m.split} data-open={open || undefined}>
+          <span className={m.split} data-split="" data-open={open || undefined}>
             {primary}
-            <button type="button" className={m.splitMore} {...buttonProps}>
+            <button type="button" className={m.splitMore} data-split-more="" {...buttonProps}>
+              {alone && <Alone>{alone}</Alone>}
+              {brief && <Brief>{brief}</Brief>}
               <Glyph name="chevron" size={12} />
             </button>
           </span>
@@ -333,7 +400,7 @@ export function Menu({
           </button>
         ) : trigger === "word" ? (
           <button type="button" className={m.word} data-open={open || undefined} {...buttonProps}>
-            {title}
+            <span className={m.wordText}>{title}</span>
             {chevron}
           </button>
         ) : trigger === "cover" ? (
@@ -412,12 +479,42 @@ export function MenuGroup({ label, children }: { label: string; children: ReactN
  * (Buy: where the money goes and who sets the prices; the founder, 2026-11-25: "This should be a tooltip"), so the
  * panel never closes on a paragraph.
  */
-export function MenuHead({ children, tip }: { children: ReactNode; tip?: ReactNode }) {
+export function MenuHead({
+  children,
+  tip,
+  to,
+  overTrack,
+}: {
+  children: ReactNode;
+  tip?: ReactNode;
+  /** a track's edge comes right under it (Buy's chips): its words and keys sit midway between the panel's top and that
+      edge (the founder, 2026-12-17: the ? and sliders were "closer to the bar below than the top") */
+  overTrack?: boolean;
+  /** the one way from the menu to where its rows are set (Buy's ≡ to your Stores page, card 1739: the founder, 2026-12-17,
+      "a single hamburger menu that took you to the customize page"): a glyph key the size of the Tip's "?", last on the line */
+  to?: { href: string; label: string; glyph?: GlyphName; onOpen?: (e: MouseEvent<HTMLAnchorElement>) => void };
+}) {
   return (
-    <div className={`${m.head} ${m.headRow}`}>
+    <div className={`${m.head} ${m.headRow}`} data-over-track={overTrack ? "" : undefined}>
       <span className={m.headWords}>{children}</span>
       {tip}
+      {to && <HeadKey href={to.href} label={to.label} glyph={to.glyph ?? "sliders"} onOpen={to.onOpen} />}
     </div>
+  );
+}
+
+/** MenuHead's way out: a menu item the keys walk to, drawn as the "?" is (a 20px key, a 44px touch, the quiet ink lit when
+ *  pointed at), so the head line keeps its height. */
+function HeadKey({ href, label, glyph, onOpen }: { href: string; label: string; glyph: GlyphName; onOpen?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  const { close } = usePanel();
+  const open = (e: MouseEvent<HTMLAnchorElement>) => {
+    onOpen?.(e);
+    close(false);
+  };
+  return (
+    <a role="menuitem" tabIndex={-1} className={m.headKey} href={href} aria-label={label} title={label} onClick={open}>
+      <Glyph name={glyph} size={ICON.small} />
+    </a>
   );
 }
 
@@ -462,10 +559,14 @@ export function MenuLink({
   store,
   what,
   icon,
+  picture,
   onPick,
 }: {
   href: string;
   external: boolean;
+  /** A store copy's own picture leading the row (a special copy in Buy's Rough Trade fold), drawn by the kit's Picture
+      at the frame bar.css gives it (data-store-picture), with no shadow: one of the row's words, not an object. */
+  picture?: ReactNode;
   sponsored?: boolean;
   chosen: boolean;
   /** What you get there ("New CD or vinyl"), a quiet line under the store's name. */
@@ -504,6 +605,7 @@ export function MenuLink({
       }}
     >
       {icon ? <Glyph name={icon} size={ICON.control} /> : null}
+      {picture ? <span data-store-picture="">{picture}</span> : null}
       <span className={m.storeName}>
         {name}
         {what ? <span className={m.storeWhat}>{what}</span> : null}
@@ -541,6 +643,72 @@ export function MenuPerson({ href, face, name, place }: { href: string; face: Re
         {face}
       </span>
     </a>
+  );
+}
+
+/**
+ * A store that folds (Buy's Rough Trade, the founder 2026-12-18: "tucked into an accordion with sticky open/close memory"):
+ * one row says the store, what it has and its prices, with a chevron; pressing it opens or closes the rows it holds,
+ * under it and set in from it, and the panel stays open with the focus where it was. The page keeps open or closed (Buy
+ * remembers it in the browser). `hidden` leaves the row and what it holds out while the menu's chips narrow the stores;
+ * `chosen` is the lift, as on MenuLink. Its price stays while it's pointed at: it goes nowhere, so there's no Open to show
+ * (bar.css, read off data-fold).
+ */
+export function MenuFold({
+  name,
+  what,
+  price,
+  open,
+  onToggle,
+  store,
+  chosen = false,
+  hidden,
+  children,
+}: {
+  name: ReactNode;
+  what?: ReactNode;
+  price?: ReactNode | null;
+  open: boolean;
+  onToggle: () => void;
+  store?: string;
+  chosen?: boolean;
+  hidden?: boolean;
+  /** The rows it holds, drawn while it's open: MenuLinks. */
+  children: ReactNode;
+}) {
+  const body = useId();
+  return (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        aria-expanded={open}
+        aria-controls={body}
+        className={`${m.item} ${m.store}`}
+        data-fold=""
+        data-lit={chosen || undefined}
+        data-store={store}
+        hidden={hidden}
+        onClick={onToggle}
+      >
+        <span className={m.storeName}>
+          {name}
+          {what ? <span className={m.storeWhat}>{what}</span> : null}
+        </span>
+        <span data-fold-end="">
+          {price != null && (
+            <span className={m.price} data-fold-price="">
+              {price}
+            </span>
+          )}
+          <Glyph name={open ? "chevronUp" : "chevronDown"} size={ICON.small} />
+        </span>
+      </button>
+      <div id={body} role="group" data-folded="" hidden={hidden || !open}>
+        {open && !hidden ? children : null}
+      </div>
+    </>
   );
 }
 
@@ -609,6 +777,32 @@ export function MenuItem({
 /* ── the system's own menu, inside the apps (D16): the lines a menu holds, as the app's menu takes them ── */
 
 /** Where a menu opened from the keyboard or a key hangs: under the key's start edge, in the window's points. */
+/** Where a key shows: its own edges, less any round play key beside it that sits over its end (the bar's tuck). */
+function shown(key: HTMLElement, b: DOMRect): { start: number; end: number } {
+  let start = b.left;
+  let end = b.right;
+  const play = '[data-give="play"], [data-round]';
+  let at: Element | null = key;
+  for (let i = 0; at && i < 4; i++, at = at.parentElement) {
+    const before = at.previousElementSibling;
+    const after = at.nextElementSibling;
+    if (before?.matches(play)) start = Math.max(start, Math.min(before.getBoundingClientRect().right, end));
+    if (after?.matches(play)) end = Math.min(end, Math.max(after.getBoundingClientRect().left, start));
+  }
+  return { start, end };
+}
+
+/** The row of keys a key sits in, as far as its keys reach (not the row's own box, which may run wider). */
+function rowSpan(key: HTMLElement): { start: number; end: number } | null {
+  const row = key.parentElement?.closest("[data-form]");
+  if (!row) return null;
+  const boxes = Array.from(row.children)
+    .map((k) => k.getBoundingClientRect())
+    .filter((r) => r.width > 0);
+  if (!boxes.length) return null;
+  return { start: Math.min(...boxes.map((r) => r.left)), end: Math.max(...boxes.map((r) => r.right)) };
+}
+
 function belowOf(el: HTMLElement | null): { x: number; y: number } | undefined {
   if (!el) return undefined;
   const r = el.getBoundingClientRect();
@@ -625,6 +819,8 @@ function wordsOf(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(wordsOf).join("");
+  // a row's words and marks (Buy's second lines) say what they show
+  if (isValidElement(node) && node.type === Marked) return markedWords(node.props as Parameters<typeof markedWords>[0]);
   if (isValidElement(node)) return wordsOf((node.props as { children?: ReactNode }).children);
   return "";
 }
@@ -690,6 +886,12 @@ export function entriesOf(children: ReactNode): MenuEntry[] {
           if (!pick.stopped()) follow(String(p.href), /^https?:/i.test(String(p.href)));
         },
       });
+    } else if (el.type === MenuFold) {
+      // the system's menu can't fold: the store's name heads the rows it holds, every one of them
+      if (p.hidden) return;
+      const words = wordsOf(p.name as ReactNode).trim();
+      if (words) out.push({ caption: words });
+      out.push(...entriesOf(p.children as ReactNode));
     } else if (el.type === "p") {
       const words = wordsOf(p.children as ReactNode).trim();
       if (words) {

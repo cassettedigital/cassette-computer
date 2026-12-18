@@ -9,8 +9,9 @@
  */
 
 import { PlayKey } from "@discovery/cassette-kit/play-key";
+import { useHearRecord } from "./hear-record";
 import type { Playable } from "./play";
-import { usePlayer } from "./player";
+import { usePlayer, usePlayerMaybe } from "./player";
 
 export function HearIt({
   playables,
@@ -35,8 +36,10 @@ export function HearIt({
   if (!start) return null;
   const mine = !!track && playables.some((x) => x.trackId === track.trackId);
   const small = mine && track ? track.title : start.title;
+  // said aloud as the key's job: an album's Preview, or a set's own word (a playlist's Play)
+  const job = verb === "Preview" ? "Preview album" : verb;
   const aria = !mine || status === "loading"
-    ? `Preview album${record ? `, ${record}` : ""}, starting with ${start.title}`
+    ? `${job}${record ? `, ${record}` : ""}, starting with ${start.title}`
     : status === "paused"
       ? `Resume ${small}`
       : `Pause ${small}`;
@@ -48,6 +51,42 @@ export function HearIt({
       short={short}
       label={aria}
       onPress={() => (mine ? toggle() : playList(playables, startIndex, { wrap: true }))}
+    />
+  );
+}
+
+/**
+ * The same key for records a page shows but hasn't read the songs of (a label's page: its newest record, a bundle): the
+ * press asks for each record's Preview album (hear-record.ts, /api/preview/album) and plays them in the page's order, each
+ * from its start song. While a song from one of them is docked it pauses and resumes, as HearIt does.
+ */
+export function HearRecords({
+  records,
+  name,
+  verb = "Preview album",
+  short = "Preview",
+}: {
+  /** The records, in the order they play: each its catalog id and its page's slug. */
+  records: { id: number; slug: string }[];
+  /** What the key plays, for its spoken label: the record's or the set's name. */
+  name: string;
+  verb?: string;
+  short?: string;
+}) {
+  const player = usePlayerMaybe();
+  const { asking, previewSet } = useHearRecord();
+  if (!player || records.length === 0) return null;
+  const { track, status, toggle } = player;
+  const mine = !!track && records.some((r) => r.slug === track.albumSlug);
+  const aria = !mine || status === "loading" ? `${verb}, ${name}` : status === "paused" ? `Resume ${name}` : `Pause ${name}`;
+  return (
+    <PlayKey
+      job="action"
+      state={mine ? status : asking === records[0].id ? "loading" : "idle"}
+      verb={verb}
+      short={short}
+      label={aria}
+      onPress={() => (mine ? toggle() : void previewSet(records.map((r) => r.id)))}
     />
   );
 }

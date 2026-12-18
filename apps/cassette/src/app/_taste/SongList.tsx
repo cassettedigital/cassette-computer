@@ -33,7 +33,7 @@ import { Sleeve } from "./Sleeve";
 import { usePlayer } from "./player";
 import type { Playable } from "./play";
 import s from "./songs.module.css";
-import { PlayKey } from "@discovery/cassette-kit";
+import { PlayKey, WithNames } from "@discovery/cassette-kit";
 
 export type SongItem = {
   key: string | number;
@@ -137,7 +137,7 @@ export function SongList({ items, one = false, label }: { items: SongItem[]; one
             </span>
             <span className={s.songText}>
               <span className={s.songTitle}>{it.title}</span>
-              <span className={s.songMeta}>{none ? "No preview" : it.meta}</span>
+              <span className={s.songMeta}>{none ? "No preview" : <WithNames text={it.meta} />}</span>
               {it.under ? <span className={s.songUnder}>{it.under}</span> : null}
             </span>
             {/* a list with no lengths (`one`) keeps no room for one, unless the row is the one playing */}

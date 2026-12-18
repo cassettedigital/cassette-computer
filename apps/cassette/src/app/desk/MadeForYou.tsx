@@ -97,7 +97,6 @@ export function MixTile({ m }: { m: DeskMix }) {
   return (
     <>
       <Tile
-        disc="corner"
         art={<MixArt m={m} sizes="200px" mode="hover" />}
         title={m.title}
         line={m.subtitle ?? songWord(m.songs.length)}

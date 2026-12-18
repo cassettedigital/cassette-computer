@@ -57,6 +57,7 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { letGo, missed } from "@/lib/fetch-missed";
 
 // Client-safe mirror of the server's CASSETTE_LOCAL_ID_RE (sync-shapes). The
 // /ops endpoint rejects any add whose cassette_local_id isn't 32-hex with a
@@ -567,7 +568,7 @@ export function ShellProvider({
         "library-cards",
         async () => {
           const res = await fetch("/api/dashboard/library-cards", { credentials: "include" });
-          if (!res.ok) throw new Error(`library-cards ${res.status}`);
+          if (!res.ok) throw missed(res, new Error(`library-cards ${res.status}`));
           return res.json();
         },
         (data) => {
@@ -1116,6 +1117,7 @@ export function ShellProvider({
       try {
         const res = await fetch(`/api/album/${encodeURIComponent(slug)}/tracks`);
         if (!res.ok) {
+          letGo(res);
           showToast("Couldn't load that album");
           return;
         }
@@ -1189,7 +1191,7 @@ export function ShellProvider({
             `/api/sync/library/album/${toBase64Url(groupKey)}/tracks`,
             { credentials: "include" }
           );
-          if (!res.ok) throw new Error(`album source ${res.status}`);
+          if (!res.ok) throw missed(res, new Error(`album source ${res.status}`));
           return (await res.json()) as AlbumSourcePayload;
         },
         (a, src) => {
@@ -1242,7 +1244,7 @@ export function ShellProvider({
         const res = await fetch(`/api/sync/library/album/${toBase64Url(groupKey)}/tracks`, {
           credentials: "include",
         });
-        if (!res.ok) throw new Error(`album source ${res.status}`);
+        if (!res.ok) throw missed(res, new Error(`album source ${res.status}`));
         return (await res.json()) as unknown;
       },
       () => {} // warm cache only — nothing to paint
@@ -1264,7 +1266,7 @@ export function ShellProvider({
             `/api/sync/library/album/${toBase64Url(groupKey)}/tracks`,
             { credentials: "include" }
           );
-          if (!res.ok) throw new Error(`album source ${res.status}`);
+          if (!res.ok) throw missed(res, new Error(`album source ${res.status}`));
           return (await res.json()) as { tracks: ShellTrack[] };
         },
         (a) => {
@@ -1287,6 +1289,7 @@ export function ShellProvider({
       try {
         const res = await fetch(`/api/artist/${encodeURIComponent(slug)}/source`);
         if (!res.ok) {
+          letGo(res);
           showToast("Couldn't load that artist");
           return;
         }
@@ -1425,7 +1428,7 @@ export function ShellProvider({
             `/api/sync/library/artist/${toBase64Url(groupKey)}/songs?offset=${a.tracks.length}&limit=${total - a.tracks.length}`,
             { credentials: "include" }
           )
-            .then((r) => (r.ok ? r.json() : null))
+            .then((r) => (r.ok ? r.json() : missed(r, null)))
             .then((page: { tracks: ShellTrack[]; trackTotal: number } | null) => {
               if (!page?.tracks?.length) return;
               setSource((prev) => {
@@ -1460,7 +1463,7 @@ export function ShellProvider({
             `/api/sync/library/artist/${toBase64Url(groupKey)}/source`,
             { credentials: "include" }
           );
-          if (!res.ok) throw new Error(`artist source ${res.status}`);
+          if (!res.ok) throw missed(res, new Error(`artist source ${res.status}`));
           return (await res.json()) as Omit<SourceArtist, "kind">;
         },
         (a, src) => {
@@ -1501,7 +1504,7 @@ export function ShellProvider({
         const res = await fetch(`/api/sync/library/artist/${toBase64Url(groupKey)}/source`, {
           credentials: "include",
         });
-        if (!res.ok) throw new Error(`artist source ${res.status}`);
+        if (!res.ok) throw missed(res, new Error(`artist source ${res.status}`));
         return (await res.json()) as unknown;
       },
       () => {} // warm cache only — nothing to paint
@@ -1549,7 +1552,7 @@ export function ShellProvider({
     async (playlistId: string, playlistName: string, tracks: ShellTrack[], opts: { already?: number } = {}): Promise<boolean> => {
       const good = tracks.filter((t) => t.cassetteLocalId && LOCAL_ID_RE.test(t.cassetteLocalId));
       if (!good.length) {
-        showToast(tracks.length > 1 ? "Can't add: these tracks have no stable id yet" : "Can't add — this track has no stable id yet");
+        showToast(tracks.length > 1 ? "Can't add: these tracks have no stable id yet" : "Can't add: this track has no stable id yet");
         return false;
       }
       // Optimistic (Job 3): flash the playlist immediately as instant feedback,
@@ -1591,7 +1594,7 @@ export function ShellProvider({
         showToast(`${added}${there}${skipped ? ` (${skipped} not in your library yet)` : ""}`);
         return true;
       } catch {
-        showToast("Network error — try again", { variant: "error" });
+        showToast("Network error, try again", { variant: "error" });
         return false;
       }
     },

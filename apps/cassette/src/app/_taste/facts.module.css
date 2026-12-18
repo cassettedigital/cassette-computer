@@ -19,7 +19,7 @@
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 .fact dd {

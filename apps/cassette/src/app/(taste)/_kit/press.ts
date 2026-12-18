@@ -372,6 +372,11 @@ export function readAllLabel(n: number, noun: "review" | "piece", more: boolean)
   return n === 1 ? `Read the ${noun}` : `Read all ${n} ${noun}s`;
 }
 
+/** The count as a fact, the artist page's record panel (card 1566's draft): "1 review", "21 reviews". */
+export function countLabel(n: number, noun: "review" | "piece"): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 /** A line that ends like a sentence: a full stop, a question or an exclamation, a closing quote allowed after. */
 const ENDS_LIKE_A_SENTENCE = /[.!?]["'”’)\]]*$/;
 

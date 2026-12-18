@@ -22,6 +22,7 @@ import { SaveStationKey } from "./SaveStation";
 import { StationArt } from "./StationArt";
 import styles from "./station.module.css";
 import { RadioTuneInKey } from "./TuneIn";
+import { WithNames } from "@discovery/cassette-kit";
 
 export interface StationLive {
   line: string;
@@ -43,7 +44,7 @@ export function StationCard({ station, live }: { station: StationCardData; live?
       <Link href={`/radio/${station.slug}`} className={styles.top} prefetch={false}>
         <StationArt src={art} name={station.name} size={64} className={mark ? `${styles.art} ${styles.mark}` : styles.art} glass={mark} />
         <span className={styles.titles}>
-          <span className={styles.kicker}>{kicker}</span>
+          <span className={styles.kicker}><WithNames text={kicker} /></span>
           <span className={styles.name}>{station.name}</span>
         </span>
       </Link>

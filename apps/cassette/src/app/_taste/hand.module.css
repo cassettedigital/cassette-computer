@@ -25,3 +25,14 @@
   opacity: 1;
   translate: 0 -52%;
 }
+/* a list that opts its rows in (data-hand-row) also shows the hand on the row pointed at or focused */
+:global([data-hand-row]):focus-within .hand::before {
+  opacity: 1;
+  translate: 0 -52%;
+}
+@media (hover: hover) {
+  :global([data-hand-row]):hover .hand::before {
+    opacity: 1;
+    translate: 0 -52%;
+  }
+}

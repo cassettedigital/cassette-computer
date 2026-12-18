@@ -40,7 +40,7 @@
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-e);
 }
 .foot .nav a {
@@ -63,8 +63,26 @@
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
+}
+
+/* the small print's near end: the company, then the address to write to (a link, so it answers the pointer) */
+.start {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+.foot .start a {
+  color: var(--ink-3);
+  transition: color var(--motion-quick) var(--curve-move);
+}
+.foot .start a:hover {
+  color: var(--ink-2);
+}
+.foot .start a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
 }
 
 /* the small print's far end: the line, then Instagram and Bluesky as two small marks in the same ink */

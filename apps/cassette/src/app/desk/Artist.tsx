@@ -37,6 +37,7 @@ import { inRecordOrder, useSongs } from "./songs";
 import { deskAlbum, deskArtist, deskArtistOf, deskPlaylist, type DeskArtistAbout, type DeskPlaylist, type OwnedTrack } from "./types";
 import d from "./desk.module.css";
 import { ArtistHead, DeskSection, HeadKeys } from "./heads";
+import { missed } from "@/lib/fetch-missed";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const word = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -54,7 +55,7 @@ export function useAbout(slug: string | null) {
       async () => {
         const r = await fetch(`/api/player/desk/artist-about/${encodeURIComponent(slug)}`, { credentials: "include" });
         if (r.status === 404) return null;
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) throw missed(r, new Error(String(r.status)));
         return (await r.json()) as DeskArtistAbout;
       },
       (v) => !gone && setAbout(v),

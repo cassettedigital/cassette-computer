@@ -27,3 +27,7 @@ export const DESKTOP_SHELL_SCRIPT =
  */
 export const DESKTOP_LINKS_SCRIPT =
   'try{var T=window.__TAURI__;if(T&&T.core&&T.core.invoke)window.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0)return;var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin===location.origin||!/^(https?|mailto):$/.test(u.protocol))return;e.preventDefault();T.core.invoke("plugin:opener|open_url",{url:u.href});});}catch(e){}';
+
+/** Asks the shell for updates again at once (UpdatePill's useDesktopUpdate listens): sent when the Test builds switch
+ *  (TestBuildsToggle) changes which builds this computer gets, so the update key offers the move straight away. */
+export const UPDATE_RECHECK = "cassette:update-recheck";

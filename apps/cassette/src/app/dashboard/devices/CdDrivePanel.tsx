@@ -65,6 +65,7 @@ import {
   type TrackState,
   type TrackStatus,
 } from "@/lib/rip-status";
+import { named } from "@discovery/cassette-kit/names";
 
 export {
   postSidecar,
@@ -1620,7 +1621,7 @@ function UnknownDiscCard({
 }) {
   const title = "Unknown album";
   const artist = s.albumArtist && s.albumArtist !== "Unknown Artist" ? s.albumArtist : null;
-  const meta = [artist, `${s.trackCount ?? s.tracks?.length ?? 0} tracks`].filter(Boolean).join(" · ");
+  const meta = [named(artist), `${s.trackCount ?? s.tracks?.length ?? 0} tracks`].filter(Boolean).join(" · ");
   return (
     <div className={`${styles.stack} ${styles.grow}`}>
       <div className={styles.matchRow}>

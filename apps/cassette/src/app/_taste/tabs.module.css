@@ -22,7 +22,7 @@
   color: var(--ink-e);
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   white-space: nowrap;
   cursor: pointer;
   outline: none;
@@ -41,6 +41,12 @@
 }
 .tabs .panel {
   outline: none;
+}
+/* the switch look's row: the kit's switch, the panel following the same gap as the keys' row */
+.tabs .switch {
+  display: flex;
+  margin: 0 0 16px;
+  background: none;
 }
 .tabs .panel[data-focus-visible] {
   box-shadow: var(--ring);

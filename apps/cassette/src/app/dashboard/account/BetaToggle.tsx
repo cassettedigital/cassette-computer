@@ -15,6 +15,7 @@
 import { useState, useTransition } from "react";
 import { Note, Toggle } from "@discovery/cassette-kit";
 import { Setting } from "@/app/settings/_parts/parts";
+import { missed } from "@/lib/fetch-missed";
 
 export function BetaToggle({ initial }: { initial: boolean }) {
   const [on, setOn] = useState(initial);
@@ -32,7 +33,7 @@ export function BetaToggle({ initial }: { initial: boolean }) {
           credentials: "include",
           body: JSON.stringify({ beta: next }),
         });
-        if (!res.ok) throw new Error("save failed");
+        if (!res.ok) throw missed(res, new Error("save failed"));
       } catch {
         // Revert optimistic toggle on failure.
         setOn(!next);

@@ -36,12 +36,18 @@
 # needing a newer macOS than tauri.conf.json's minimumSystemVersion (BUG-773, 785).
 # Helpers: build-tools-macos.sh (rip/transcode tools from source), collect-notices.py
 # (Resources/Licenses), check-macos-floor.sh (the minimum-macOS gate).
+#
+# --dev (the dev channel, docs/DESKTOP_DEV_CHANNEL.md, 2026-12-16): a build for the founder's own computers. It
+# needs tauri.conf.json's version to be a dev number first (scripts/set-dev-version.mjs 0.5.62-dev.1), takes the
+# screens from a test export of this checkout (there is no public tag for a dev build), skips the public source
+# check, and with --publish goes to the dev channel only (publish-desktop-release.mts --dev). Every release rule
+# --notarize enforces still holds. Without --dev a dev number is refused, so a dev build can't go out as a release.
 set -euo pipefail
 
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 # --- flags ---
-REBUILD=false; NOTARIZE=false; PUBLISH=false; NO_INSTALL=false
+REBUILD=false; NOTARIZE=false; PUBLISH=false; NO_INSTALL=false; DEV=false
 for a in "$@"; do
   case "$a" in
     --rebuild)    REBUILD=true ;;
@@ -51,6 +57,8 @@ for a in "$@"; do
     # Cassette.app — used to cut a release the local install can then update TO via
     # the in-app pill, instead of overwriting it with the new build.
     --no-install) NO_INSTALL=true ;;
+    # A dev build: the founder's computers only (docs/DESKTOP_DEV_CHANNEL.md).
+    --dev)        DEV=true ;;
     *) echo "unknown flag: $a" >&2; exit 2 ;;
   esac
 done
@@ -121,13 +129,31 @@ fi
 WEB_DIR="$SCREENS_ROOT/apps/cassette"
 APP_VERSION="$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$DESKTOP_DIR/src-tauri/tauri.conf.json")"
 
+# A dev number and --dev go together (docs/DESKTOP_DEV_CHANNEL.md): a dev build never goes out as a release, and
+# --dev never takes a release's number.
+IS_DEV_VERSION=false
+[[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]] && IS_DEV_VERSION=true
+if [[ "$DEV" == true && "$IS_DEV_VERSION" != true ]]; then
+  echo "FATAL: --dev needs a dev number in tauri.conf.json (now $APP_VERSION): node scripts/set-dev-version.mjs 0.5.62-dev.1" >&2
+  exit 2
+fi
+if [[ "$DEV" != true && "$IS_DEV_VERSION" == true && ( "$NOTARIZE" == true || "$PUBLISH" == true ) ]]; then
+  echo "FATAL: $APP_VERSION is a dev build: add --dev, so it goes to the dev channel and never out as a release" >&2
+  exit 2
+fi
+
 # One version, one commit, one tag: once the computer app's public repo exists, a release goes out only if
 # that repo has its version's tag, exported from this very commit (export/source-gate.mjs). The uploader
 # checks again; this stops a release that can't go out before the long build instead of after it.
 BUILT_FROM="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-if [[ "$PUBLISH" == true ]]; then
+if [[ "$PUBLISH" == true && "$DEV" != true ]]; then
   node "$EXPORT_DIR/source-gate.mjs" --version "$APP_VERSION" --commit "$BUILT_FROM" --repo-dir "$REPO_ROOT" || exit 1
 fi
+# One build at a time in this checkout, and the app it leaves says which commit it is (scripts/lib/release-lock.sh,
+# board #1173): two sessions once built in one warm release copy at once and the app left behind was neither build.
+# shellcheck source=lib/release-lock.sh
+source "$DESKTOP_DIR/scripts/lib/release-lock.sh"
+release_lock_take "$DESKTOP_DIR/src-tauri/target" "$BUILT_FROM" || exit 1
 # The screens build into their own distDir (the public copy's next.config.ts), so they never
 # clobber a running `next dev` that owns the default .next.
 DISTDIR=".next-desktop"
@@ -137,7 +163,7 @@ INSTALL_DIR="/Applications/Cassette.app"
 
 if [[ "$REBUILD" == true || ! -f "$STANDALONE/apps/cassette/server.js" ]]; then
   if [[ "$SCREENS_ROOT" != "$REPO_ROOT" ]]; then
-    if [[ "$NOTARIZE" == true ]]; then
+    if [[ "$NOTARIZE" == true && "$DEV" != true ]]; then
       node "$EXPORT_DIR/screens.mjs" --out "$SCREENS_ROOT" --release "$APP_VERSION" --commit "$BUILT_FROM"
     else
       node "$EXPORT_DIR/screens.mjs" --out "$SCREENS_ROOT"
@@ -518,6 +544,10 @@ else
   codesign --verify "$APP_OUT"
 fi
 
+# the app is whole: it is this commit's only if the checkout never moved while it was built; then it says so
+release_lock_still "$REPO_ROOT" "$BUILT_FROM" || exit 1
+release_stamp "$APP_OUT" "$BUILT_FROM"
+
 if [[ "$NO_INSTALL" == true ]]; then
   echo "==> Skipping install (--no-install); $INSTALL_DIR left untouched. Built: $APP_OUT"
 else
@@ -577,10 +607,12 @@ if [[ "$PUBLISH" == true ]]; then
   PUBLISH_OUT=$( cd "$SITE_DIR" && pnpm dlx tsx scripts/publish-desktop-release.mts \
       --archive "$TARBALL" --sig "$TARBALL.sig" \
       --version "$VERSION" --target "$TARGET" --arch "$ARCH" \
-      --dmg "$DMG" --notes "${RELEASE_NOTES:-}" --built-from "$BUILT_FROM" | tee /dev/stderr )
+      --dmg "$DMG" --notes "${RELEASE_NOTES:-}" --built-from "$BUILT_FROM" $( [[ "$DEV" == true ]] && echo --dev ) | tee /dev/stderr )
 
   rm -f "$TARBALL" "$TARBALL.sig"
-  if grep -q "^Held Cassette" <<<"$PUBLISH_OUT"; then
+  if [[ "$DEV" == true ]]; then
+    echo "==> Published dev build $VERSION ($TARGET-$ARCH) to the dev channel. Only computers already on a dev build see it."
+  elif grep -q "^Held Cassette" <<<"$PUBLISH_OUT"; then
     echo "==> HELD $VERSION ($TARGET-$ARCH): uploaded, not live. Publish Windows $VERSION from the same commit and both go live together."
   else
     echo "==> Published $VERSION ($TARGET-$ARCH). Installed clients will update on next launch."

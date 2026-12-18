@@ -302,11 +302,12 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	// reads (status.json, contributions) stay GET.
 	mux.HandleFunc("/api/rip/status.json", corsMiddleware(handleRipStatus))
 	mux.HandleFunc("/api/rip/detect", corsMiddleware(postOnly(handleRipDetect)))
-	mux.HandleFunc("/api/rip/start", corsMiddleware(musicFolderReady(mainOnly(postOnly(handleRipStart)))))
+	// A receiving computer rips only when the main computer will take the rip (send-home.go mainOrSending).
+	mux.HandleFunc("/api/rip/start", corsMiddleware(musicFolderReady(mainOrSending(postOnly(handleRipStart)))))
 	// /api/rip/confirm — the user picked a release from the "confirm" pick-list
 	// (POST {releaseMbid}) or chose to import the disc as unknown
 	// (POST {importUnknown:true}). Same cross-origin allowlist as the others.
-	mux.HandleFunc("/api/rip/confirm", corsMiddleware(musicFolderReady(mainOnly(postOnly(handleRipConfirm)))))
+	mux.HandleFunc("/api/rip/confirm", corsMiddleware(musicFolderReady(mainOrSending(postOnly(handleRipConfirm)))))
 	// /api/rip/search — free-text album search (MusicBrainz + iTunes) so a disc
 	// the resolver is unsure about can be found by hand before import-as-unknown
 	// (JOB 4). Selection flows back through /api/rip/confirm.
@@ -321,7 +322,7 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	mux.HandleFunc("/api/rip/name", corsMiddleware(mainOnly(postOnly(handleRipName))))
 	// /api/rip/retry — re-rip a single failed track from the "incomplete" state
 	// (A4 — POST {position}). Resume-aware; flips the album to "done" on success.
-	mux.HandleFunc("/api/rip/retry", corsMiddleware(mainOnly(postOnly(handleRipRetryTrack))))
+	mux.HandleFunc("/api/rip/retry", corsMiddleware(mainOrSending(postOnly(handleRipRetryTrack))))
 	// /api/rip/repair — re-read ONE already-landed track from the inserted disc and
 	// replace it in place (a bad/skipping rip), gated by a same-album check and a
 	// back-up-then-verify-then-swap so the original is never lost. See rip_repair.go.
@@ -339,7 +340,7 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	// /api/rip/reset — disc-disappeared signal from the native Disk Arbitration
 	// watcher (Job 3). CORS-wrapped for uniformity; the native Go client sends
 	// no Origin and passes through.
-	mux.HandleFunc("/api/rip/reset", corsMiddleware(mainOnly(postOnly(handleRipReset))))
+	mux.HandleFunc("/api/rip/reset", corsMiddleware(satelliteReset(postOnly(handleRipReset))))
 	// /api/rip/eject — open the drive / spit the disc out via `drutil tray eject`
 	// (POST), so a user is never reliant on Finder or a dead physical button.
 	// Refused while a rip is active; a no-op when there's no disc.
@@ -430,6 +431,10 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	mux.HandleFunc("/api/satellite/keep-main", corsMiddleware(postOnly(handleSatelliteKeepMain)))
 	mux.HandleFunc("/api/satellite/preview", corsMiddleware(postOnly(handleSatellitePreview)))
 	mux.HandleFunc("/api/satellite/make-main", corsMiddleware(postOnly(handleSatelliteMakeMain)))
+	// A receiving computer sends a drop home (send-home.go): read from disk by place, sent only when the main computer
+	// says it will take it, and how far it has got.
+	mux.HandleFunc("/api/send/paths", corsMiddleware(postOnly(handleSendPaths)))
+	mux.HandleFunc("/api/send/status", corsMiddleware(handleSendStatus))
 
 	mux.HandleFunc("/api/diagnostics/feedback", corsMiddleware(handleDiagnosticsFeedback))
 

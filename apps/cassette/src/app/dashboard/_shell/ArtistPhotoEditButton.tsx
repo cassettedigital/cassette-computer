@@ -24,6 +24,7 @@ import { toBase64Url } from "@/lib/dashboard/library-group-keys";
 import { putSignedUpload } from "@/lib/signed-upload";
 import { useShell } from "./shell-context";
 import styles from "./ArtistPhotoEditButton.module.css";
+import { missed } from "@/lib/fetch-missed";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -109,7 +110,7 @@ export function ArtistPhotoEditButton({
       // the link is signed for exactly this many bytes (BUG-1012)
       body: JSON.stringify({ contentType: "image/jpeg", fileSize: blob.size }),
     }).catch(() => null);
-    if (!presignRes?.ok) return false;
+    if (!presignRes?.ok) return missed(presignRes, false);
     const { presignedUrl, publicUrl } = (await presignRes.json()) as { presignedUrl: string; publicUrl: string };
     if (!(await putSignedUpload(presignedUrl, blob, "image/jpeg"))) return false;
     const saveRes = await fetch(`/api/sync/library/artist/${encodedKey}/photo`, {

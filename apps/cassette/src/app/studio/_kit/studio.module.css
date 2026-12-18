@@ -27,8 +27,10 @@
    the paper; both rails and every raised part are the paper's own hue, a step darker in light and lighter in
    dark (computed in OKLCH: light L 91.5 / 96.6 / 88.5 at hue 81, dark L 21.6 / 24.6 / 28 at hue 61); the inks
    are the paper's ink at three strengths, mixed in OKLab (in OKLCH the dark paper's hue counts as none and the
-   mix came out faintly pink). Three classes so it outweighs kit .follow in any load order. */
-.app.app.app {
+   mix came out faintly pink). Three classes so it outweighs kit .follow in any load order. `.paper` is the same paper
+   for a window drawn in the kit's frame (the account window, Pane.tsx PaneWindow). */
+.app.app.app,
+.paper.paper.paper {
   --studio-panel: light-dark(#ebe2d2, #1e1914);
   --pk-surface-base: var(--studio-panel);
   --pk-surface-raised: light-dark(#f9f3e8, #251f1b);

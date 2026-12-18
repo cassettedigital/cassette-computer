@@ -107,7 +107,7 @@ export function albumSearchLine(press: PressSet | null | undefined, facts: Recor
 /** The longest title we write, " · Cassette" included: about what Bing and Google show before they cut one. */
 const TITLE_ROOM = 65;
 /** What the root layout's title template adds. */
-const TITLE_TAIL = " · Cassette";
+const SITE_SUFFIX = " · Cassette";
 
 /**
  * An artist page's title (Bing's short-title note, founder 2026-11-18): the name and what the page holds, in the
@@ -128,7 +128,7 @@ export function artistTitle(name: string, has: { records: boolean; reviews: bool
     `${n}: ${parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`}`;
   for (const parts of sets) {
     const t = said(parts);
-    if (t.length + TITLE_TAIL.length <= TITLE_ROOM) return t;
+    if (t.length + SITE_SUFFIX.length <= TITLE_ROOM) return t;
   }
   return n;
 }

@@ -1,0 +1,21 @@
+/* A command (Command.tsx): the line in the mono face on the raised stock, its Copy key at the end. The line keeps its
+   one line and scrolls inside the panel when the column is narrower than it. */
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding-inline-start: var(--space-16);
+  border-radius: var(--r-small);
+  background: var(--raised);
+}
+.line {
+  overflow-x: auto;
+  padding-block: var(--space-12);
+  white-space: pre;
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  color: var(--ink-e);
+  scrollbar-width: thin;
+}

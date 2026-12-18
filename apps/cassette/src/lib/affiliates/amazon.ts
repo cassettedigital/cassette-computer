@@ -57,6 +57,10 @@ const AMAZON_HOSTS: Record<string, string> = {
 
 const DEFAULT_HOST = "www.amazon.com";
 
+/** Every country with an Amazon storefront here (the Stores page offers these: lib/buy/prefs.ts STORE_COUNTRIES, held
+ *  equal by prefs.test.ts). */
+export const AMAZON_COUNTRIES = Object.keys(AMAZON_HOSTS);
+
 /**
  * US associate tag fallback. This is Cassette's own tracking ID on the
  * Associates account; AMAZON_ASSOCIATE_TAG overrides it in Vercel.

@@ -24,7 +24,7 @@
 
 import Link from "next/link";
 import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
-import { KitProvider, ShelfSection, RecordTile, tokens as kit, type KitLinkProps, Menu, MenuItem, MenuRadio } from "@discovery/cassette-kit";
+import { KitProvider, ShelfSection, RecordTile, tokens as kit, type KitLinkProps, Menu, MenuItem, MenuRadio, glueName } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import { SHELF_TILE } from "@/app/_taste/frame-sizes";
 import { useHearRecord } from "@/app/_taste/hear-record";
@@ -38,10 +38,13 @@ import { Accent } from "./Accent";
 import { useOwnedHere } from "./own";
 import { useDiscoverTaps } from "./taps";
 import o from "./order.module.css";
+import { named } from "@discovery/cassette-kit/names";
 
 /** One version of a shelf: its head ("Albums like Green Day's" and the word "90s pop-punk"), what its menu line says
  *  ("Green Day's 90s pop-punk"), and its records. A shelf with one version and no word is a plain head. */
-export type ShelfVersion = { key: string; lead: string; word?: string; item?: string; records: LaneRecord[]; list?: string };
+/** `leadName`: a name that closes the lead ("Albums like" Nirvana's), drawn as its artist writes it among the capitals
+ *  (C-names-as-written). */
+export type ShelfVersion = { key: string; lead: string; leadName?: string; word?: string; item?: string; records: LaneRecord[]; list?: string };
 export type ShelfModel = { id: string; menu?: string; versions: ShelfVersion[] };
 
 const KitLink = forwardRef<HTMLAnchorElement, KitLinkProps>(function KitLink({ href, ...rest }, ref) {
@@ -117,7 +120,10 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   // a version tapped away can leave fewer than were turned through
   const at = Math.min(turned, n - 1);
   const v = shelf.versions[at];
-  const label = [v.lead, v.word].filter(Boolean).join(" ");
+  const label = [v.lead, v.leadName, v.word].filter(Boolean).join(" ");
+  // the head's capitals, with a closing name marked to be drawn as its artist writes it: one run of text, so the head
+  // holds its last two words together as it does any capitals' ("LIKE bdrmm's", C-head-fills-its-line)
+  const lead = v.leadName ? `${v.lead} ${named(v.leadName)}` : v.lead;
   const laneKey = `${shelf.id}:${v.key}`;
   const songs = v.records.flatMap((r) => (r.song ? [r.song] : []));
   // this shelf's run is what's playing
@@ -170,10 +176,11 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
   const everything = () => (n > 1 ? shelf.versions.flatMap((x) => x.records.slice(0, ROW).map((r) => r.cover)) : v.records.map((r) => r.cover));
 
   // the head's word as a menu: a shelf of versions turns through them; a listener's row on one of a band's lists offers
-  // "Less like this row" (taps.tsx; the founder, 2026-12-13)
+  // "Less like this row" (taps.tsx; the founder, 2026-12-13). Its last two words held together where they fit, as the
+  // head's own name is (glue.ts; C-head-fills-its-line)
   const wordMenu =
     n > 1 && v.word ? (
-      <Menu trigger="word" align="start" label={shelf.menu ?? label} title={v.word}>
+      <Menu trigger="word" align="start" label={shelf.menu ?? label} title={glueName(v.word)}>
         {shelf.versions.map((x, i) => (
           <MenuRadio key={x.key} checked={i === at} onPick={() => turn(i)}>
             {x.item ?? x.word}
@@ -181,19 +188,20 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
         ))}
       </Menu>
     ) : taps && v.list && v.word ? (
-      <Menu trigger="word" align="start" label={label} buttonLabel={`Options for ${label}`} title={v.word}>
+      <Menu trigger="word" align="start" label={label} buttonLabel={`Options for ${label}`} title={glueName(v.word)}>
         <MenuItem onPick={() => taps.lessLike(v.list!)}>Less like this row</MenuItem>
       </Menu>
     ) : null;
+  // with no key yet the head keeps its room (null), so a heading that wraps breaks where it will with the key
   const head = wordMenu ? (
-    <SectionHead inline after={<span className={o.word}>{wordMenu}</span>} trail={runKey}>
-      {v.lead}
+    <SectionHead inline after={<span className={o.word}>{wordMenu}</span>} trail={runKey ?? null}>
+      {lead}
     </SectionHead>
   ) : (
     // one version: its word in the head's italic answer, no menu ("Albums like Jungle's" upbeat funk-house; a
     // listener's shelves, the founder 2026-12-13)
-    <SectionHead answer={v.word} trail={runKey}>
-      {v.word ? v.lead : label}
+    <SectionHead answer={v.word} trail={runKey ?? null}>
+      {lead}
     </SectionHead>
   );
 
@@ -227,10 +235,9 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
             return (
               <RecordTile
                 key={r.id}
-                disc="corner"
                 art={<Sleeve src={r.cover} title={r.title} sizes={SHELF_TILE} />}
                 title={r.title}
-                line={r.artist}
+                line={named(r.artist)}
                 href={albumHref(r.slug)}
                 playing={yours.playing || lit}
                 play={yours.play}
@@ -246,7 +253,7 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
               key={r.id}
               art={<Sleeve src={r.cover} title={r.title} sizes={SHELF_TILE} />}
               title={r.title}
-              line={r.artist}
+              line={named(r.artist)}
               href={albumHref(r.slug)}
               playing={lit}
               // a listener's own taps: Not for me, I already know this, Less like this row (taps.tsx)

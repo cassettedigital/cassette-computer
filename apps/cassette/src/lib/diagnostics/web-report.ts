@@ -2,6 +2,7 @@ import { isCrawlerUserAgent } from "./crawler";
 import { nowPlayingForReport, type NowPlayingNote } from "./now-playing";
 import { loadPaper } from "@/lib/appearance";
 import { putSignedUpload } from "@/lib/signed-upload";
+import { letGo, missed } from "@/lib/fetch-missed";
 /**
  * Spine-only web error reporting (Option A: one backbone, no Sentry).
  *
@@ -168,7 +169,31 @@ type FeedbackOptions = {
   source?: string;
   /** An optional image the user chose to attach, via the two-step R2 flow. */
   screenshot?: Blob | null;
+  /** The note's key (noteAttempt), so a retry of the same note is recognised by the spine. A new one when absent. */
+  idempotencyKey?: string;
 };
+
+/** One note as it goes out: its key, and the words and picture it carries. */
+export interface NoteAttempt {
+  key: string;
+  text: string;
+  shot: Blob | null;
+}
+
+/**
+ * The key a note goes out under (BUG-1489). "Try again" on the same words and picture keeps the last try's key, so a
+ * note the spine stored before its answer was lost is recognised (deduped) instead of kept twice; changed words or a
+ * different picture make a new note. Pure: `mint` makes a new key (newNoteKey in the box).
+ */
+export function noteAttempt(last: NoteAttempt | null, text: string, shot: Blob | null, mint: () => string): NoteAttempt {
+  if (last && last.text === text && last.shot === shot) return last;
+  return { key: mint(), text, shot };
+}
+
+/** A fresh key for a note (a UUID, as the spine's envelope requires). */
+export function newNoteKey(): string {
+  return newUuid();
+}
 
 type AttachmentUpload = {
   slot: string;
@@ -242,7 +267,7 @@ function postReport(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(envelope),
       });
-      if (!res.ok) return;
+      if (!res.ok) { letGo(res); return; }
       const data = (await res.json().catch(() => null)) as {
         id?: string;
         attachmentUploads?: AttachmentUpload[];
@@ -392,7 +417,7 @@ export async function submitWebFeedback(userMessage: string, opts: FeedbackOptio
     const message = userMessage.trim();
     if (!message) return false;
 
-    const idempotencyKey = newUuid();
+    const idempotencyKey = opts.idempotencyKey ?? newUuid();
     const installId = getWebInstallId();
     const screenshot = opts.screenshot && opts.screenshot.size > 0 ? opts.screenshot : null;
     const contentType = screenshot?.type || "image/png";
@@ -462,7 +487,7 @@ async function postFeedback(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(envelope),
     });
-    if (!res.ok) return false;
+    if (!res.ok) return missed(res, false);
     if (screenshot) {
       const data = (await res.json().catch(() => null)) as {
         id?: string;

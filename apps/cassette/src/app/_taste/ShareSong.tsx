@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import s from "./share.module.css";
 import { Button } from "@/app/_taste/Button";
 import { Glyph, ICON } from "@discovery/cassette-kit";
+import { missed } from "@/lib/fetch-missed";
 
 type Answer =
   | { ok: true; url: string; title: string; text: string }
@@ -96,7 +97,7 @@ export function ShareSong({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ track_id: trackId }),
       });
-      if (!res.ok) return null;
+      if (!res.ok) return missed(res, null);
       const a = (await res.json()) as Answer | { ok: false; reason: string };
       return a.ok || a.reason === "no_video" ? (a as Answer) : null;
     } catch {
@@ -105,7 +106,7 @@ export function ShareSong({
   }
   async function plain(): Promise<Answer> {
     const res = await fetch(`/api/album/${encodeURIComponent(albumSlug)}/share?track=${trackId}`);
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) throw missed(res, new Error(String(res.status)));
     return (await res.json()) as Answer;
   }
 

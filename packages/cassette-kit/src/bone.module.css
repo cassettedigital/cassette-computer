@@ -67,6 +67,32 @@
   --bone: color-mix(in srgb, var(--pk-text-primary, currentColor) 12%, transparent);
   --bone-light: oklch(from var(--pk-text-primary, currentColor) 1 0 0 / calc(0.44 - l * 0.37));
 }
+/* the light for a browser that can't work a colour out from another (relative colours, `oklch(from ...)`: Safari before
+   18, Firefox before 128). There the light above can't be worked out, so the band went altogether and the bones stood
+   still and grey under a running motion that moved nothing: a friend's search, 2026-12-16, "no loading indicator, the
+   blank cards are static, feels like the app crashed". The paper there is plain colours and looks right, so only the
+   bones gave it away. Here the light is the paper's lightest role, as bright as the white above: its raised card on the
+   light paper (cream, so half strength to read as the white's 0.38), its ink on the dark one, chosen by the paper's own light or dark (`light-dark`, from its color-scheme),
+   or by the device's where even that is missing. A browser that can work the colour out never reads this block, so the
+   look signed off on 2026-11-17 is unchanged there. */
+@supports not (color: oklch(from red 1 0 0 / calc(0.44 - l * 0.37))) {
+  .bone,
+  :global([data-density="compact"]) .bone {
+    --bone-light: color-mix(in srgb, var(--raised, currentColor) 50%, transparent);
+  }
+  @media (prefers-color-scheme: dark) {
+    .bone,
+    :global([data-density="compact"]) .bone {
+      --bone-light: color-mix(in srgb, var(--ink-e, currentColor) 10%, transparent);
+    }
+  }
+  @supports (color: light-dark(red, blue)) {
+    .bone,
+    :global([data-density="compact"]) .bone {
+      --bone-light: light-dark(color-mix(in srgb, var(--raised, currentColor) 50%, transparent), color-mix(in srgb, var(--ink-e, currentColor) 10%, transparent));
+    }
+  }
+}
 @keyframes bone-arrive {
   from {
     opacity: 0;

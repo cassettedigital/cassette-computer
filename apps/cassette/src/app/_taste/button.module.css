@@ -1,11 +1,10 @@
 /*
- * The links (P2). The printed key (P1) is the kit's Button now (design wave 4, packages/cassette-kit/src/
- * button.module.css), and the arrow link's letters are the kit's too (design wave 5 stop 3b, packages/cassette-kit/src/
- * arrow.module.css, shared with the windows). The links carry a second class where they must outweigh the paper's own
- * `.root a` rule.
+ * The links (P2). The printed key (P1) is the kit's Button (wave 4, kit button.module.css), the arrow link's letters
+ * the kit's too (wave 5, stop 3b, its arrow.module.css). The links carry a second class where they must outweigh
+ * the paper's `.root a` rule.
  */
 
-/* ── the inline link: a link inside a sentence, in the sentence's own letter, underlined ── */
+/* ── the inline link: in a sentence, in its own letter, underlined, its line thicker when pointed at (C-pointer) ── */
 .inline.inline {
   font: inherit;
   letter-spacing: inherit;
@@ -16,16 +15,19 @@
   text-underline-offset: 3px;
   transition: color 0.2s;
 }
-.inline.inline:hover {
-  color: var(--ink-e);
+@media (hover: hover) and (pointer: fine) {
+  .inline.inline:hover {
+    color: var(--ink-e);
+    text-decoration-thickness: 2px;
+  }
 }
 .inline:focus-visible {
   outline: none;
   box-shadow: var(--ring);
 }
 
-/* an inline link that leaves the site (`out`): underlined only when pointed at, and the out arrow slides in beside it
-   then, so it's plain the link goes elsewhere before it's followed */
+/* an inline link that leaves the site (`out`): underlined only when pointed at, the out arrow sliding in beside it
+   then, so it's plain it goes elsewhere before it's followed */
 .inline.out {
   text-decoration-color: transparent;
 }

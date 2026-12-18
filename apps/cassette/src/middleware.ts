@@ -31,10 +31,15 @@
  * stored as well. The matcher brings only those addresses here; a page's own address never runs this. A capital
  * letter alone doesn't come here: Vercel matches without regard to case, so the page's layout answers it (a 308).
  *
+ * On the website, a label pitch page asked for with the old pitch_access cookie (it held the password itself until
+ * 2026-12-16, card #1659) goes on to its page with that cookie cleared (lib/pitch-old-cookie.ts). The matcher brings
+ * only requests that carry it, so every other pitch visit never runs this.
+ *
  * Rules (lib/web-middleware.ts, where the website's shape is made, so the paired app's copy carries none of
  * the website's sign-in):
  * - /dashboard/* → requires authentication (isCreator checked in page component)
  * - /account/* → requires authentication (the website's account window; its layout meets an unconfirmed email)
+ * - /studio/* → requires authentication (here, so sign-in comes back to the page asked for, not Studio's front)
  * - /api/creator/* → requires authentication
  * - /api/upload/* → requires authentication
  * - /api/webhooks/* → allowed through (Stripe signature verified in handler)
@@ -60,6 +65,7 @@ import { localRequestRefusal } from "@/lib/desktop-local-guard";
 import { webMiddleware } from "@/lib/web-middleware";
 import { entityAddressFix } from "@/lib/routes/entity-pages";
 import { isSlug } from "@/app/_taste/links";
+import { dropOldPitchCookie } from "@/lib/pitch-old-cookie";
 
 // Presence of a per-device bearer (set at RUNTIME by run-token-mode.sh / the
 // shipped shell — read here at module load, i.e. server start) flips this
@@ -67,6 +73,7 @@ import { isSlug } from "@/app/_taste/links";
 const IS_TOKEN_MODE = !!process.env.CASSETTE_PLAYER_TOKEN?.trim();
 
 const ENTITY_PAGE = /^\/(artist|album)\//;
+const PITCH_PAGE = /^\/pitch(?:\/|$)/;
 
 /** An artist or album address that isn't a page's own, answered before any page is built (lib/routes/entity-pages.ts). */
 function entityAddress(req: NextRequest): NextResponse {
@@ -98,6 +105,7 @@ export default IS_TOKEN_MODE
       return NextResponse.next();
     })
   : function middleware(req: NextRequest, ev: NextFetchEvent) {
+      if (PITCH_PAGE.test(req.nextUrl.pathname)) return dropOldPitchCookie(req);
       return ENTITY_PAGE.test(req.nextUrl.pathname) ? entityAddress(req) : web!(req, ev);
     };
 
@@ -106,6 +114,7 @@ export const config = {
     "/dashboard/:path*",
     "/settings/:path*",
     "/account/:path*",
+    "/studio/:path*",
     "/api/creator/:path*",
     "/api/upload/:path*",
     "/api/playlist/:path*",
@@ -122,5 +131,7 @@ export const config = {
     // an artist or album address that isn't a page's own (lib/routes/entity-pages.ts NOT_OWN_SEGMENT)
     "/artist/:slug([^/]*[^a-zA-Z0-9/-][^/]*)",
     "/album/:slug([^/]*[^a-zA-Z0-9/-][^/]*)",
+    // a pitch page asked for with the old pitch_access cookie, only (lib/pitch-old-cookie.ts)
+    { source: "/pitch/:path*", has: [{ type: "cookie", key: "pitch_access" }] },
   ],
 };

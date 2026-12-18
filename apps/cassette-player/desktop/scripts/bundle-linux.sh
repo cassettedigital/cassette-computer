@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Build the Cassette desktop app for Linux (x86_64): a .deb for Ubuntu and Debian, and an AppImage from the same
+# Build the Cassette desktop app for Linux (x86_64 or ARM, whichever machine runs it): a .deb for Ubuntu and Debian,
+# an .rpm for Fedora, and an AppImage from the same
 # files for any other Linux. The Linux twin of bundle-windows.sh, run on Ubuntu 22.04 (.github/workflows/
 # linux-desktop.yml): the oldest system it supports, because a build only runs on systems at least as new as the
 # one it was made on.
@@ -35,17 +36,28 @@ NATIVE_DIR="$REPO_ROOT/apps/cassette-player"
 EXPORT_DIR="$NATIVE_DIR/export"
 DISTDIR=".next-desktop"
 APP_VERSION="$(node -p 'require(process.argv[1]).version' "$DESKTOP_DIR/src-tauri/tauri.conf.json")"
+
+# A dev build (docs/DESKTOP_DEV_CHANNEL.md) is never a release: its number has no public tag, and its seal must say
+# it is a test build, so only the dev channel's publish (--dev) ever takes it.
+case "$APP_VERSION" in
+  *-dev.*)
+    if [ "${CASSETTE_SCREENS_RELEASE:-}" = 1 ]; then
+      echo "FATAL: $APP_VERSION is a dev build; run it with release off (the workflow's dev_version input)"
+      exit 1
+    fi ;;
+esac
 RES="$DESKTOP_DIR/src-tauri/resources-linux"
 BIN="$RES/bin"
 BUNDLE="$DESKTOP_DIR/src-tauri/target/release/bundle"
 WORK="${RUNNER_TEMP:-$DESKTOP_DIR/.bundle-linux}/linux-build"
 
 [ "$(uname -s)" = Linux ] || { echo "FATAL: build the Linux app on Linux"; exit 1; }
-# x86_64 is the app people get. An ARM build is for trying the app on an ARM machine (a Mac's Linux virtual machine
-# runs ARM natively, where an x86_64 one runs under emulation and every program looks like the emulator).
+# Both are handed out (the founder, 2026-12-18, on Fedora Asahi on an M1 MacBook): x86_64 for Intel and AMD computers,
+# ARM (aarch64) for ARM ones, such as an Apple silicon Mac running Asahi Linux, a Raspberry Pi or a Linux virtual
+# machine on a Mac. Every program is linked at 64K pages, so the ARM build also loads on Asahi's 16K-page kernel.
 case "$(uname -m)" in
   x86_64) GOARCH=amd64; NODE_ARCH=x64 ;;
-  aarch64) GOARCH=arm64; NODE_ARCH=arm64; echo "NOTE: an ARM build, for trying the app; only x86_64 is handed out" ;;
+  aarch64) GOARCH=arm64; NODE_ARCH=arm64 ;;
   *) echo "FATAL: no Linux build for $(uname -m)"; exit 1 ;;
 esac
 
@@ -256,14 +268,18 @@ node -e '
   }
 ' "$DESKTOP_DIR/src-tauri/tauri.conf.json" "$DESKTOP_DIR/src-tauri/tauri.linux.conf.json"
 
-echo "==> [shell] Tauri build (.deb and AppImage; tauri.linux.conf.json merges in by itself)…"
+echo "==> [shell] Tauri build (.deb, .rpm and AppImage; tauri.linux.conf.json merges in by itself)…"
 pnpm -C "$DESKTOP_DIR" install --ignore-workspace --frozen-lockfile
 # linuxdeploy (the AppImage maker) is an AppImage itself; extracting it needs no FUSE on the build machine.
-APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm -C "$DESKTOP_DIR" tauri build
+# A dev build (x.y.z-dev.N, docs/DESKTOP_DEV_CHANNEL.md) makes no .rpm: Fedora's version field takes no dash.
+BUNDLES=(); case "$APP_VERSION" in *-*) BUNDLES=(--bundles deb,appimage) ;; esac
+APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm -C "$DESKTOP_DIR" tauri build "${BUNDLES[@]}"
 
 DEB="$(ls "$BUNDLE"/deb/*.deb | head -1)"
+RPM="$(ls "$BUNDLE"/rpm/*.rpm 2>/dev/null | head -1 || true)"
 APPIMAGE="$(ls "$BUNDLE"/appimage/*.AppImage | head -1)"
 [ -f "$DEB" ] || { echo "FATAL: no .deb"; exit 1; }
+[ -f "$RPM" ] || [ "${#BUNDLES[@]}" -gt 0 ] || { echo "FATAL: no .rpm"; exit 1; }
 [ -f "$APPIMAGE" ] || { echo "FATAL: no AppImage"; exit 1; }
 
 # What the .deb asks the system for, and what it carries (for the record).
@@ -271,15 +287,35 @@ echo "==> The .deb:"
 dpkg-deb --field "$DEB" Package Version Architecture Depends Recommends
 dpkg-deb --contents "$DEB" | awk '{ print $6 }' | grep -E '^\./usr/(bin|share/applications)/|/(node|navidrome|cassette-sidecar|cassette\.env)$' || true
 
+# What the .rpm asks Fedora for: the tools by path, so Fedora's own ffmpeg-free and RPM Fusion's ffmpeg both answer.
+echo "==> The .rpm:"
+if [ ! -f "$RPM" ]; then echo "(none: a dev build)"; elif command -v rpm >/dev/null; then rpm -qpR "$RPM" | grep -v '^rpmlib('; else echo "(rpm isn't installed here to read it)"; fi
+
+# On ARM, every program the app runs must be laid out for pages of at least 16K, so it loads on a kernel with bigger
+# pages than 4K (Asahi Linux on an Apple silicon Mac runs 16K; ARM's linkers lay out for 64K). A program aligned at 4K
+# would refuse to start there. An x86_64 computer's pages are always 4K and its programs are laid out at 4K (0.5.62-
+# dev.3's four were, read 2026-12-18), so there the alignment is only written down. The smallest LOAD alignment is the
+# one that counts: sorted by value, not as text.
+echo "==> Page alignment of the programs:"
+for f in "$DESKTOP_DIR/src-tauri/target/release/cassette-desktop" "$RES/node" "$RES/navidrome" "$RES/cassette-sidecar"; do
+  [ -f "$f" ] && file "$f" | grep -q ELF || continue
+  align="$(readelf -lW "$f" | awk '/LOAD/ { print $NF }' | while read -r a; do echo $((a)); done | sort -n | head -1)"
+  echo "  $(basename "$f"): $align"
+  if [ "$(uname -m)" = aarch64 ] && [ "$align" -lt 16384 ]; then
+    echo "FATAL: $(basename "$f") is aligned at $align bytes, under Asahi's 16K pages"; exit 1
+  fi
+done
+
 # The seals beside the packages: their server passed the check above, and where its screens came from. The
-# uploader (publish-desktop-release.mts) refuses a package without a seal naming it, or from a test export.
+# uploader (publish-linux-download.mts) refuses a package without a seal naming it, or from a test export.
 if [ -f "$EXPORT_DIR/bundle-check.mjs" ]; then
   node "$EXPORT_DIR/bundle-check.mjs" --seal "$DEB" --from "$SCREENS_FROM"
+  [ -f "$RPM" ] && node "$EXPORT_DIR/bundle-check.mjs" --seal "$RPM" --from "$SCREENS_FROM"
   node "$EXPORT_DIR/bundle-check.mjs" --seal "$APPIMAGE" --from "$SCREENS_FROM"
 fi
 
 echo "==> Built:"
-ls -la "$BUNDLE/deb/" "$BUNDLE/appimage/"
+ls -la "$BUNDLE/deb/" "$BUNDLE/appimage/"; [ -d "$BUNDLE/rpm" ] && ls -la "$BUNDLE/rpm/"
 if [ "${#FLAGS[@]}" -gt 0 ]; then
   echo "==== ${#FLAGS[@]} flag(s) ===="
   printf ' - %s\n' "${FLAGS[@]}"

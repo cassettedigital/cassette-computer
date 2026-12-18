@@ -255,7 +255,7 @@ export function Intro({ p, onPhotoGone = nothing, surface }: { p?: ArtistPayload
                   {/* credited the way a press quote is: the outlet's mark, its name, the way out; an artist's own
                       intro is credited to them */}
                   <div className={s.leadBy}>
-                    <Byline by={{ outlet: p.lead.by === "artist" ? p.name : "Wikipedia", url: p.lead.url, icon: null }} mark={20} />
+                    <Byline by={{ outlet: p.lead.by === "artist" ? p.name : "Wikipedia", url: p.lead.url, icon: null, source: true }} mark={20} />
                   </div>
                 </>
               )

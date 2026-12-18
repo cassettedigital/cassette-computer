@@ -35,6 +35,7 @@ import { AGAIN_MS, edgeRefreshing, older } from "@/lib/radio/live-copy";
 import { announceAudioLane, onOtherAudioLane } from "@/lib/audio-lane";
 import { inPanelFrame, type PanelHears, type PanelSays } from "@/lib/app-surface";
 import { useNoteNowPlaying } from "@/lib/diagnostics/now-playing";
+import { letGo, missed } from "@/lib/fetch-missed";
 
 export type RadioStatus = "idle" | "connecting" | "playing" | "error";
 
@@ -149,7 +150,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     fetch("/api/radio/saved", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : missed(r, null)))
       .then((d: { saved?: string[]; signedIn?: boolean } | null) => {
         if (!alive) return;
         if (d?.saved) setSaved(new Set(d.saved));
@@ -321,7 +322,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const tick = async (follow: boolean) => {
       try {
         const r = await fetch(`/api/radio/now-playing?station=${encodeURIComponent(station.slug)}`, { cache: "no-store" });
-        if (!r.ok) return;
+        if (!r.ok) { letGo(r); return; }
         // a stale copy: the edge is fetching a newer one behind it, so ask once more a moment later (lib/radio/live-copy)
         if (follow && alive && edgeRefreshing(r)) {
           window.clearTimeout(again);

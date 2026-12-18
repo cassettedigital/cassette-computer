@@ -22,15 +22,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LogoMark } from "@/app/_taste/Brand";
 import { useRadio } from "@/app/components/radio/RadioProvider";
+import { useSatelliteSide } from "./ThisComputer";
 import { useOwned } from "./owned";
-import { fromGlyph, Glyph, Place, Places, PlayKey, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
+import { Glyph, Place, Places, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
 import { playlistSongs } from "./playlists";
 import { Art, albumCovers } from "./Art";
 import { useListening } from "./listening";
-import { useAside, useDesk, useDeskAccount, type Look } from "./DeskShell";
+import { useDesk, useDeskAccount } from "./DeskShell";
 import { useSavedStations } from "./saved-stations";
 import { useStationMenu } from "./station-menu";
 import { signOut } from "@/lib/sign-out";
@@ -41,6 +42,7 @@ import { useLibraryIngest } from "@/lib/library-ingest";
 import { importStatus, type ImportStatus } from "@/lib/import-status";
 import type { DeskAccount } from "./DeskShell";
 import { useDragging, useDragOver, useDropMusic } from "./drag";
+import { KIND_WORD, LibraryRow, type LibraryItem, type LibraryKind } from "./LibraryRow";
 import { useStartRecord } from "./Player";
 import { useAddToPlaylist, useQueueLines, useRecordMenu } from "./Shelves";
 import { useOnline } from "./network";
@@ -71,71 +73,10 @@ function RailPlace({ href, label, glyph, live, exact }: { href: string; label: s
   return <Place href={href} label={label} glyph={<Glyph name={glyph} size={ICON.row} />} current={on} live={live} />;
 }
 
-type Kind = "all" | "playlist" | "station" | "record";
-type Item = {
-  key: string;
-  kind: Exclude<Kind, "all">;
-  title: string;
-  line: string;
-  /** a click looks into it in the side view; a double click opens it (its page, or tunes in) */
-  look: Look;
-  open: () => void;
-  /** a playlist takes songs dragged out of the side view */
-  playlist?: { id: string; name: string };
-  art: ReactNode;
-  /** this item's music is what's on now */
-  on: boolean;
-  live: boolean;
-  play: () => void;
-  menu: MenuEntry[];
-};
+type Kind = "all" | LibraryKind;
+type Item = LibraryItem;
 
-const KIND_WORD: Record<Exclude<Kind, "all">, string> = { playlist: "Playlist", station: "Station", record: "Album" };
 const FILTER_KEY = "desk-taste-rail-filter";
-
-/** One row of the library, by the window's one rule (2026-11-06): the art selects it (the side view shows
-    it), the name opens its page (a station, which has none, is selected), the play symbol at the row's end
-    plays it; folded to its icons, the art selects. A playlist row takes songs or an album dragged onto it
-    from anywhere in the window (drag.tsx). */
-function LibraryRow({ i, slim, kindWord, onMenu }: { i: Item; slim: boolean; kindWord: string | null; onMenu: (e: MouseEvent) => void }) {
-  const aside = useAside();
-  const dropping = useDragOver(i.playlist?.id ?? null);
-  return (
-    <li
-      className={d.libItem}
-      data-on={i.on || undefined}
-      data-look={aside.showing(i.look) || undefined}
-      data-drop-playlist={i.playlist?.id}
-      data-drop={dropping || undefined}
-      onContextMenu={onMenu}
-    >
-      <button type="button" className={d.libArt} data-kind={i.kind} aria-label={`Show ${i.title}`} onClick={() => aside.select(i.look)} title={slim ? i.title : undefined}>
-        {i.art}
-        {i.on && (
-          <span className={d.libArtKey} aria-hidden="true">
-            <Waveform live={i.live} />
-          </span>
-        )}
-      </button>
-      {!slim && (
-        <>
-          <span className={d.libText}>
-            <button type="button" className={d.libTitle} onClick={() => (i.kind === "station" ? aside.select(i.look) : i.open())}>
-              {i.title}
-            </button>
-            <span className={d.libLine}>
-              {kindWord ? `${kindWord} · ` : ""}
-              {i.line}
-            </span>
-          </span>
-          <span className={d.libPlay}>
-            <PlayKey job="row" {...fromGlyph(i.on && i.live ? (i.kind === "station" ? "stop" : "pause") : "play")} label={i.on && i.live ? `Pause ${i.title}` : `Play ${i.title}`} onPress={i.play} />
-          </span>
-        </>
-      )}
-    </li>
-  );
-}
 
 /**
  * The account, beside the search key: the avatar opens the desk's own menu (the kit's, as every menu
@@ -330,7 +271,7 @@ function Library({ slim }: { slim: boolean }) {
       {!slim && kinds.length > 1 && (
         <div className={d.libHead}>
           {/* the kit's switch: one lit at a time, and pressing the lit one again shows everything */}
-          <Segmented<Exclude<Kind, "all">>
+          <Segmented<LibraryKind>
             label="Show only"
             size="small"
             clearable
@@ -383,6 +324,8 @@ export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) 
   const ingest = useLibraryIngest();
   const imported = importStatus(ingest);
   const importing = imported?.busy ? imported : null;
+  // a computer that isn't the main one: a word only while its music is still coming or has paused (ThisComputer)
+  const satSide = useSatelliteSide();
 
   return (
     <nav className={d.side} aria-label="Library" data-slim={slim || undefined}>
@@ -450,7 +393,7 @@ export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) 
             ) : undefined
           }
         />
-        <RailPlace href={`${DESK}/devices`} label="Devices" glyph="laptop" live={importing ? <ImportLive s={importing} /> : undefined} />
+        <RailPlace href={`${DESK}/devices`} label="Devices" glyph="laptop" live={importing ? <ImportLive s={importing} /> : (satSide ?? undefined)} />
       </Places>
 
       <Library slim={slim} />

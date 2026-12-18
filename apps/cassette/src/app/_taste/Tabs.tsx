@@ -3,8 +3,9 @@
 /**
  * Tabs: switching the content inside one view (a guide's per-platform steps). React Aria's tabs underneath
  * (roving focus, the tab roles); the tab row is a run of the kit's outlined keys in the button type, the
- * one showing latched (its outline in the full ink over the wash), the same look as any latched key. Not
- * for moving between pages: those are links.
+ * one showing latched (its outline in the full ink over the wash), the same look as any latched key. The rail's
+ * switch for a row is SwitchTabs.tsx, a file of its own so a page carries only the look it draws. Not for moving
+ * between pages: those are links.
  */
 
 import type { ReactNode } from "react";

@@ -8,7 +8,7 @@
  *
  * Every Save on a page reads one shared answer of what's saved (saved/client.ts), so a cover's key shows its state
  * as a song row's does; `initial` is what the page drew it with until that answer lands. It flips at once and is put
- * back if the cloud says no; signed out, a press goes to sign-in and back. Where the save goes is the cloud's
+ * back if the cloud says no; signed out, a press goes to sign-in and back to the page it was pressed on. Where the save goes is the cloud's
  * business (POST and DELETE /api/saves), and where it was made (Discover, a station, a page) goes with it.
  *
  * `round`: the bookmark alone in a circle, for a cover's actions (CoverActions.tsx): Cassette's glass ("glass"), a
@@ -38,7 +38,6 @@ export function saveTarget(t: { albumId?: number; song?: { id: string; station: 
 
 export function SaveRecord({
   albumId,
-  slug,
   song,
   track,
   title,
@@ -47,7 +46,6 @@ export function SaveRecord({
   round = false,
 }: {
   albumId?: number;
-  slug?: string;
   /** a song we can't name yet: its saved-song id, and the station it was heard on */
   song?: { id: string; station: string };
   /** a song from a record we carry (its catalog track id): Save keeps the song, not its record */
@@ -60,7 +58,9 @@ export function SaveRecord({
   const target = saveTarget({ albumId, song, track });
   const on = useSaved(signedIn ? (target?.key ?? null) : null, initial);
   const toggle = async () => {
-    const back = song || track != null ? `${window.location.pathname}${window.location.search}` : `/album/${slug}`;
+    // back to the page it was pressed on, whatever it saves: a record saved on its artist's page comes back there, not
+    // to its own page (card 1716, BUG-1515; the founder, 2026-12-17: save a record "from the artist page")
+    const back = `${window.location.pathname}${window.location.search}`;
     const signIn = () => (window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(back)}`);
     if (!signedIn || !target) return void signIn();
     const done = on ? await removeIt(target.key, target.kind, target.id) : await saveIt(target.key, target.body);

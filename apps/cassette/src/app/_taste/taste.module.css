@@ -210,7 +210,9 @@
    so the panel's 16:9 video is never under 200 tall. On a narrower window it is pinned along the top and
    the page starts below it. */
 .root {
-  transition: padding-right 0.45s var(--ease);
+  /* the kit's panel motion, the rail's own (dock.module.css), so the page's edge and the rail's stay together; the
+     page holds what was pressed at its height as it goes (hold-in-place.ts) */
+  transition: padding-right var(--motion-panel) var(--curve-move);
 }
 .root[data-rail] {
   --rail-w: var(--hold-rail); /* tokens.json hold.rail: 480 at 1440, never under 400 */
@@ -293,12 +295,12 @@
 .display {
   font: var(--t-display);
   letter-spacing: var(--t-display-track);
-  text-transform: uppercase;
+  text-transform: var(--t-display-case);
 }
 .label {
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
 }
 .meta {
   font: var(--t-meta);

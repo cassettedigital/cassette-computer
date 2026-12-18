@@ -40,7 +40,7 @@
   border-radius: var(--r-small);
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--ink-e);
   text-decoration: none;
   transition: color 0.2s;

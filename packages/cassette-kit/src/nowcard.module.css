@@ -43,6 +43,16 @@
   border-radius: var(--pk-r-artwork-tile);
   box-shadow: var(--cover-shadow);
   animation: nowSettle var(--motion-spring) var(--curve-spring) both;
+  transition: translate var(--motion-spring) var(--curve-spring);
+}
+/* pointed at, the cover lifts, CoverArt's one hover lift; the name, a link to the same record, takes a line (C-pointer) */
+@media (hover: hover) and (pointer: fine) {
+  .nowCover:is(:hover, :focus-visible) {
+    translate: 0 var(--cover-lift, -3px);
+  }
+  .nowName:hover {
+    text-decoration-line: underline;
+  }
 }
 .nowCover img {
   display: block;
@@ -66,10 +76,12 @@
   min-width: 0; /* the words' room, so a word past it shows (CardFrame steps the name down) and breaks at the floor */
   font: var(--pk-t-page-title);
   letter-spacing: var(--pk-k-page-title);
-  text-transform: uppercase;
+  /* as its artist writes */
   text-wrap: balance;
   color: inherit;
   text-decoration: none;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
 }
 .nowCard[data-size="big"] .nowName {
   font: var(--pk-t-hero-name);

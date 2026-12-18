@@ -27,7 +27,7 @@ import type { ArtistPayload, PhotoCredit } from "../_lib/types";
 import { cleanPhotoCredit } from "@/lib/photo-credit";
 import s from "./artist.module.css";
 import { ArtistRows } from "@/app/_taste/ArtistRows";
-import { SectionHead, Waiting } from "@discovery/cassette-kit";
+import { AsWritten, SectionHead, Waiting } from "@discovery/cassette-kit";
 
 /** "Photo: Gruesome Gary · CC BY-SA 4.0 · Wikimedia Commons" (artist-taste/a/[slug]/Opener.tsx:135-159). */
 function Credit({ c }: { c: PhotoCredit }) {
@@ -64,15 +64,17 @@ function Credit({ c }: { c: PhotoCredit }) {
  * The page's last line for an artist who hasn't claimed it: the way in, the old page's footer link, said
  * once (the founder's claim-as-request: a claim is a request we review). Pending says where it stands.
  */
-function Claim({ slug, name, claim }: { slug: string; name: string; claim: ArtistPayload["creator"]["claim"] }) {
-  if (claim === "verified") return null;
+function Claim({ slug, name, claim, ended }: { slug: string; name: string; claim: ArtistPayload["creator"]["claim"]; ended?: boolean }) {
+  // nobody is asked "Are you David Bowie?" of an artist who has died or a band that has ended (card 1099); the
+  // footer's For artists is still the way in for whoever speaks for them
+  if (claim === "verified" || (ended && claim !== "pending")) return null;
   return (
     <p className={s.credit}>
       {claim === "pending" ? (
         "A claim on this page is being reviewed."
       ) : (
         <>
-          Are you {name}? <InlineLink href={`/claim/${slug}`}>Claim this page</InlineLink>
+          Are you <AsWritten>{name}</AsWritten>? <InlineLink href={`/claim/${slug}`}>Claim this page</InlineLink>
         </>
       )}
     </p>
@@ -146,7 +148,7 @@ export function ArtistBody({ p, like, surface = "web" }: { p: ArtistPayload; lik
       <div className={`${k.ed} ${s.foot}`}>
         <div className={k.wrap}>
           {credit && <Credit c={credit} />}
-          {surface === "web" && <Claim slug={p.slug} name={p.name} claim={p.creator.claim} />}
+          {surface === "web" && <Claim slug={p.slug} name={p.name} claim={p.creator.claim} ended={p.creator.ended} />}
         </div>
       </div>
     </div>

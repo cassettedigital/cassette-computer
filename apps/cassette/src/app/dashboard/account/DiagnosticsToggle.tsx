@@ -20,6 +20,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { Note, Toggle } from "@discovery/cassette-kit";
 import { Setting } from "@/app/settings/_parts/parts";
+import { missed } from "@/lib/fetch-missed";
 
 const CONSENT_KEY = "cs-diagnostics-consent";
 
@@ -60,7 +61,7 @@ export function DiagnosticsToggle({ initial }: { initial: boolean }) {
           credentials: "include",
           body: JSON.stringify({ diagnostics_consent: next }),
         });
-        if (!res.ok) throw new Error("save failed");
+        if (!res.ok) throw missed(res, new Error("save failed"));
       } catch {
         // Revert optimistic toggle + the device-fast key/global on failure.
         setOn(!next);

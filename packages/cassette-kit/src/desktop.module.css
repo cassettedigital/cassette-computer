@@ -1,6 +1,6 @@
 /*
  * The parts a pointer and a keyboard want (Desktop.tsx) that only the desk's pages draw: the volume, the shelf's
- * paddles, the quick card and the segmented switch. The song table is in songtable.module.css and the shelf in
+ * paddles and the quick card (the segmented switch has its own sheet, segmented.module.css). The song table is in songtable.module.css and the shelf in
  * tile.module.css, beside the rows and tiles they share their looks with. A sheet of their own, so only a page that draws them waits for them (board
  * #1454).
  */
@@ -162,7 +162,8 @@
     opacity 0.15s;
 }
 .paddle:hover:not(:disabled) {
-  background: var(--pk-hairline);
+  /* the website's shelves paint no --pk-hairline: there the wash is the paper's own (C-pointer) */
+  background: var(--pk-hairline, var(--wash));
 }
 .paddle:disabled {
   opacity: 0.3;
@@ -201,8 +202,14 @@
 .quick[data-on] {
   background: color-mix(in srgb, var(--q, var(--pk-surface-elevated)) 16%, var(--pk-surface-raised));
 }
-.quick[data-selected] {
+/* the ring is drawn over the picture, so it closes all the way round (under it, it framed only the words) */
+.quick[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 2px var(--pk-text-primary);
+  pointer-events: none;
 }
 .qBody {
   display: grid;
@@ -221,10 +228,13 @@ button.qBody {
   text-align: inherit;
   cursor: pointer;
 }
+/* focused, the card takes the page's one ring outside its edge, apart from the selected ring inside it */
+.quick:has(> .qBody:focus-visible) {
+  box-shadow: var(--ring);
+}
 .qBody:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: -2px;
-  border-radius: var(--pk-r-control);
+  outline: none;
+  box-shadow: none;
 }
 .qArt {
   position: relative;
@@ -290,104 +300,5 @@ a.qBody .qTitle:hover {
   .quick:hover .qPlay,
   .quick:focus-within .qPlay {
     opacity: 1;
-  }
-}
-
-/* ── the segmented switch (Segmented): one look for every few-way choice. The lit choice is a soft
-      cream thumb that slides to it, a step down from full cream so it doesn't glare; the others are
-      the secondary ink, brightening under the pointer ── */
-.seg {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  padding: 3px;
-  border-radius: var(--pk-r-pill);
-  background: var(--pk-surface-raised);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
-}
-.segThumb {
-  position: absolute;
-  z-index: 0;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  border-radius: var(--pk-r-pill);
-  /* the one primary fill, as Play's (the founder, 2026-10-29: one primary dark, not a lighter one here) */
-  background: var(--pk-fill-selected);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition:
-    transform 0.32s cubic-bezier(0.34, 1.3, 0.64, 1),
-    width 0.32s cubic-bezier(0.34, 1.3, 0.64, 1);
-}
-.seg button {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  height: 28px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: var(--pk-r-pill);
-  background: transparent;
-  color: var(--pk-text-secondary);
-  font: 700 13px/1 var(--pk-f-display);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.seg[data-size="small"] {
-  padding: 2px;
-}
-.seg[data-size="small"] .segThumb {
-  top: 2px;
-  bottom: 2px;
-}
-.seg[data-size="small"] button {
-  height: 22px;
-  padding: 0 9px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-}
-.seg button[data-glyph] {
-  width: 36px;
-  padding: 0;
-}
-/* fill: the switch takes its column, the choices sharing it by their words */
-.seg[data-fill] {
-  display: flex;
-  width: 100%;
-}
-.seg[data-fill] button {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-inline: 6px;
-}
-/* the words are measured even while glyphs show, so they stay laid out, out of sight */
-.seg [data-narrow] {
-  display: none;
-}
-.seg[data-tight] [data-word] {
-  position: absolute;
-  visibility: hidden;
-}
-.seg[data-tight] [data-narrow] {
-  display: grid;
-  place-items: center;
-}
-.seg button:hover {
-  color: var(--pk-text-primary);
-}
-.seg button[aria-checked="true"] {
-  color: var(--pk-text-on-fill);
-}
-.seg button:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .segThumb {
-    transition: none;
   }
 }

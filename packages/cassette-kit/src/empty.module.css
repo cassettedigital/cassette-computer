@@ -33,7 +33,7 @@
 .advice b {
   margin-right: var(--space-4);
   font: var(--key-letters);
-  letter-spacing: var(--key-track);
+  letter-spacing: var(--key-caps-track);
   text-transform: uppercase;
   color: var(--ink-e);
 }
@@ -46,7 +46,7 @@
   text-transform: none;
 }
 
-/* NextStepCard: the one tinted box, at the column's width, the "around" gap above it (the reading rules' Card) */
+/* NextStepCard: the one tinted box, the column's width, the "around" gap on top (the reading rules' Card) */
 .card {
   justify-self: stretch;
   margin-top: var(--space-32);

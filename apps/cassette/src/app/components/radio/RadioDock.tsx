@@ -21,13 +21,8 @@ import type { RadioStatus } from "./RadioProvider";
 import { StationArt } from "@/app/_taste/radio/StationArt";
 import styles from "./RadioDock.module.css";
 import { Glyph } from "@discovery/cassette-kit";
-
-/** "7:00 PM" in the listener's own time zone. */
-function clock(iso?: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
+import { named } from "@discovery/cassette-kit/names";
+import { useClock } from "@/lib/clock/use-clock";
 
 /** The dock as it draws, from plain data (so every state can be seen without tuning in). */
 export function RadioDockView({
@@ -43,6 +38,8 @@ export function RadioDockView({
   onStop: () => void;
   onRetry: () => void;
 }) {
+  // "7:00 PM" or "19:00", in the listener's own time zone and clock (lib/clock)
+  const clock = useClock();
   const track = nowPlaying?.track ?? null;
   const show = nowPlaying?.show ?? null;
   const match = nowPlaying?.match ?? null;
@@ -54,7 +51,7 @@ export function RadioDockView({
   const statusLabel = status === "playing" ? "Live" : status === "connecting" ? "Connecting" : "Couldn't connect";
   const primary = track ? track.title : show ? show.name : station.description;
   const secondary = track
-    ? [track.artist, track.album, track.year].filter(Boolean).join(" · ")
+    ? [named(track.artist), named(track.album), track.year].filter(Boolean).join(" · ")
     : show
       ? [show.host, show.genres?.join(", ")].filter(Boolean).join(" · ") || station.sourceLabel
       : station.sourceLabel;
@@ -80,7 +77,7 @@ export function RadioDockView({
         ? `then ${upNext.name}`
         : `Next: ${upNext.name}`
     : nextTrack
-      ? `Next: ${nextTrack.title} · ${nextTrack.artist}`
+      ? `Next: ${named(nextTrack.title)} · ${named(nextTrack.artist)}`
       : null;
   const when = [until ? `Until ${until}` : null, later].filter(Boolean).join(until && back2back ? ", " : " · ");
 

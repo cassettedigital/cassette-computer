@@ -115,6 +115,10 @@ var (
 		Bytes    *int64
 		BytesAt  time.Time
 		Reach    *bool
+		// A satellite's word on the main computer: did its music server answer the last ask (satMainReach)
+		MainReach   *bool
+		MainReachAt time.Time
+		MainAsking  bool
 	}
 	// The main computer's music-server ids mapped to this computer's own, rebuilt after each scan.
 	satIndex atomic.Pointer[satelliteIndex]
@@ -231,6 +235,9 @@ type satelliteFacts struct {
 		Songs   int `json:"songs"`
 		Records int `json:"records"`
 	} `json:"library"`
+	// SendKey is this computer's own send key, a satellite's only (send-home.go): what the main computer's send doors
+	// take it by.
+	SendKey string `json:"sendKey,omitempty"`
 }
 
 func computerCall(action string, extra map[string]any, out any) (int, error) {
@@ -357,6 +364,9 @@ type mainLink struct {
 	pass   string
 	client *http.Client
 	at     time.Time
+	// pinned: base is the encrypted gateway and client checks its key against the cloud's pin (pinnedClient). Only
+	// then does this computer show its send key (sendCall).
+	pinned bool
 }
 
 var (
@@ -391,7 +401,10 @@ func pinnedClient(pin string, timeout time.Duration) *http.Client {
 		TLSHandshakeTimeout: 10 * time.Second,
 		MaxIdleConnsPerHost: satelliteCopyWorkers + 1,
 	}
-	return &http.Client{Transport: tr, Timeout: timeout}
+	// never on to another address: Go would carry the send key along, even to plain http (the third security read)
+	return &http.Client{Transport: tr, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
 }
 
 // theMain is how to reach the main computer's music server, from /api/player/me (kept ten minutes).
@@ -421,7 +434,7 @@ func theMain() (*mainLink, error) {
 	host := net.JoinHostPort(me.LanHostname, strconv.Itoa(port))
 	l := &mainLink{user: me.SubsonicUsername, pass: me.SubsonicPassword, at: time.Now()}
 	if me.LanTLSPin != nil && *me.LanTLSPin != "" {
-		l.base, l.client = "https://"+host, pinnedClient(*me.LanTLSPin, satelliteCopyTimeout)
+		l.base, l.client, l.pinned = "https://"+host, pinnedClient(*me.LanTLSPin, satelliteCopyTimeout), true
 	} else {
 		// A main computer from before the encrypted gateway: plain, as its phones do.
 		l.base, l.client = "http://"+host, &http.Client{Timeout: satelliteCopyTimeout}
@@ -479,7 +492,7 @@ func (l *mainLink) getJSON(endpoint string, q url.Values, out any) error {
 	}
 	resp, err := l.client.Do(req)
 	if err != nil {
-		return err
+		return redactURLError(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -506,6 +519,79 @@ func (l *mainLink) getJSON(endpoint string, q url.Values, out any) error {
 		return fmt.Errorf("%s: not ok", endpoint)
 	}
 	return json.Unmarshal(env.R, out)
+}
+
+// answers is whether the main computer's music server is there right now: a signed ping, given only a few seconds, so
+// a computer that is off reads as away soon rather than after the copy timeout.
+func (l *mainLink) answers(timeout time.Duration) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.restURL("ping", url.Values{"f": {"json"}}), nil)
+	if err != nil {
+		return false
+	}
+	resp, err := l.client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var env struct {
+		R struct {
+			Status string `json:"status"`
+		} `json:"subsonic-response"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&env) != nil {
+		return false
+	}
+	return env.R.Status == "ok"
+}
+
+// satMainReachFor is how long a satellite's word on the main computer holds before it asks again: a minute, so a
+// computer switched back on reads as there again soon (a failed check kept for half an hour was BUG-1299).
+const satMainReachFor = time.Minute
+
+// satMainReach is the satellite's last word on whether the main computer answers, for the window's line ("Paused while
+// Windows PC is away"). It never makes the window wait: a stale word starts a new ask in the background and the last
+// answer stands until it lands. Nil until the first ask has an answer, and while this computer has no sign-in or no
+// address for the main computer yet: unknown, never "away".
+func satMainReach() *bool {
+	satMu.Lock()
+	reach, at, asking := satLive.MainReach, satLive.MainReachAt, satLive.MainAsking
+	stale := time.Since(at) >= satMainReachFor
+	if stale && !asking {
+		satLive.MainAsking = true
+	}
+	satMu.Unlock()
+	if stale && !asking {
+		go func() {
+			got := mainAnswers()
+			satMu.Lock()
+			satLive.MainAsking = false
+			if got != nil {
+				satLive.MainReach, satLive.MainReachAt = got, time.Now()
+			}
+			satMu.Unlock()
+		}()
+	}
+	// an answer nobody could renew (the cloud out of reach, no address) ends: unknown, not the last word forever
+	if time.Since(at) >= 3*satMainReachFor {
+		return nil
+	}
+	return reach
+}
+
+// mainAnswers asks whether the main computer's music server answers; nil when it can't be asked (no sign-in, no
+// address). A variable so a test can stand in for it.
+var mainAnswers = func() *bool {
+	link, err := theMain()
+	if err != nil {
+		return nil
+	}
+	ok := link.answers(5 * time.Second)
+	return &ok
 }
 
 func (l *mainLink) song(id string) (*mainSong, error) {
@@ -558,7 +644,7 @@ func (l *mainLink) fetchTo(endpoint string, q url.Values, dst string, want int64
 	}
 	resp, err := l.client.Do(req)
 	if err != nil {
-		return 0, "", err
+		return 0, "", redactURLError(err)
 	}
 	defer resp.Body.Close()
 	ct := resp.Header.Get("Content-Type")
@@ -1441,27 +1527,62 @@ func handleSatelliteStatus(w http.ResponseWriter, r *http.Request) {
 		where = f
 	}
 	out["freeBytes"] = satelliteFreeBytes(where)
+	// The window's line pauses while the main computer is away (round satellite): a satellite says so too, not only a
+	// spare's greeting below.
+	if role == satelliteRole {
+		if reach := satMainReach(); reach != nil {
+			out["mainReachable"] = *reach
+		}
+		// The window offers to send a drop or a rip home only on this (send-home.go).
+		out["canSend"] = satCanSend()
+	}
 	// The greeting's "about 48 GB": the main computer's songs added up over the Wi-Fi, kept half an hour.
 	if role == "spare" {
 		satMu.Lock()
 		bytes, at, reach := satLive.Bytes, satLive.BytesAt, satLive.Reach
 		satMu.Unlock()
-		if time.Since(at) > 30*time.Minute {
-			ok := false
-			if link, err := theMain(); err == nil {
+		// an answer holds half an hour; "doesn't answer" only a minute, and no sign-in yet (or no address for the main
+		// computer) is no answer at all: the window waits rather than saying it's away (BUG-1299, card #1410: the
+		// window asks two seconds before the hub has its sign-in, and kept "needs to be on" for half an hour)
+		holds := 30 * time.Minute
+		if reach != nil && !*reach {
+			holds = spareAwayHolds
+		}
+		satMu.Lock()
+		ask := (reach == nil || time.Since(at) > holds) && time.Since(spareAskedAt) >= spareAskEvery
+		if ask {
+			spareAskedAt = time.Now()
+		}
+		satMu.Unlock()
+		if ask {
+			if link, err := spareMain(); err == nil {
+				ok := false
 				if n, err := link.librarySize(); err == nil {
 					bytes, ok = &n, true
 				}
+				reach = &ok
+				satMu.Lock()
+				satLive.Bytes, satLive.BytesAt, satLive.Reach = bytes, time.Now(), reach
+				satMu.Unlock()
 			}
-			reach = &ok
-			satMu.Lock()
-			satLive.Bytes, satLive.BytesAt, satLive.Reach = bytes, time.Now(), reach
-			satMu.Unlock()
 		}
 		out["libraryBytes"], out["mainReachable"] = bytes, reach
 	}
 	writePlaybackJSON(w, http.StatusOK, out)
 }
+
+// spareAwayHolds is how long a spare's "the main computer doesn't answer" holds before it is asked again.
+var spareAwayHolds = time.Minute
+
+// spareAskedAt is when a spare's greeting last asked (under satMu); it asks at most every spareAskEvery, so a window
+// asking for its status every second while the hub has no sign-in doesn't ask the cloud as often.
+var (
+	spareAskedAt  time.Time
+	spareAskEvery = 5 * time.Second
+)
+
+// spareMain is theMain for a spare's greeting; a variable so a test can stand in for it.
+var spareMain = func() (interface{ librarySize() (int64, error) }, error) { return theMain() }
 
 // handleSatelliteJoin is "Bring my music here".
 func handleSatelliteJoin(w http.ResponseWriter, r *http.Request) {

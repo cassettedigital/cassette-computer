@@ -44,6 +44,7 @@ import { reportWebError } from "@/lib/diagnostics/web-report";
 import { useNoteNowPlaying } from "@/lib/diagnostics/now-playing";
 import { REPORTED_KEY, REPORT_PATH, dayOf, noteReport, pickReport, unplayableReportsOn } from "@/lib/media/player-report-plan";
 import { fromIndex, wrapFrom, type Playable } from "./play";
+import { refusedMovesOn } from "./player-intent";
 import { primeYouTube, type FrameApi } from "./YouTubeFrame";
 
 export type PlayerStatus = "loading" | "playing" | "paused";
@@ -117,6 +118,8 @@ export type PlayerState = {
   setAutoplay: (on: boolean) => void;
   next: () => void;
   toggle: () => void; // pause or resume
+  /** Keep the docked song quiet, loading or playing (Open on YouTube: it plays over there). Play takes it up again. */
+  hold: () => void;
   stop: () => void;
   isCurrent: (trackId: number) => boolean;
 };
@@ -224,6 +227,10 @@ type Rail = {
   /** Some page on screen has its own list for the rail. */
   claimed: boolean;
   claim: () => () => void;
+  /** The rail is sliding out (Close): a page's own list is back in the page already, fading in where it belongs as the
+   *  rail's copy fades out with the rail (useRailGoing; the founder, 2026-12-15). */
+  going: boolean;
+  setGoing: (going: boolean) => void;
   /** The page's record colour (accentOf), so the rail beside the page draws in it (useRailAccent). */
   accent: string | null;
   setAccent: (a: string | null) => void;
@@ -272,6 +279,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
   const [railClaims, setRailClaims] = useState(0);
   const [railAccent, setRailAccent] = useState<string | null>(null);
+  const [railGoing, setRailGoing] = useState(false);
   const [cue, setCue] = useState<Cue | null>(null);
   const [lane, setLane] = useState<PlayerLane | null>(null);
   const laneRef = useRef<PlayerLane | null>(null);
@@ -287,6 +295,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const stalled = useRef<string[][]>([]);
   const settle = useRef<number | undefined>(undefined);
   const apiRef = useRef<FrameApi | null>(null);
+  // a song asked to stay quiet while it was still loading (player-intent.ts)
+  const held = useRef(0); // its trackId, or 0 for none
   const timeRef = useRef<TimeStore | null>(null);
   if (!timeRef.current) timeRef.current = createTimeStore();
   const time = timeRef.current;
@@ -318,7 +328,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const cur = coreRef.current;
       if (cur.track && cur.track.trackId === track.trackId && (laneRef.current?.key ?? null) === (nextLane?.key ?? null)) {
         // the current song: resume if paused, otherwise leave it (and its queue) alone
-        if (cur.status === "paused") apiRef.current?.play();
+        if (cur.status === "paused") {
+          held.current = 0;
+          apiRef.current?.play();
+        }
         return;
       }
       laneSeen.current = new Set([track.trackId, ...queue.map((x) => x.trackId)]);
@@ -480,8 +493,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     // status follows YouTube's report, not the click
     if (cur.status === "playing") apiRef.current?.pause();
-    else apiRef.current?.play();
+    else {
+      held.current = 0;
+      apiRef.current?.play();
+    }
   }, [next]);
+
+  const hold = useCallback(() => {
+    const cur = coreRef.current;
+    if (!cur.track) return;
+    // only a loading song needs holding: a playing one just pauses, and YouTube's own Play stays the person's
+    held.current = cur.status === "loading" ? cur.track.trackId : 0;
+    apiRef.current?.pause();
+    setCore((c) => (c.track ? { ...c, status: "paused" } : c));
+  }, []);
 
   const isCurrent = useCallback((trackId: number) => coreRef.current.track?.trackId === trackId, []);
 
@@ -525,6 +550,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return {
       apiRef,
       onPlaying: () => {
+        // held while it loaded: YouTube starts it anyway, so it is paused as it starts
+        if (held.current === coreRef.current.track?.trackId) {
+          held.current = 0;
+          apiRef.current?.pause();
+          return;
+        }
         // inside the iPhone app: the phone's own music pauses, so the preview has the sound
         tellApp({ type: "preview-playing" });
         // still playing a while later: it really played, so the run of songs that didn't is over
@@ -561,7 +592,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       onUnplayable: (codes) => {
         reportUnplayable(coreRef.current.track, codes);
         if (stall(codes.length ? codes.map(String) : ["refused"])) return;
-        if (coreRef.current.queue.length > 0) next();
+        // a song the person paused stays put and says it can't play; nothing else starts by itself (player-intent.ts)
+        if (refusedMovesOn(coreRef.current.status, coreRef.current.queue.length)) next();
         else setCore((c) => (c.track ? { ...c, status: "paused", unplayable: true } : c));
       },
     };
@@ -569,8 +601,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const laneName = useMemo(() => (lane ? { key: lane.key, label: lane.label } : null), [lane]);
   const value = useMemo<PlayerState>(
-    () => ({ ...core, play, playList, skipTo, skipBack, previous, fillLane, lane: laneName, next, toggle, stop, isCurrent, bigAsk, shared, waiting, setAutoplay }),
-    [core, play, playList, skipTo, skipBack, previous, fillLane, laneName, next, toggle, stop, isCurrent, bigAsk, shared, waiting, setAutoplay],
+    () => ({ ...core, play, playList, skipTo, skipBack, previous, fillLane, lane: laneName, next, toggle, hold, stop, isCurrent, bigAsk, shared, waiting, setAutoplay }),
+    [core, play, playList, skipTo, skipBack, previous, fillLane, laneName, next, toggle, hold, stop, isCurrent, bigAsk, shared, waiting, setAutoplay],
   );
 
   const claimRail = useCallback(() => {
@@ -578,8 +610,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => setRailClaims((n) => n - 1);
   }, []);
   const rail = useMemo<Rail>(
-    () => ({ slot: railSlot, setSlot: setRailSlot, claimed: railClaims > 0, claim: claimRail, accent: railAccent, setAccent: setRailAccent }),
-    [railSlot, railClaims, claimRail, railAccent],
+    () => ({ slot: railSlot, setSlot: setRailSlot, claimed: railClaims > 0, claim: claimRail, going: railGoing, setGoing: setRailGoing, accent: railAccent, setAccent: setRailAccent }),
+    [railSlot, railClaims, claimRail, railGoing, railAccent],
   );
 
   const cueHost = useMemo<CueHost>(() => ({ cue, setCue }), [cue]);
@@ -637,6 +669,12 @@ export function useRailSlotIfFramed(): HTMLElement | null {
   const claim = v?.claim;
   useEffect(() => claim?.(), [claim]);
   return v?.slot ?? null;
+}
+
+/** Whether the rail is sliding out (Close): a page that lends the rail its list draws it back in itself now, fading in
+ *  where it belongs while the rail's copy fades out with the rail (the founder, 2026-12-15). False outside the frame. */
+export function useRailGoing(): boolean {
+  return useContext(RailCtx)?.going ?? false;
 }
 
 /** The page's record colour for the rail beside it (its hover-play draws in it), for as long as the page is

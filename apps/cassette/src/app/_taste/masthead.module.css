@@ -43,7 +43,7 @@
   transition:
     translate 360ms var(--mast-curve),
     transform 300ms var(--mast-curve),
-    right 0.45s var(--ease);
+    right var(--motion-panel) var(--curve-move); /* beside the rail: the page's step aside (taste.module.css) */
 }
 /* away while the page scrolls down, unless something in it has the focus: up and gone, not just out of the window.
    The pills fade as it goes (Safari draws what's above the page faintly under its see-through toolbar; the
@@ -57,7 +57,7 @@
   transition:
     translate 440ms var(--mast-curve),
     transform 300ms var(--mast-curve),
-    right 0.45s var(--ease);
+    right var(--motion-panel) var(--curve-move);
 }
 .mast[data-away]:not(:focus-within) .pill {
   opacity: 0;
@@ -393,7 +393,7 @@
   font: var(--t-label);
   line-height: 1;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   white-space: nowrap;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
   opacity: 0;
@@ -443,9 +443,9 @@
   border-radius: var(--r-pill);
   background: var(--cs-orange);
   color: #15110e; /* the light stock's ink on the orange, 6.4:1 (BUG-629); fixed, since the masthead pill is dark on either paper */
+  /* key, typed */
   font: 700 13px/1 var(--f-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  letter-spacing: var(--key-track);
   white-space: nowrap;
   transition:
     transform 0.25s var(--spring),

@@ -16,6 +16,7 @@
  */
 
 import { askToConfirm } from "@/lib/ask";
+import { hubFetch } from "@/lib/hub-origin";
 import { trashLibraryFiles, type TrashTrack } from "@/lib/library-remote";
 
 export type LibraryTarget = {
@@ -62,6 +63,18 @@ export async function hideFromLibrary(t: LibraryTarget, notify: Notify): Promise
   }
 }
 
+/** For the question, when this computer reads folders where they are: their songs keep their files (card 1166).
+ *  Nothing when there are none, or the computer doesn't answer (the message afterwards says what was kept). */
+async function keptNote(): Promise<string> {
+  try {
+    const r = await hubFetch("/api/library/folders", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    const read = r.ok ? ((await r.json()) as { linked?: unknown[] }).linked?.length : 0;
+    return read ? " Files in a folder Cassette only reads stay where they are." : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Delete it, after a yes: the album (or every album by the artist) leaves the library and its files go to the
  * Trash. `onRemoved` runs as soon as it has left the library (before the files move), so the page can drop it.
@@ -95,7 +108,7 @@ export async function deleteFromLibrary(t: LibraryTarget, notify: Notify, onRemo
   }
   const head = t.scope === "album" ? `Delete "${t.albumName ?? "this album"}"?` : `Delete ${t.artistName} and all their albums from your library?`;
   const yes = await askToConfirm(
-    `${head}\n\n${list}This removes it from your library and moves its files to the Trash, where you can still restore them.`,
+    `${head}\n\n${list}This removes it from your library and moves its files to the Trash, where you can still restore them.${await keptNote()}`,
     { ok: "Delete" },
   );
   if (!yes) return;

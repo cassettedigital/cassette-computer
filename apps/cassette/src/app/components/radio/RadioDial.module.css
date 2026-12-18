@@ -28,17 +28,37 @@
   list-style: none;
 }
 .onAir {
+  /* its own layers, all at 1 and stacked as they come: the words' reach over the picture and its busy veil, then the play
+     key, then the ring */
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
   overflow: hidden;
   border-radius: var(--corner-picture); /* a card whose face is a picture or a station's colour (D8) */
   background: var(--pk-surface-raised);
   --disc: 40px;
+  /* its station's colour, 22% into the paper: the wash it takes pointed at (below), held while it's shown beside the
+     dial */
+  --q-mix: color-mix(in srgb, var(--q, var(--pk-surface-elevated)) 22%, var(--pk-surface-elevated));
 }
-.onAir[data-on] {
+/* playing, its ring is drawn over the picture, so it closes all the way round: under it, it framed only the words
+   (the founder, 2026-12-15: "their selected state looks a little awkward") */
+.onAir[data-on]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 1.5px var(--pk-accent-progress);
+  pointer-events: none;
+}
+/* shown beside the dial, a card is held in the wash it takes pointed at, with no ring of its own (the founder,
+   2026-12-16, card #1644: "B, held lit"); a card that is also playing keeps its playing ring. A ring here fails
+   on-air-card.test.mjs */
+.onAir[data-selected] {
+  background: light-dark(oklch(from var(--q-mix) max(l, 0.84) c h), oklch(from var(--q-mix) min(l, 0.29) c h));
 }
 .onAirArt {
   position: relative;
@@ -122,6 +142,12 @@
   gap: inherit;
   min-width: 0;
 }
+/* a radio night's card in On now's slot (RadioNightCard): the night's own flyer, which draws its own face */
+.onAirNight {
+  display: block;
+  min-width: 0;
+  list-style: none;
+}
 .onAirText {
   display: grid;
   gap: 5px;
@@ -131,7 +157,8 @@
   align-self: stretch;
   text-decoration: none;
   align-content: center;
-  padding: 0;
+  /* the room between the picture and the play key is the words', so the card lights (below) wherever they are pointed at */
+  padding: 0 16px;
   border: 0;
   background: none;
   color: inherit;
@@ -139,18 +166,46 @@
   text-align: left;
   cursor: pointer;
 }
-.onAirText:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: -2px;
+/* the words' reach is the whole card, the picture too: a click there looks into the station, and pointing there lights
+   the card (the founder, 2026-12-15, in the window: "the radio cards don't get a hover state"; a card is one thing).
+   Not only under a mouse, on purpose: on a phone a tap on the picture opens the station too, as a tap on the words
+   does, where it once went nowhere; a scroll that starts on the picture is a pan, never a tap, so it opens nothing */
+:is(a, button).onAirText::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
-.onAir[data-selected] {
-  box-shadow: inset 0 0 0 2px var(--pk-text-primary);
+/* focused, the card takes the page's one ring (taste.module.css: a gap, then the ink, outside the edge), so focus
+   reads apart from the ring inside the edge that marks a card playing or shown beside the dial; on the words it was
+   clipped to a line beside the play key */
+.onAir:has(> .onAirText:focus-visible) {
+  box-shadow: var(--ring);
+}
+.onAirText:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* pointed at, the words (the card's one place a click looks into its station) light the whole card in the station's
+   colour, as a window's quick card takes its record's: 22% into the paper, its lightness held where every line keeps
+   4.5 to 1 on either paper, whatever the colour (C-pointer; on-air-wash.test.mjs). The words reach over the picture
+   (above), so it lights the card too; the play key (it has its own) and a waiting card light nothing */
+@media (hover: hover) and (pointer: fine) {
+  .onAir {
+    transition: background-color var(--motion-quick) var(--curve-move);
+  }
+  .onAir:has(> .onAirText:is(a, button):hover) {
+    background: light-dark(oklch(from var(--q-mix) max(l, 0.84) c h), oklch(from var(--q-mix) min(l, 0.29) c h));
+  }
 }
 .onAirStation {
   display: flex;
   align-items: center;
   gap: 7px;
   overflow: hidden;
+  /* room for the tails (--pk-drop): its last line keeps the face's drop under it and takes it back from the margin */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
   font: var(--pk-t-row-title);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -174,6 +229,8 @@
   color: var(--pk-text-secondary);
 }
 .onAirPlay {
+  position: relative;
+  z-index: 1;
   padding-right: 14px;
 }
 .dialRail {

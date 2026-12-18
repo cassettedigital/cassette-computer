@@ -23,6 +23,7 @@ import { dragSongs } from "./drag";
 import { AlbumTile, PlaylistTile, StationTile, artistCount, len, useLook, useRecordMenu, useSongsMenu } from "./Shelves";
 import { DESK, deskAlbum, deskArtist, deskArtistOf, type DeskAlbum, type OwnedTrack } from "./types";
 import d from "./desk.module.css";
+import { unmarked } from "@discovery/cassette-kit/names";
 
 const fold = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const matcher = (q: string) => {
@@ -132,7 +133,7 @@ export function Search() {
       artists: [...byArtist.values()].sort((x, y) => y.albums.length - x.albums.length),
       songs: songs ? songs.filter((t) => m(t.title, t.artist, t.album)) : null,
       playlists: playlists.filter((p) => m(p.name, p.description)),
-      stations: stations.filter((st) => m(st.name, st.network, st.kicker)),
+      stations: stations.filter((st) => m(st.name, st.network, unmarked(st.kicker))),
     };
   }, [q, shelf, playlists, stations, songs]);
 

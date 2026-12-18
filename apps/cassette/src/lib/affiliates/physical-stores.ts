@@ -1,5 +1,5 @@
 /**
- * Physical buy options: Barnes & Noble, eBay, and Amazon (when it's on).
+ * Physical buy options: Barnes & Noble, Rough Trade, eBay, and Amazon (when it's on).
  *
  * Founder preference, stated 2026-09-16: Barnes & Noble is the store to lead
  * with, ahead of Amazon or Walmart. eBay stays for a different reason,
@@ -13,11 +13,27 @@
  * until a tracking ID exists. Each lights up independently the same way
  * Amazon does: drop the env var in once enrolled, no code change. See
  * amazon.ts for why Amazon's own option can vanish and reappear on its own.
+ *
+ * Rough Trade joined 2026-12-17 (the founder: "Amazon, Qobuz, Rough Trade, any
+ * reasonably compelling option ... especially if we have a path towards
+ * affiliate status"). A record shop that stocks the majors as well as the
+ * independents: its US search found 1989 on CD and Strange Desire on LP that
+ * day, in a real browser. Its program runs on CJ (about 3%, US only, reported).
+ *
+ * Books-A-Million joined the same day, the first store to approve Cassette (CJ, 3%, 30-day cookie, music
+ * included). It is not in this list: its row shows only when its own catalogue sells the record (the founder:
+ * "listed on albums we know they have"), asked for when Buy opens (lib/affiliates/bam-catalog.ts). Its tag lives
+ * here with the others.
  */
 
 import { amazonLinksMode, buildAmazonHref } from "./amazon";
+import type { StoreKey } from "@/lib/buy/stores";
+import { digitalLinksEarn } from "./digital-stores";
 
-export type PhysicalStoreKey = "bn" | "ebay" | "amazon";
+export type PhysicalStoreKey = "bn" | "roughtrade" | "ebay" | "amazon";
+/** Each one is a store in lib/buy/stores.ts, the one list of stores with their kinds: a new key here fails until it's there. */
+const physicalAreStores: PhysicalStoreKey extends StoreKey ? true : never = true;
+void physicalAreStores;
 
 export type PhysicalStoreOption = {
   key: PhysicalStoreKey;
@@ -76,8 +92,8 @@ function handMadeHref(
 }
 
 /**
- * Whether any store link on this build can pay Cassette: a hand-made link, a network prefix or a tag is
- * set, on the live site. The footer's small print says so only then (Sovrn denied us 2026-11-25 partly
+ * Whether any store link on this build can pay Cassette (a download store's too,
+ * digital-stores.ts): a hand-made link, a network prefix or a tag is set, on the live site. The footer's small print says so only then (Sovrn denied us 2026-11-25 partly
  * for "transparency"; Walmart's terms and the FTC want the same line), and says nothing on previews,
  * localhost or the desktop shell, where no link is tagged.
  */
@@ -86,8 +102,9 @@ export function storeLinksEarn(): boolean {
   if (process.env.VERCEL_ENV !== "production") return false;
   return (
     Object.keys(HAND_MADE_LINKS).length > 0 ||
-    Boolean(bnTrackingPrefix() || ebayTrackingPrefix() || ebayCampaignId()) ||
-    amazonLinksMode() === "tagged"
+    Boolean(bnTrackingPrefix() || roughTradeTrackingPrefix() || bamTrackingPrefix() || ebayTrackingPrefix() || ebayCampaignId()) ||
+    amazonLinksMode() === "tagged" ||
+    digitalLinksEarn()
   );
 }
 
@@ -105,6 +122,83 @@ function buildBarnesNobleHref(artistName: string, albumTitle: string): string {
   const base = `https://www.barnesandnoble.com/search?q=${query}`;
   const prefix = bnTrackingPrefix();
   return prefix ? `${prefix}${encodeURIComponent(base)}` : base;
+}
+
+/**
+ * Set once approved on Rough Trade's CJ program: CJ's deep link, everything up
+ * to and including "?url=", e.g. https://www.anrdoezrs.net/click-<PID>-<AID>?url=
+ * (the destination percent-encoded onto the end). Compare one link from CJ's own
+ * link tool against this shape once approved, as with eBay below. Unset, the
+ * link goes straight to roughtrade.com, untagged.
+ */
+function roughTradeTrackingPrefix(): string | undefined {
+  const v = process.env.ROUGHTRADE_CJ_TRACKING_PREFIX?.trim();
+  return v && v.length > 0 ? v : undefined;
+}
+
+/**
+ * Rough Trade's own US search (roughtrade.com/en-us/search?q=), read in a real
+ * browser 2026-12-17: CDs and LPs with prices, stock and "Notify me" for what's
+ * out. It answers a plain server request with a bot check, so nothing here
+ * fetches it; the link is the person's to open.
+ */
+function buildRoughTradeHref(artistName: string, albumTitle: string): string {
+  const query = encodeURIComponent(`${artistName} ${albumTitle}`.trim());
+  const base = `https://www.roughtrade.com/en-us/search?q=${query}`;
+  const prefix = roughTradeTrackingPrefix();
+  return prefix ? `${prefix}${encodeURIComponent(base)}` : base;
+}
+
+/**
+ * Books-A-Million's CJ deep link (approved 2026-12-17), everything up to and including "url=": by default Cassette's
+ * evergreen link, https://www.tkqlhce.com/click-101940330-15734439?sid=buy&url= (website 101940330, BAM's evergreen
+ * link 15734439, from CJ's own link builder; a test click 302'd into CJ's tracker 2026-12-17). BAM_CJ_TRACKING_PREFIX
+ * overrides it. On only where Books-A-Million shows at all (CJ_ACCESS_TOKEN set, bam-catalog.ts) and, like every
+ * tagged link (the Amazon lesson), on the live web only: previews, localhost and the desktop shell keep the plain
+ * store link. A single record's own page uses CJ's per-record link instead (bam-catalog.ts).
+ */
+const BAM_EVERGREEN = "https://www.tkqlhce.com/click-101940330-15734439?sid=buy&url=";
+function bamTrackingPrefix(): string | undefined {
+  if (process.env.DESKTOP_BUILD || process.env.CASSETTE_PLAYER_TOKEN?.trim()) return undefined;
+  if (process.env.VERCEL_ENV !== "production") return undefined;
+  if (!process.env.CJ_ACCESS_TOKEN?.trim()) return undefined;
+  return process.env.BAM_CJ_TRACKING_PREFIX?.trim() || BAM_EVERGREEN;
+}
+
+/** A Books-A-Million page's link, wrapped in Cassette's CJ link where tags go (the live site); else as it is. */
+export function bamTracked(url: string): string {
+  const prefix = bamTrackingPrefix();
+  return prefix ? `${prefix}${encodeURIComponent(url)}` : url;
+}
+
+/** Whether Books-A-Million's links carry Cassette's tag on this build. */
+export function bamEarns(): boolean {
+  return bamTrackingPrefix() !== undefined;
+}
+
+/**
+ * Rough Trade's CJ deep link for one record's own page (proved 2026-12-18: three CJ hops, then the exact product page
+ * with cjevent on it): Cassette's website 101940330 through Rough Trade US's homepage text link 13728111, which allows
+ * deep links. CJ's product search gives no per-product link for Rough Trade, so every copy in its feed goes through this
+ * one (lib/affiliates/roughtrade-feed.ts). Tagged on the live web only, like Books-A-Million's: previews, localhost
+ * and the desktop shell keep the plain product page.
+ */
+export const ROUGHTRADE_DEEP = "https://www.kqzyfj.com/click-101940330-13728111?url=";
+function roughTradeDeepPrefix(): string | undefined {
+  if (process.env.DESKTOP_BUILD || process.env.CASSETTE_PLAYER_TOKEN?.trim()) return undefined;
+  if (process.env.VERCEL_ENV !== "production") return undefined;
+  return ROUGHTRADE_DEEP;
+}
+
+/** A Rough Trade product page's link, wrapped in Cassette's CJ link where tags go (the live site); else as it is. */
+export function roughTradeTracked(url: string): string {
+  const prefix = roughTradeDeepPrefix();
+  return prefix ? `${prefix}${encodeURIComponent(url)}` : url;
+}
+
+/** Whether Rough Trade's product links carry Cassette's tag on this build. */
+export function roughTradeEarns(): boolean {
+  return roughTradeDeepPrefix() !== undefined;
 }
 
 /**
@@ -150,8 +244,9 @@ function buildEbayHref(artistName: string, albumTitle: string): string {
 
 /**
  * Every physical store to offer for this album, in the founder's preferred
- * order. Amazon is included only when it's actually on (buildAmazonHref
- * returns null under AMAZON_LINKS_MODE=off, the desktop shell). Never empty
+ * order (Barnes & Noble first; Rough Trade, a record shop, next). Amazon is
+ * included only when it's actually on (buildAmazonHref returns null under
+ * AMAZON_LINKS_MODE=off, the desktop shell). Never empty
  * in practice — B&N and eBay both work with no account and no env var set.
  */
 export function buildPhysicalStoreOptions(
@@ -159,6 +254,7 @@ export function buildPhysicalStoreOptions(
   albumTitle: string
 ): PhysicalStoreOption[] {
   const bnHand = handMadeHref("bn", artistName, albumTitle);
+  const rtHand = handMadeHref("roughtrade", artistName, albumTitle);
   const ebayHand = handMadeHref("ebay", artistName, albumTitle);
   const options: PhysicalStoreOption[] = [
     {
@@ -166,6 +262,12 @@ export function buildPhysicalStoreOptions(
       label: "Barnes & Noble",
       href: bnHand ?? buildBarnesNobleHref(artistName, albumTitle),
       earns: Boolean(bnHand || bnTrackingPrefix()),
+    },
+    {
+      key: "roughtrade",
+      label: "Rough Trade",
+      href: rtHand ?? buildRoughTradeHref(artistName, albumTitle),
+      earns: Boolean(rtHand || roughTradeTrackingPrefix()),
     },
     {
       key: "ebay",

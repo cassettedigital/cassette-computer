@@ -7,10 +7,12 @@
  * the homepage). `wrap` is the page's own frame when it has one (the homepage's is not yet the taste
  * pages' container-sized one). Its links leave the page, so they are plain <a>. While any store link carries
  * a tracking tag, the small print says store links may pay Cassette (usePaidLinks, fed by the root layout;
- * the Sovrn denial, 2026-11-25).
+ * the Sovrn denial, 2026-11-25). The small print opens with who runs Cassette and the address to write to
+ * (/about's, the founder's call of 2026-12-17), so a shop or a network reviewing any page finds both.
  */
 
 import { usePaidLinks } from "@/lib/affiliates/paid-links";
+import { CONTACT_EMAIL } from "@/lib/support";
 import { AppIcon } from "./Brand";
 import t from "./taste.module.css";
 import s from "./footer.module.css";
@@ -25,6 +27,7 @@ export function Footer({ wrap = t.wrap }: { wrap?: string }) {
           Cassette
         </a>
         <nav aria-label="Footer" className={s.nav}>
+          <a href="/about">About</a>
           <a href="/for-artists">For artists</a>
           <a href="/manifesto">What I believe</a>
           <a href="/journal">Journal</a>
@@ -35,7 +38,10 @@ export function Footer({ wrap = t.wrap }: { wrap?: string }) {
         </nav>
       </div>
       <div className={`${wrap} ${s.small}`}>
-        <span>© {new Date().getFullYear()} Rambler Digital LLC</span>
+        <span className={s.start}>
+          <span>© {new Date().getFullYear()} Rambler Digital LLC</span>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </span>
         <span className={s.end}>
           <span>No ads. One person.{earns && " Store links may earn a small commission."}</span>
           <span className={s.social}>

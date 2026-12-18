@@ -230,7 +230,7 @@
   margin: 14px 0 0;
   font: 800 var(--ns, min(var(--cap), calc(var(--colw) / (var(--L, 8) * 0.47)))) / 0.86 var(--f-display);
   letter-spacing: -0.012em;
-  text-transform: uppercase;
+  /* as its artist writes */
   white-space: nowrap;
   color: var(--ink-e);
 }
@@ -249,7 +249,7 @@
   white-space: nowrap;
   font: 800 100px / 1 var(--f-display);
   letter-spacing: -0.012em;
-  text-transform: uppercase;
+  /* as its artist writes */
 }
 /* the artist's key before the session answers (ArtistKey): drawn as Save from the first frame, as it is for someone
    signed out; held unseen only in a browser that was signed in last time (html[data-who="in"], the root layout's mark),
@@ -388,7 +388,7 @@
   min-width: 0;
   font: 700 24px/0.95 var(--f-display);
   letter-spacing: -0.005em;
-  text-transform: uppercase;
+  /* as its artist writes */
   text-wrap: balance;
 }
 /* what each row is, when the view mixes kinds: one column, every row's word starting at one line,
@@ -400,7 +400,7 @@
   min-width: calc(var(--kn, 5) * (1ch + 0.16em));
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   white-space: nowrap;
   color: var(--ink-3);
 }
@@ -441,7 +441,7 @@
   background: none;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
   cursor: pointer;
   transition: color 0.2s;
@@ -529,13 +529,18 @@
   display: block;
   width: 104px;
 }
-/* the record beside the list (wide only): every view in one grid cell, so the panel never jumps,
-   and the controls sit at the same height for every record (the line comes last) */
+/* the record beside the list (wide only): every view in one grid cell, so the panel never jumps, and the views share
+   its rows (cover, name, facts, keys, the rest), so the controls sit at the same height for every record: the name's
+   row is the longest name's, a shorter one sitting on its facts (E-record-head: a long name climbs), and the line and
+   the way into the reviews come last */
 .panel {
   display: none;
 }
 .view {
-  grid-area: 1 / 1;
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  display: grid;
+  grid-template-rows: subgrid;
   min-width: 0;
   opacity: 0;
   visibility: hidden;
@@ -554,6 +559,18 @@
   display: block;
   width: min(320px, 100%);
 }
+/* the record's name, as its artist writes it (the name role), whole: it wraps for every line it needs; a link into its
+   page, the kit's quiet InlineLink (Button.tsx), its line showing when pointed at (C-pointer) */
+.viewName {
+  align-self: end;
+  margin: 0;
+  font: var(--t-name);
+  color: var(--ink-e);
+  overflow-wrap: anywhere;
+}
+.view .viewName {
+  margin-top: var(--space-16);
+}
 .viewMeta {
   margin: 0;
   min-height: 1.5em;
@@ -564,24 +581,27 @@
   text-transform: uppercase;
   color: var(--ink-3);
 }
-.view .viewMeta {
-  margin-top: 18px;
+.viewName + .viewMeta {
+  margin-top: var(--space-4);
 }
-/* Preview album and Buy: the shared ActionRow (one line; Buy's menu hangs from it), no wider than the
-   two at their whole names */
+/* Preview album, Buy and Save: the shared ActionRow (one line; Buy's menu hangs from it), as wide as the record's
+   column, its keys giving way in the row's own order when they can't all stand whole */
 .viewActs {
-  max-width: 440px;
   /* the row inside takes its width from here (it contains its own) */
   width: 100%;
 }
-/* the way into the record's reviews, a plain arrow line under its quote (the founder, 2026-11-06: Buy took
-   the button's place) */
-.readMore.readMore {
-  justify-self: start;
-  margin-top: 16px;
-}
 .view .viewActs {
   margin-top: 14px;
+}
+.viewMore {
+  display: grid;
+  align-content: start;
+}
+/* the record's column is its cover's width (the founder, 2026-12-17: "It gets wider than the album, sometimes", picked
+   "A: fill the cover"): its row of keys exactly that wide, its keys sharing the room (ActionRow fill), and the writer's
+   line under them too, so the panel is one column; on a phone the row fills the open record's column */
+.view :is(.viewActs, .viewMore) {
+  width: min(320px, 100%);
 }
 .view .line {
   margin-top: 24px;
@@ -679,7 +699,7 @@
   line-height: 1;
   letter-spacing: 0.14em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  /* as its artist writes */
   white-space: nowrap;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
   opacity: 0;
@@ -721,7 +741,7 @@
   font: var(--t-label);
   line-height: 1.75;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 
@@ -828,6 +848,7 @@
     position: sticky;
     top: var(--stick);
     display: grid;
+    grid-template-rows: repeat(5, auto);
     isolation: isolate;
     padding-top: 6px;
   }

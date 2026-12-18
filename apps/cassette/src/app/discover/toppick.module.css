@@ -37,14 +37,14 @@
   margin: 0;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 .title {
   margin: 0;
   font: var(--t-head);
   letter-spacing: var(--t-head-track);
-  text-transform: uppercase;
+  /* as its artist writes */
   text-wrap: balance;
 }
 .pick .title a {
@@ -60,7 +60,7 @@
   margin: 0;
   font: var(--t-meta);
   letter-spacing: var(--t-meta-track);
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--ink-2);
 }
 .pick .by a {

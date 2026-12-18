@@ -16,6 +16,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { reconcileFromAccount } from "@/lib/appearance";
+import { missed } from "@/lib/fetch-missed";
 
 export function FollowAccountLook({ off = false }: { off?: boolean }) {
   const { status } = useSession();
@@ -28,7 +29,7 @@ export function FollowAccountLook({ off = false }: { off?: boolean }) {
     asked.current = true;
     const ctl = new AbortController();
     fetch("/api/account/appearance", { credentials: "include", cache: "no-store", signal: ctl.signal })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : missed(r, null)))
       .then((a: { theme_id: string | null; icon_id: string | null } | null) => {
         if (a?.theme_id) reconcileFromAccount(a.theme_id, a.icon_id);
       })

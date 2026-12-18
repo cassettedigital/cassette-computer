@@ -108,88 +108,6 @@
   display: none;
 }
 
-/* the dense table: the song table's head and rows (.tHead, .tRow) as a real table, for many columns */
-.dataWrap {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pk-hairline) transparent;
-}
-.data {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font: var(--pk-t-metadata);
-  font-variant-numeric: tabular-nums;
-  color: var(--pk-text-secondary);
-}
-.data th {
-  height: 34px;
-  padding: 0 12px;
-  font: var(--pk-t-section-label);
-  letter-spacing: var(--pk-k-section-label);
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-  vertical-align: middle;
-  color: var(--pk-text-tertiary);
-}
-.data td {
-  padding: 10px 12px;
-  text-align: left;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-/* rows of long words (a pitch, a letter): each cell starts at the row's top */
-.data[data-align="top"] td {
-  vertical-align: top;
-}
-.data tbody tr:not(.dataEmpty):hover td {
-  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
-}
-.data tbody td:first-child {
-  border-start-start-radius: var(--pk-r-control);
-  border-end-start-radius: var(--pk-r-control);
-}
-.data tbody td:last-child {
-  border-start-end-radius: var(--pk-r-control);
-  border-end-end-radius: var(--pk-r-control);
-}
-.data [data-end] {
-  text-align: right;
-}
-.data td[data-lead] {
-  color: var(--pk-text-primary);
-}
-.data td[data-wrap] {
-  min-width: 200px;
-  max-width: 440px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.data td[data-quiet] {
-  color: var(--pk-text-tertiary);
-}
-/* a link in a cell reads as its words, underlined under the pointer; any class of the page's own wins */
-:where(.data a) {
-  color: inherit;
-  text-decoration: none;
-}
-:where(.data a:hover) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.data a:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 2px;
-  border-radius: var(--pk-r-small);
-}
-.dataEmpty td {
-  padding: 16px 12px;
-  white-space: normal;
-  font: var(--pk-t-caption);
-  color: var(--pk-text-tertiary);
-}
-
 /* figures: a row of raised cards, the number large; small (the desk's Devices), each card as wide as
    its words and the figure a size down */
 .stats {
@@ -412,7 +330,7 @@
   border-radius: 50%;
   background: var(--pk-text-tertiary);
   transition:
-    translate 0.25s cubic-bezier(0.34, 1.3, 0.64, 1),
+    translate var(--motion-spring) var(--curve-spring),
     background-color 0.2s;
 }
 .toggle[aria-checked="true"] {
@@ -422,6 +340,19 @@
 .toggle[aria-checked="true"]::after {
   translate: 16px 0;
   background: var(--pk-text-on-fill);
+}
+/* pointed at, the knob leans toward the side a click sends it to, and an off switch's edge deepens (C-pointer). Once
+   clicked it stands fully at its new side until the pointer leaves (data-held, Toggle), so it never reads half-way */
+@media (hover: hover) and (pointer: fine) {
+  .toggle:hover:not(:disabled, [aria-checked="true"]) {
+    box-shadow: inset 0 0 0 1px var(--pk-text-tertiary);
+  }
+  .toggle:hover:not(:disabled, [data-held])::after {
+    translate: 4px 0;
+  }
+  .toggle[aria-checked="true"]:hover:not(:disabled, [data-held])::after {
+    translate: 12px 0;
+  }
 }
 .toggle:disabled {
   opacity: var(--pk-o-disabled);

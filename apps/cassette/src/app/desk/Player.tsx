@@ -44,6 +44,7 @@ import { songsOfRecordNow } from "./songs";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { DESK, deskAlbum, deskArtist, deskArtistOf, type DeskAlbum, type DeskStation, type OwnedTrack } from "./types";
 import d from "./desk.module.css";
+import { useClock } from "@/lib/clock/use-clock";
 
 const mmss = (s: number | null | undefined) =>
   s == null || !Number.isFinite(s) ? null : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -285,6 +286,7 @@ function useFace(): Face | null {
   const radio = useRadio();
   const preview = usePlayer();
   const { stations, resume, shelf } = useDesk();
+  const clock = useClock();
   const record = useRecordOf(owned.track);
   const st = useStartRecord();
   const offline = owned.reachable === false;
@@ -335,7 +337,7 @@ function useFace(): Face | null {
       station: { mark: s.image ? <Art src={s.image} sizes="22px" size={22} /> : null, text: ((net) => (net && net !== s.name ? `${s.name} · ${net}` : s.name))(stations[at]?.network ?? "") },
       title: np?.track?.title ?? np?.show?.name ?? s.name,
       artist: np?.track?.artist ?? np?.show?.host ?? np?.show?.genres?.slice(0, 2).join(" · ") ?? "",
-      scrubber: (inline) => <Scrubber live inline={inline} note={until && !Number.isNaN(until.getTime()) ? `Until ${until.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : undefined} />,
+      scrubber: (inline) => <Scrubber live inline={inline} note={clock(until) ? `Until ${clock(until)}` : undefined} />,
       state: "stop",
       playing: radio.status === "playing",
       onToggle: radio.stop,

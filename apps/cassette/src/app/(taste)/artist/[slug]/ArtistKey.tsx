@@ -25,6 +25,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/app/_taste/Button";
 import { Say, Glyph, ICON, KeyStates, Menu, MenuItem } from "@discovery/cassette-kit";
+import { missed } from "@/lib/fetch-missed";
 
 type Level = "none" | "saved" | "following";
 type Standing = { level: Level; owned: boolean };
@@ -50,7 +51,7 @@ export function ArtistKey({ slug, name, source, app }: { slug: string; name: str
     if (!asks) return;
     let alive = true;
     fetch(`/api/follows?${new URLSearchParams({ type: "artist", id: slug })}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : missed(r, null)))
       .then((d) => {
         const s = asStanding(d);
         if (alive && s) setSt(s);

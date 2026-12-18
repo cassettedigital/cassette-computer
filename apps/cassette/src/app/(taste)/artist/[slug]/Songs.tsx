@@ -15,6 +15,7 @@ import k from "@/app/_taste/taste.module.css";
 import { SONGS_MAX } from "../_lib/rules";
 import type { SongItem } from "../_lib/types";
 import s from "./artist.module.css";
+import { named } from "@discovery/cassette-kit/names";
 
 export function Songs({ songs }: { songs: SongItem[] }) {
   const rows = useMemo<Row[]>(
@@ -22,7 +23,7 @@ export function Songs({ songs }: { songs: SongItem[] }) {
       songs.slice(0, SONGS_MAX).map((it) => ({
         key: it.play.trackId,
         title: it.play.title,
-        meta: [it.play.album, it.year].filter(Boolean).join(" · "),
+        meta: [named(it.play.album), it.year].filter(Boolean).join(" · "),
         cover: it.play.cover,
         sleeve: it.play.album ?? it.play.title,
         seconds: it.play.seconds,

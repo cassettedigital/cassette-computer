@@ -11,6 +11,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { RemoveReason, SavedKeys, StoredSource } from "@/lib/saved/shape";
+import { letGo } from "@/lib/fetch-missed";
 
 type State = { status: "idle" | "loading" | "ready" | "out"; keys: ReadonlySet<string> };
 let state: State = { status: "idle", keys: new Set() };
@@ -75,6 +76,7 @@ export async function saveIt(key: string, body: SaveRequest): Promise<true | fal
       return "signed-out";
     }
     if (!res.ok) {
+      letGo(res);
       unmark(key);
       return false;
     }
@@ -98,6 +100,7 @@ export async function removeIt(key: string, kind: string, id: string, reason: Re
     const res = await fetch("/api/saves", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id, reason }) });
     if (res.status === 401) return "signed-out";
     if (!res.ok) {
+      letGo(res);
       const keys = new Set(state.keys);
       keys.add(key);
       set({ keys });

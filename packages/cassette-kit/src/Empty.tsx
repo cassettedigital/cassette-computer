@@ -29,36 +29,12 @@ import { useKitLink } from "./KitProvider";
 import { SectionHead } from "./SectionHead";
 import { ARROW } from "./arrow-class";
 import s from "./empty.module.css";
+import { AdviceList, ReadingColumn, type Advice } from "./Reading";
 
-/** One piece of advice: its name runs in (a short imperative ending in a full stop), then its sentences. */
-export type Advice = { name: string; line: ReactNode };
+export { AdviceList, ReadingColumn, RUN_IN_NAME_MAX, type Advice } from "./Reading";
 
 /** The next step's action: it goes somewhere (an arrow) or opens something on this page (no arrow). */
 export type NextStep = { line: string; action: { label: string; href: string } | { label: string; onPress: () => void } };
-
-export function ReadingColumn({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <section className={s.column} aria-label={label}>
-      {children}
-    </section>
-  );
-}
-
-/** The longest a run-in name may be and still be set in capitals: past it, a lead reads as a sentence. */
-export const RUN_IN_NAME_MAX = 28;
-
-export function AdviceList({ items }: { items: Advice[] }) {
-  const sentences = items.some((a) => a.name.length > RUN_IN_NAME_MAX);
-  return (
-    <ul className={s.advice} data-lead={sentences ? "sentence" : undefined}>
-      {items.map((a) => (
-        <li key={a.name}>
-          <b>{a.name}</b> {a.line}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 const offSite = (href: string) => /^https?:\/\//i.test(href);
 

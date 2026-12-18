@@ -21,14 +21,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArtistRows } from "@/app/_taste/ArtistRows";
 import { fullRows } from "@/app/_taste/rows";
-import { SectionHead } from "@discovery/cassette-kit";
+import { AsWritten, SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import { drawnRung, warmPictures, whenIdle } from "@/lib/images/warm";
 import { aspectOf, pickRung } from "@discovery/cassette-kit/images";
 import type { PhotoSize } from "@/lib/images/picture";
 import type { Neighbour } from "../_lib/types";
 import s from "./artist.module.css";
-import { Menu, MenuRadio } from "@discovery/cassette-kit";
+import { Menu, MenuRadio, glueName } from "@discovery/cassette-kit";
 
 /**
  * The faces of `lists` that will show. A cover, square, at the rung `root`'s drawn covers took (ArtistPicture's
@@ -138,7 +138,7 @@ export function ArtistsLike({
             inline
             after={
               <span className={s.likeWord}>
-                <Menu trigger="word" align="start" label={`Which of ${name}'s fans`} title={pick}>
+                <Menu trigger="word" align="start" label={`Which of ${name}'s fans`} title={glueName(pick)}>
                   {options.map((b) => (
                     <MenuRadio key={b.label} checked={b.label === pick} onPick={() => choose(b.label)}>
                       {b.label}
@@ -148,7 +148,7 @@ export function ArtistsLike({
               </span>
             }
           >
-            {lead} {name}, for
+            {lead} <AsWritten>{name}</AsWritten>, for
           </SectionHead>
         ) : !fans && by.length > 0 ? (
           <SectionHead
@@ -156,7 +156,7 @@ export function ArtistsLike({
             inline
             after={
               <span className={s.likeWord}>
-                <Menu trigger="word" align="start" label={`What you like ${name} for`} title={pick}>
+                <Menu trigger="word" align="start" label={`What you like ${name} for`} title={glueName(pick)}>
                   {[{ label: "sound" }, ...by].map((b) => (
                     <MenuRadio key={b.label} checked={b.label === pick} onPick={() => choose(b.label)}>
                       {b.label === "sound" ? "their sound" : b.label}
@@ -166,11 +166,11 @@ export function ArtistsLike({
               </span>
             }
           >
-            If you like {name} for their
+            If you like <AsWritten>{name}</AsWritten> for their
           </SectionHead>
         ) : (
           <SectionHead id={id}>
-            {lead} {name}
+            {lead} <AsWritten>{name}</AsWritten>
           </SectionHead>
         )}
         <div ref={list}>

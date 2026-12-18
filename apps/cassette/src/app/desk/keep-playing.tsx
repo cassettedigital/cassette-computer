@@ -27,6 +27,7 @@ import { liveTail, tailAtEnd, withTailLast, withoutTail } from "@/lib/keep-playi
 import { toShell, useOwned } from "./owned";
 import { loadSongs, songsOfRecordNow } from "./songs";
 import type { OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 const SWITCH_KEY = "cassette.keepPlaying";
 /** The queue's tail the cloud reads; it reads album or songs from what started the queue. */
@@ -132,7 +133,7 @@ export function KeepPlayingProvider({ children }: { children: ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return missed(res, null);
     const a = (await res.json()) as KeepPlayingAnswer;
     // the cloud's songs as the Mac holds them
     const songs = await loadSongs().catch(() => [] as OwnedTrack[]);

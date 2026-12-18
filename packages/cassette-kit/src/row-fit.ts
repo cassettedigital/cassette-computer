@@ -15,6 +15,14 @@
  * data-give: "play" (the play button), "name" (a name with a short form, Buy), "word" (a word beside a
  * glyph, Follow). A step that only changes a kind of button the row doesn't have is skipped.
  *
+ * The bar (card 1566, the founder, 2026-12-17: "shouldn't we have ALL of the buttons do that, and a convention to
+ * match?", picked "Build it live" the same day): on the website a row whose every key has a glyph to fall back on never
+ * gives way one key at a time apart. With room, its keys stand apart, whole; at the first give-way they join into one
+ * bar (data-bar) that keeps their words, and inside it they give way one part at a time in the house's order. A row
+ * with a key that has no glyph to fall back on (a worded "keep" key, a name with no brief) keeps the ladder above, and
+ * so does every row in the windows and the panes (data-density="compact"), which this round did not cover. Each key's
+ * words go into its data-name, for the name drawn under it when it is pointed at (bar.css).
+ *
  * `fitRow` is self-contained on purpose: layout.tsx defines it on the window before first paint
  * (ROW_FIT_SCRIPT) and each row calls it from a one-line script inside itself as the page is read
  * (ROW_FIT_NOW), so a row is drawn at its step from the first frame and nothing changes when the page's
@@ -56,6 +64,94 @@ export function fitRow(row: HTMLElement): void {
     for (let j = 0; j < says.length; j++) if (says[j].scrollWidth > says[j].clientWidth + 1) return false;
     return true;
   };
+  // the bar (card 1566): on the website, not in the windows and panes, the whole row gives way together, when every
+  // key has a glyph to fall back on
+  let together = !row.closest('[data-density="compact"]');
+  for (let i = 0; together && i < row.children.length; i++) {
+    const kid = row.children[i];
+    if (kid.tagName === "SCRIPT" || kid.matches("[data-more]") || kid.getClientRects().length === 0) continue;
+    const key = kid.matches("[data-give]") ? kid : kid.querySelector("[data-give]");
+    const give = key ? key.getAttribute("data-give") : null;
+    if (give === "play" || give === "word" || (key && key.hasAttribute("data-round"))) continue;
+    if (give === "name" && kid.querySelector("[data-brief]")) continue;
+    together = false;
+  }
+  row.removeAttribute("data-all");
+  for (let i = 0; i < row.children.length; i++) row.children[i].removeAttribute("data-bare");
+  if (together) {
+    // every key's words, for its name under it once the row is down to glyphs: its whole words in capitals, as the key
+    // draws them, a name as written (AsWritten: "SUPPORT dublab")
+    const spoken = (el: Element): string => {
+      let t = "";
+      const walk = (n: Node, kept: boolean): void => {
+        for (let c = n.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType === 3) t += kept ? c.nodeValue || "" : (c.nodeValue || "").toUpperCase();
+          else if (c.nodeType === 1) walk(c, kept || (c as Element).hasAttribute("data-as-written"));
+        }
+      };
+      walk(el, false);
+      return t.replace(/\s+/g, " ").trim();
+    };
+    for (let i = 0; i < row.children.length; i++) {
+      const kid = row.children[i];
+      const say = kid.querySelector("[data-say]");
+      if (!say) continue;
+      kid.setAttribute("data-name", spoken(say.querySelector("[data-whole]") || say));
+    }
+    // [play, names, words, joined into the bar]: with room, the keys stand apart as before; at the first give-way they
+    // join into the bar, keeping their words (round 2, the founder: "we'd need to see it with words"), and inside it
+    // they give way one part at a time in the house's order (the play key's triangle says what it does before Save's
+    // bookmark, and Buy's words go last, the founder 2026-11-17), so a bar holds words and glyphs side by side and still
+    // reads as one thing. A row whose named key holds its words longest (data-name-last, D17: a station's Support)
+    // keeps that order in the bar too: Tune in and Save are glyphs before Support shortens
+    const all = row.hasAttribute("data-name-last")
+      ? [
+          ["whole", "whole", "whole", ""],
+          ["whole", "whole", "whole", "1"],
+          ["short", "whole", "whole", "1"],
+          ["glyph", "whole", "whole", "1"],
+          ["glyph", "whole", "glyph", "1"],
+          ["glyph", "short", "glyph", "1"],
+          ["glyph", "glyph", "glyph", "1"],
+        ]
+      : [
+          ["whole", "whole", "whole", ""],
+          ["whole", "whole", "whole", "1"],
+          ["short", "short", "whole", "1"],
+          ["glyph", "short", "whole", "1"],
+          ["glyph", "short", "glyph", "1"],
+          ["glyph", "glyph", "glyph", "1"],
+        ];
+    row.removeAttribute("data-squeeze");
+    const tried: string[] = [];
+    for (let s = 0; s < all.length; s++) {
+      const play = has[0] ? all[s][0] : "whole";
+      const names = has[1] ? all[s][1] : "whole";
+      const words = has[2] ? all[s][2] : "whole";
+      const key = play + names + words + all[s][3];
+      if (tried.indexOf(key) >= 0) continue;
+      tried.push(key);
+      row.setAttribute("data-play", play);
+      row.setAttribute("data-names", names);
+      row.setAttribute("data-words", words);
+      if (all[s][3]) row.setAttribute("data-bar", "");
+      else row.removeAttribute("data-bar");
+      if (s === all.length - 1) row.setAttribute("data-all", "");
+      // a key down to its glyph names itself under the row while it is pointed at (bar.css)
+      for (let i = 0; i < row.children.length; i++) {
+        const kid = row.children[i];
+        const k = kid.matches("[data-give]") ? kid : kid.querySelector("[data-give]");
+        const g = k ? k.getAttribute("data-give") : null;
+        const bare = (g === "play" && play === "glyph") || (g === "word" && words === "glyph") || (g === "name" && names === "glyph") || (!!k && k.hasAttribute("data-round"));
+        if (bare) kid.setAttribute("data-bare", "");
+        else kid.removeAttribute("data-bare");
+      }
+      if (fits()) return;
+    }
+    row.setAttribute("data-squeeze", "");
+    return;
+  }
+  row.removeAttribute("data-bar");
   // a row whose named key holds its words longest (data-name-last, D17: a station's Support) never gives the play key
   // its words back once the name shortens: everything else is a circle first
   const nameLast = row.hasAttribute("data-name-last");

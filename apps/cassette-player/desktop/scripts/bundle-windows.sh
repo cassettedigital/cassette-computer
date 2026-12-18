@@ -42,6 +42,16 @@ NATIVE_DIR="$REPO_ROOT/apps/cassette-player"
 EXPORT_DIR="$NATIVE_DIR/export"
 DISTDIR=".next-desktop"
 APP_VERSION="$(node -p 'require(process.argv[1]).version' "$(cygpath -w "$DESKTOP_DIR/src-tauri/tauri.conf.json" 2>/dev/null || echo "$DESKTOP_DIR/src-tauri/tauri.conf.json")")"
+
+# A dev build (docs/DESKTOP_DEV_CHANNEL.md) is never a release: its number has no public tag, and its seal must say
+# it is a test build, so only the dev channel's publish (--dev) ever takes it.
+case "$APP_VERSION" in
+  *-dev.*)
+    if [ "${CASSETTE_SCREENS_RELEASE:-}" = 1 ]; then
+      echo "FATAL: $APP_VERSION is a dev build; run it with release off (the workflow's dev_version input)"
+      exit 1
+    fi ;;
+esac
 RES="$DESKTOP_DIR/src-tauri/resources-win"
 BIN="$RES/bin"
 WORK="${RUNNER_TEMP:-$DESKTOP_DIR/.bundle-windows}/cassette-win"
@@ -290,7 +300,7 @@ if [[ "$MPV_REL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]+$ ]] && [ -n "$MPV_NAME
    && unpack "$WORK/mpv.7z" "$WORK/mpv"; then
   echo "    $MPV_NAME (checksum matches the published list)"
   cp "$(find "$WORK/mpv" -name mpv.exe | head -1)" "$BIN/mpv.exe"
-  "$BIN/mpv.exe" --no-config --version | head -1 || flag "mpv.exe won't start"
+  "$BIN/mpv.exe" --no-config --version | head -1 || { echo "FATAL: mpv.exe won't start: no playback in this build"; exit 1; }
   echo "    sha256 $(sha256sum "$BIN/mpv.exe" | cut -c1-64)"
   # The archive holds no licence, so it comes from mpv's own source at the commit this build is of (its name ends
   # git-<commit>): the GPL 2 it is under by default, the LGPL some of it is under, and its Copyright notes.
@@ -304,15 +314,24 @@ if [[ "$MPV_REL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]+$ ]] && [ -n "$MPV_NAME
     "$(win "$WORK/mpv-licence/LICENSE.GPL")|$(win "$WORK/mpv-licence/LICENSE.LGPL")|$(win "$WORK/mpv-licence/Copyright")" \
     "https://github.com/mpv-player/mpv/tree/$MPV_SHA, built with the libraries in https://github.com/zhongfly/mpv-winbuild/releases/tag/$MPV_REL"
 else
-  flag "mpv not staged: no playback in this build"
+  # Never a flag: an installer without its player plays nothing, and a flag never stopped a build (0.5.62-dev.3's
+  # first Windows build, 2026-12-17, shipped without ffmpeg past one).
+  echo "FATAL: mpv not staged: no playback in this build"; exit 1
 fi
 
 # ─── Transcodes: an LGPL ffmpeg, like the Mac's (BUG-780) ───────────────────────────────────────────────────
 echo "==> [hub] ffmpeg (BtbN, LGPL, release 7.1)…"
 # A release line, LGPL, not the shared-library build; 7.1 first, else the newest line BtbN still builds.
-FF_NAMES="$(gh api repos/BtbN/FFmpeg-Builds/releases/latest --jq '.assets[].name' 2>/dev/null || true)"
-FF_NAME="$(echo "$FF_NAMES" | grep -E '^ffmpeg-n7\.1-latest-win64-lgpl-7\.1\.zip$' | head -1 || true)"
-[ -n "$FF_NAME" ] || FF_NAME="$(echo "$FF_NAMES" | grep -E '^ffmpeg-n[0-9.]+-latest-win64-lgpl-[0-9.]+\.zip$' | sort -V | tail -1 || true)"
+# BtbN rebuilds its "latest" release every day, and for a few minutes it holds no files (2026-12-17: asked at 13:59:51
+# UTC, its files back at 14:04:20). So an empty answer is waited out, up to ten minutes, never taken as "no ffmpeg".
+FF_NAME=""
+for FF_TRY in $(seq 1 10); do
+  FF_NAMES="$(gh api repos/BtbN/FFmpeg-Builds/releases/latest --jq '.assets[].name' 2>/dev/null || true)"
+  FF_NAME="$(echo "$FF_NAMES" | grep -E '^ffmpeg-n7\.1-latest-win64-lgpl-7\.1\.zip$' | head -1 || true)"
+  [ -n "$FF_NAME" ] || FF_NAME="$(echo "$FF_NAMES" | grep -E '^ffmpeg-n[0-9.]+-latest-win64-lgpl-[0-9.]+\.zip$' | sort -V | tail -1 || true)"
+  [ -n "$FF_NAME" ] && break
+  [ "$FF_TRY" -lt 10 ] && { echo "    BtbN's latest release lists no Windows LGPL build (it is rebuilt daily): asking again in a minute"; sleep 60; }
+done
 FF_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$FF_NAME"
 if [ -n "$FF_NAME" ] && fetch "$FF_URL" "$WORK/ffmpeg.zip" && unpack "$WORK/ffmpeg.zip" "$WORK/ffmpeg"; then
   cp "$(find "$WORK/ffmpeg" -name ffmpeg.exe | head -1)" "$BIN/ffmpeg.exe"
@@ -326,7 +345,8 @@ if [ -n "$FF_NAME" ] && fetch "$FF_URL" "$WORK/ffmpeg.zip" && unpack "$WORK/ffmp
     "$(win "$FF_LIC")|$(win "$LICENCES/windows/ffmpeg/COPYING.GPLv3")" \
     "https://github.com/FFmpeg/FFmpeg (version ${FF_VER:-unknown}), built by https://github.com/BtbN/FFmpeg-Builds ($FF_NAME)"
 else
-  flag "ffmpeg not staged: Navidrome can't convert formats in this build"
+  # Never a flag: without ffmpeg Navidrome can't convert formats, and a flag never stopped a build (above).
+  echo "FATAL: ffmpeg not staged: Navidrome can't convert formats in this build"; exit 1
 fi
 
 # ─── Discs (your call 4): staged when they come, never required ─────────────────────────────────────────────

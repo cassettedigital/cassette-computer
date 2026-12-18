@@ -10,9 +10,9 @@ import { Tile, type TileProps } from "./Tile";
  *   cover   the page's art for the record (the website's Sleeve, the window's Art over a Sleeve: a missing cover shows
  *           its name typeset, never a blank box), 2px corners (R-round), the one cover shadow and the kit's faint ring,
  *           and CoverArt's one hover lift (3px on the spring). Its keys ride up with it, growing in where they sit: the
- *           play disc (big and centred on the website, the founder's 11-06 hover-play; in its corner in the window,
- *           where a click on the picture selects), "more" in the window, and the website's Buy and Save (CoverActions,
- *           `over`) where a page offers them
+ *           play disc in its bottom-right corner everywhere (C-cover-play), "more" in the window, and the website's
+ *           Buy and Save (CoverActions, `over`) where a page offers them, Save in the top-right corner where they
+ *           share the cover with play (card 1648)
  *   name    the name role (21/700, condensed, D19), its compact step (18) in the compact frames and in a one-line
  *           shelf under 560 (the founder's B, 2026-11-28): two lines at most in a grid, one in a shelf, then cut, and
  *           no empty line held (the founder, 2026-11-29)

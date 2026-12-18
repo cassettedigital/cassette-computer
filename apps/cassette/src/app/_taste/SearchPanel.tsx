@@ -22,7 +22,7 @@
  * it's on with the song on top (its song address, lib/share/song-link.ts).
  */
 
-import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { ArtistPicture } from "./ArtistPicture";
 import type { Typeahead } from "@/lib/search/use-typeahead";
 import { songPath } from "@/lib/share/song-link";
@@ -33,7 +33,7 @@ import { albumHref, artistHref } from "./links";
 import { usePlayerMaybe } from "./player";
 import type { Playable } from "./play";
 import s from "./searchpanel.module.css";
-import { Glyph, ICON } from "@discovery/cassette-kit";
+import { AsWritten, Glyph, ICON } from "@discovery/cassette-kit";
 
 export type HitKind = "artist" | "album" | "song";
 
@@ -45,6 +45,8 @@ export type SearchHit = {
   name: string;
   /** what it is, in the meta type: an artist's genre and country, a record's artist and year, a song's artist and record */
   facts: string[];
+  /** which of its facts are names (an artist, a record), drawn as their artist writes them in the meta's capitals */
+  named?: string[];
   /** an artist's photo, drawn round */
   photo: string | null;
   /** its stored size, so the round face asks for it by its own shape (board #1457) */
@@ -93,6 +95,16 @@ function kindOf(type: string | null | undefined): string | null {
 }
 const shown = (xs: Array<string | null | undefined>) => xs.filter((x): x is string => !!x && !!x.trim());
 
+/** A meta line's facts with dots between, each name in it as its artist writes it (C-names-as-written). */
+function factLine(facts: string[], named: string[] = []): ReactNode {
+  return facts.map((f, i) => (
+    <Fragment key={i}>
+      {i > 0 ? " · " : null}
+      {named.includes(f) ? <AsWritten>{f}</AsWritten> : f}
+    </Fragment>
+  ));
+}
+
 /** The search's matches as rows, in the order its groups came. */
 export function toHits(ta: Pick<Typeahead, "artists" | "albums" | "songs" | "order">): SearchHit[] {
   const by: Record<Typeahead["order"][number], SearchHit[]> = {
@@ -117,6 +129,7 @@ export function toHits(ta: Pick<Typeahead, "artists" | "albums" | "songs" | "ord
       href: albumHref(a.slug),
       name: a.title,
       facts: shown([a.artistName, year(a.releaseDate), kindOf(a.releaseType)]),
+      named: shown([a.artistName]),
       photo: null,
       image: a.coverArtUrl ?? null,
       sleeve: a.title.replace(/^the\s+/i, ""),
@@ -145,6 +158,7 @@ export function toHits(ta: Pick<Typeahead, "artists" | "albums" | "songs" | "ord
         href: `${songPath(x.albumSlug, String(x.id))}&via=search`,
         name: x.title,
         facts: shown([x.artistName, x.albumTitle]),
+        named: shown([x.artistName, x.albumTitle]),
         photo: null,
         image: x.coverArtUrl ?? null,
         sleeve: (x.albumTitle || x.title).replace(/^the\s+/i, ""),
@@ -319,7 +333,7 @@ function Row({ hit, row, preview }: { hit: SearchHit; row: RowProps; preview: Pr
         <span className={s.name} data-kind={hit.kind}>
           {hit.name}
         </span>
-        {(st === "none" || hit.facts.length > 0) && <span className={s.meta}>{st === "none" ? "No preview" : hit.facts.join(" · ")}</span>}
+        {(st === "none" || hit.facts.length > 0) && <span className={s.meta}>{st === "none" ? "No preview" : factLine(hit.facts, hit.named)}</span>}
       </span>
       {end}
     </div>
@@ -396,7 +410,7 @@ export function SearchPanel({
           <div className={s.top} {...row(top.id)}>
             <Face hit={top} big />
             <span className={s.text}>
-              <span className={s.kicker}>{[KIND[top.kind], ...top.facts].join(" · ")}</span>
+              <span className={s.kicker}>{factLine([KIND[top.kind], ...top.facts], top.named)}</span>
               <span className={s.topName}>{top.name}</span>
             </span>
             {preview.can(top.id) && (

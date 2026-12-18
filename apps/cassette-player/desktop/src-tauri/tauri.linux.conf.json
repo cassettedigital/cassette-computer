@@ -18,6 +18,7 @@
   "bundle": {
     "targets": [
       "deb",
+      "rpm",
       "appimage"
     ],
     "category": "Music",
@@ -42,6 +43,22 @@
           "cd-paranoia",
           "libcdio-utils",
           "libchromaprint-tools"
+        ],
+        "recommends": [
+          "mpv-mpris"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libayatana-appindicator-gtk3",
+          "/usr/bin/mpv",
+          "/usr/bin/ffmpeg",
+          "/usr/bin/flac",
+          "/usr/bin/cd-paranoia",
+          "/usr/bin/cd-info",
+          "/usr/bin/fpcalc"
         ],
         "recommends": [
           "mpv-mpris"

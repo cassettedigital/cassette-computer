@@ -8,7 +8,8 @@
  * wave 5 stop 3b: the windows and the kit's NextStepCard draw the same). A link that leaves
  * the site shows the up-and-out arrow, one inside it the right arrow: that is what the link does, not a
  * look. ArrowButton is the same label on a button ("+12 more songs"), with no arrow. InlineLink is a link
- * inside a sentence: the sentence's own letter, underlined.
+ * inside a sentence: the sentence's own letter, underlined; quiet, a name standing on its own that opens its page,
+ * its line showing only when pointed at.
  *
  * `plain` draws a plain <a> rather than next/link, for a link that leaves the app or stays on the page;
  * a link off the site or to an anchor is always plain.
@@ -63,9 +64,13 @@ export function ArrowButton({ className, children, type = "button", ...rest }: O
 }
 
 /** A link inside a sentence: the sentence's own letter and colour, underlined. With `out` (a link that leaves the
- *  site, in a line of details: a station's own site), underlined only when pointed at, the out arrow sliding in. */
-export function InlineLink({ href, plain, className, children, out, ...rest }: LinkProps & { out?: boolean }) {
-  const cls = [b.inline, out ? b.out : null, className].filter(Boolean).join(" ");
+ *  site, in a line of details: a station's own site), underlined only when pointed at, the out arrow sliding in. With
+ *  `quiet` (a name standing on its own that opens its page: the artist page's open record, its name under its cover),
+ *  in the name's own type and underlined only when pointed at (C-pointer: a link's line appears): the out form's line,
+ *  without its arrow, staying in the site. It wears the out class rather than a rule of its own: any change to
+ *  button.module.css regroups the website's stylesheets (the speed check, card 1732). */
+export function InlineLink({ href, plain, className, children, out, quiet, ...rest }: LinkProps & { out?: boolean; quiet?: boolean }) {
+  const cls = [b.inline, out || quiet ? b.out : null, className].filter(Boolean).join(" ");
   if (out)
     return (
       <a className={cls} href={href} target="_blank" rel="noopener noreferrer" {...rest}>

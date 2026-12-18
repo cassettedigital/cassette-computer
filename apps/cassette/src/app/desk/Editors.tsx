@@ -31,6 +31,7 @@ import { useOwned } from "./owned";
 import { loadSongs } from "./songs";
 import { deskAlbum, deskArtistOf, recordId, type DeskAlbum } from "./types";
 import d from "./desk.module.css";
+import { missed } from "@/lib/fetch-missed";
 
 type Open = { a: DeskAlbum; year: number | null; label: string | null; genre: string | null; tracks: EditTrack[] };
 
@@ -185,7 +186,7 @@ function EditArtist({ name, albums, onClose, onSaved }: { name: string; albums: 
             displayGenre: now?.displayGenre ?? null,
           }),
         });
-        if (!res.ok) throw new Error(`Couldn't rename ${a.title}`);
+        if (!res.ok) throw missed(res, new Error(`Couldn't rename ${a.title}`));
       }
       showToast(`Renamed to ${next}`);
       onClose();

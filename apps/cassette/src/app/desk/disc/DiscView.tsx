@@ -44,6 +44,10 @@ export type DiscActs = {
   eject: () => void;
   play: () => void;
   busy: boolean;
+  /** the rip key's word and whether it can be pressed, where the page knows better (a computer that sends its rips
+   *  home: "Rip and send to Windows PC", only when the main computer will take it) */
+  ripWord?: string;
+  ripOff?: boolean;
   /** where "Not this album?" goes and where the landed record is; absent, the words are drawn without a link */
   chooseHref?: string;
   recordHref?: string;
@@ -86,7 +90,15 @@ export function DiscView({
     k.act === "play" ? (
       <PlayKey job="action" state="idle" onPress={acts.play} disabled={!k.on || acts.busy} />
     ) : (
-      <Button look={k.fill ? "fill" : "line"} icon={<Glyph name={k.act === "stop" ? "close" : "album"} size={ICON.small} />} onClick={k.act === "stop" ? acts.stop : acts.rip} disabled={!k.on || acts.busy}>{k.word}</Button>
+      <Button
+        look={k.fill ? "fill" : "line"}
+        icon={<Glyph name={k.act === "stop" ? "close" : "album"} size={ICON.small} />}
+        onClick={k.act === "stop" ? acts.stop : acts.rip}
+        disabled={!k.on || acts.busy || (k.act === "rip" && !!acts.ripOff)}
+        states={[acts.ripWord ?? "Rip to library", "Rip again", "Stop"]}
+      >
+        {k.act === "rip" && acts.ripWord ? acts.ripWord : k.word}
+      </Button>
     );
   const art = look.bare ? <span className={d.discBare} data-spin={look.spin || undefined} aria-hidden="true" /> : cover;
   const ghost = (w: string) => <span className={`${d.discGhostBar} ${d.discBone}`} style={{ "--w": w } as CSSProperties} aria-hidden="true" />;

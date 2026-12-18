@@ -5,6 +5,7 @@
  */
 
 import type { Playable } from "@/app/_taste/play";
+import type { StoreKey } from "@/lib/buy/stores";
 import type { FurtherItem, LaidTrack, MeterRow, PressEntry, RecordKind, StripItem, TrackIn } from "@/app/(taste)/_kit/types";
 
 export type FactBox = { k: "Released" | "Label" | "Songs" | "Length"; v: string };
@@ -35,10 +36,14 @@ export type ListenerReview = {
 
 /** One row of the Buy menu (buy.ts): a store, what you get there, and its price when we can read one. */
 export type BuyOption = {
-  key: "direct" | "bandcamp" | "apple" | "bn" | "amazon" | "ebay";
+  /** a store in lib/buy/stores.ts, the one list of stores with their kinds: a store Buy offers joins there first */
+  key: StoreKey;
   group: "Physical" | "Digital";
   store: string;
+  /** The row's few words ("New", "Used", "Download"), said in the store name's mono, before its formats. */
   what: string;
+  /** The formats the store sells it in, drawn as the kit's marks after the words (card 1718); none for a download. */
+  formats?: Array<"cd" | "vinyl" | "cassette">;
   price: string | null;
   href: string;
   external: boolean;

@@ -25,7 +25,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Glyph, ICON, useMenu, type MenuEntry } from "@discovery/cassette-kit";
+import { AsWritten, Glyph, ICON, useMenu, type MenuEntry } from "@discovery/cassette-kit";
+import { RIP_SEND_WORD, ripKeyWord, sendHomeOf, sendLook, sendRowLine, sentRipWord } from "./satellite-words";
+import { useThisComputer } from "./ThisComputer";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { POLL_MS, postSidecar, resolveDiscCover, ripDoneCount, useRipStatus, type Reachability, type RipStatus } from "@/lib/rip-status";
 import { CdDrivePanel } from "@/app/dashboard/devices/CdDrivePanel";
@@ -83,6 +85,7 @@ export function DiscProvider({ children }: { children: ReactNode }) {
   const { status, reachability } = useRipStatus(onPage ? POLL_MS : ROW_POLL_MS);
   const { showToast } = useShell();
   const router = useRouter();
+  const home = sendHomeOf(useThisComputer()?.status);
   const [busy, setBusy] = useState(false);
   const [cover, setCover] = useState<string | null>(null);
   const [pressed, setPressed] = useState(false);
@@ -128,10 +131,10 @@ export function DiscProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const now = status?.state ?? null;
     const finished = !!was.current && MOVING.includes(was.current) && (now === "done" || now === "incomplete");
-    if (finished && now === "done") showToast(`${status?.album ?? "The disc"} is in your library`);
+    if (finished && now === "done") showToast(home ? sentRipWord(status?.album ?? "The disc", home, status ?? undefined) : `${status?.album ?? "The disc"} is in your library`);
     if (finished) rereadLibrary(router);
     was.current = now;
-  }, [status?.state, status?.album, showToast, router]);
+  }, [status, showToast, router, home]);
 
   const act = useCallback(
     async (path: string, fail: string) => {
@@ -220,14 +223,18 @@ export function DiscRow({ slim }: { slim: boolean }) {
   if (!disc.shown || !disc.status) return null;
   const s = disc.status;
   const name = isReading(s) && !s.album ? "Audio CD" : discName(s);
-  const line = rowLine(s, disc.sure);
+  // a computer that sends its rips home: the key says so and works only when the main computer will take the rip
+  const home = sendHomeOf(useThisComputer()?.status);
+  const line = (home && sendRowLine(home, s.state, disc.sure, s)) || rowLine(s, disc.sure);
+  const ripWord = home ? ripKeyWord(home) : "Rip to Library";
+  const ripOff = !!home && !home.canSend;
   const open = () => router.push(`${DESK}/disc`);
   const canRip = disc.sure && !disc.moving && !disc.pressed;
   const canEject = s.discPresent && !disc.moving && s.state !== "detecting" && !disc.pressed;
   const total = s.trackCount ?? s.tracks?.length ?? 0;
   const pct = total ? Math.round((ripDoneCount(s) / total) * 100) : 0;
   const menu: MenuEntry[] = [
-    { label: s.alreadyInLibrary ? "Rip Again" : "Rip to Library", onSelect: disc.rip, disabled: disc.busy || !canRip },
+    { label: s.alreadyInLibrary ? "Rip Again" : ripWord, onSelect: disc.rip, disabled: disc.busy || !canRip || ripOff },
     { label: "Stop Ripping", onSelect: disc.stop, disabled: disc.busy || !disc.moving },
     { label: "Show Tracks", onSelect: open },
     { label: "Not This Album…", onSelect: () => router.push(`${DESK}/disc?choose=1`), disabled: !(s.state === "matched" || s.state === "confirm") || disc.moving },
@@ -249,7 +256,7 @@ export function DiscRow({ slim }: { slim: boolean }) {
               {line}
             </span>
           </button>
-          <button type="button" className={d.discRip} onClick={disc.rip} disabled={disc.busy || !canRip || !!s.alreadyInLibrary} aria-label="Rip to Library" title="Rip to Library">
+          <button type="button" className={d.discRip} onClick={disc.rip} disabled={disc.busy || !canRip || !!s.alreadyInLibrary || ripOff} aria-label={ripWord} title={ripWord}>
             <Glyph name="album" size={ICON.small} />
           </button>
           <button type="button" className={d.discEject} onClick={disc.eject} disabled={disc.busy || !canEject} aria-label="Eject" title="Eject">
@@ -289,7 +296,7 @@ function NoDisc({ last, head, answer, line }: { last: LastDisc | null; head: str
           )}
         </span>
         <p className={d.noDiscHead}>
-          <span className={d.noDiscShout}>{last ? last.name : head}</span> <span className={d.noDiscAnswer}>{last ? "is out" : answer}</span>
+          <span className={d.noDiscShout}>{last ? <AsWritten>{last.name}</AsWritten> : head}</span> <span className={d.noDiscAnswer}>{last ? "is out" : answer}</span>
         </p>
         <p className={d.noDiscLine}>{line}</p>
         {last?.mine && (
@@ -305,6 +312,7 @@ function NoDisc({ last, head, answer, line }: { last: LastDisc | null; head: str
 /** The disc's page: one page for a disc in every state, the album it is about to become with the CD in its sleeve. */
 export function DiscPage({ choose }: { choose: boolean }) {
   const disc = useDisc();
+  const home = sendHomeOf(useThisComputer()?.status);
   const { shelf } = useDesk();
   const owned = useOwned();
   const router = useRouter();
@@ -331,7 +339,8 @@ export function DiscPage({ choose }: { choose: boolean }) {
     return <NoDisc last={last.current} head="No disc" answer="in the drive" line={last.current ? "Put another CD in and it opens here." : "Put a CD in and it opens here, ready to rip."} />;
   }
 
-  const look = discLook(s, { sureBefore: disc.sureBefore, pressed: disc.pressed, choose: choosing, onShelf: !!mine && (s.state === "done" || s.state === "incomplete") }, disc.held);
+  const drawn = discLook(s, { sureBefore: disc.sureBefore, pressed: disc.pressed, choose: choosing, onShelf: !!mine && (s.state === "done" || s.state === "incomplete") }, disc.held);
+  const look = home ? sendLook(drawn, home, s) : drawn;
   return (
     <DiscView
       look={look}
@@ -344,6 +353,8 @@ export function DiscPage({ choose }: { choose: boolean }) {
         eject: disc.eject,
         play: () => mine && void owned.playRecord(mine.key),
         busy: disc.busy,
+        ripWord: home ? RIP_SEND_WORD : undefined,
+        ripOff: !!home && !home.canSend,
         chooseHref: `${DESK}/disc?choose=1`,
         recordHref: mine ? deskAlbum(mine) : undefined,
       }}

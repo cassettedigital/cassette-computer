@@ -20,6 +20,7 @@ import { Field, Input, Note, Button } from "@discovery/cassette-kit";
 import { openOutside } from "@/lib/open-outside";
 import { CONFIRM_WORD, typedConfirms } from "@/lib/account-delete";
 import { QuietKey, Setting, SettingForm } from "@/app/settings/_parts/parts";
+import { missed } from "@/lib/fetch-missed";
 
 export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
   const id = useId();
@@ -89,7 +90,7 @@ export function DeleteAccount({ onWebsite }: { onWebsite?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirm: CONFIRM_WORD }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw missed(res, new Error(String(res.status)));
     } catch {
       setPending(false);
       setError("Couldn't delete your account. Try again in a moment.");

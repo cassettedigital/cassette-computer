@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { localRequestRefusal } from "@/lib/desktop-local-guard";
 import { fetchCloud } from "@/lib/cloud-fetch";
+import { letGo } from "@/lib/fetch-missed";
 
 /**
  * Token-mode transport — the desktop half of the device-token migration (Move 3).
@@ -77,6 +78,7 @@ export async function fetchPlayer<T>(path: string): Promise<T | null> {
   });
   if (res.status === 404) return null;
   if (!res.ok) {
+    letGo(res);
     throw new Error(`player fetch ${path} -> ${res.status}`);
   }
   return (await res.json()) as T;

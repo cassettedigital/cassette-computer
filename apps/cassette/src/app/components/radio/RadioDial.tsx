@@ -17,7 +17,7 @@
  * and the slow one settles whenever it's ready (2026-11-16: The Current's dead feed held the whole row 2s).
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Bone, PictureBusy, arrive, depart, fromGlyph, PlayKey, StationRow, StationRowWaiting, WordArt, useKitLink, type TilePlay, SectionHead } from "@discovery/cassette-kit";
 import { Art } from "@/app/desk/Art";
 import { dailyTurn } from "@/lib/radio/daily-turn";
@@ -25,6 +25,11 @@ import type { DialStation, RadioNowPlaying } from "@/lib/radio/types";
 import { ON_NOW_FRAME, recallOnAir, rememberDrawn, rememberOnAir } from "./on-air-memory";
 import { useRadio } from "./RadioProvider";
 import r from "./RadioDial.module.css";
+import { useClock } from "@/lib/clock/use-clock";
+import { named } from "@discovery/cassette-kit/names";
+import { missed } from "@/lib/fetch-missed";
+import { RADIO_NIGHT_BANNER_ON, RadioNightCard, useRadioNight } from "./RadioNightBanner";
+import { nightOnAir, nightPlaying } from "@/lib/radio/night-now";
 
 /** A station looked into: whether it's the one shown beside the dial, and the click that shows it, or (the public
     website) the station's own page to go to, a real link. */
@@ -60,7 +65,7 @@ function useOnAir(slug: string, on: boolean) {
     const stop = new AbortController();
     const timer = window.setTimeout(() => stop.abort(), ASK_MS);
     fetch(`/api/radio/now-playing?station=${encodeURIComponent(slug)}`, { signal: stop.signal })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? res.json() : missed(res, null)))
       .then((j: RadioNowPlaying | null) => {
         if (gone) return;
         rememberOnAir(slug, j);
@@ -100,7 +105,16 @@ function useTurns(order: string[]) {
   const [turn, setTurn] = useState<{ key: string; at: number }>({ key, at: 0 });
   const slugs = ready.key === key ? ready.slugs : new Set<string>();
   const at = turn.key === key ? turn.at : 0;
-  const advance = useCallback((from: number) => setTurn((x) => (x.key === key && x.at === from ? { key, at: from + 1 } : x)), [key]);
+  // a new order starts its turns at the first card: a turn left from the old order counts as 0, so the turns move on
+  // after On now's order changes (saving a station, a radio night's card arriving) rather than stopping at the first
+  const advance = useCallback(
+    (from: number) =>
+      setTurn((x) => {
+        const was = x.key === key ? x.at : 0;
+        return was === from ? { key, at: from + 1 } : x;
+      }),
+    [key],
+  );
   // the card whose turn it is goes a beat after it's ready...
   useEffect(() => {
     const next = order[at];
@@ -118,10 +132,16 @@ function useTurns(order: string[]) {
     (slug: string) => setReady((x) => (x.key === key && x.slugs.has(slug) ? x : { key, slugs: new Set([...(x.key === key ? x.slugs : []), slug]) })),
     [key],
   );
-  // a card has settled when its turn has come (or gone by) and it's ready
+  // a card has settled when its turn has come (or gone by) and it's ready; once settled it stays so when On now's
+  // order changes (a radio night's card arriving, or the hour moving it to another station), so the cards already
+  // showing what's on never go back to waiting their turn (only one that's new to the row takes its turn)
+  const done = useRef(new Set<string>());
   const settled = (slug: string) => {
+    if (done.current.has(slug)) return true;
     const i = order.indexOf(slug);
-    return i >= 0 && slugs.has(slug) && i <= at;
+    const now = i >= 0 && slugs.has(slug) && i <= at;
+    if (now) done.current.add(slug);
+    return now;
   };
   return { settled, markReady };
 }
@@ -195,11 +215,12 @@ function OnAirCard({
   const worn = show && !!wear && loaded;
   const until = show && np?.show?.until ? new Date(np.show.until) : null;
   const on = radio.isCurrent(s.slug) && radio.status !== "idle";
-  const lineOf = (u: Date | null) => [s.network !== s.name ? s.network : null, u && !Number.isNaN(u.getTime()) ? `until ${u.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : null].filter(Boolean).join(" · ");
+  const clock = useClock();
+  const lineOf = (u: Date | null) => [s.network !== s.name ? s.network : null, clock(u) ? `until ${clock(u)}` : null].filter(Boolean).join(" · ");
   // the words of what's on, once the card has settled on it. While a new answer readies (its cover on its way) the last
   // settled words stay, so the new song pushes the old one out, never the station's own line flashing between them (the
   // navigator's review of round skeletons 2)
-  const settledNow = show && np ? (np.track ? `${np.track.artist} · ${np.track.title}` : (np.show?.name ?? s.description)) : null;
+  const settledNow = show && np ? (np.track ? `${named(np.track.artist)} · ${named(np.track.title)}` : (np.show?.name ?? s.description)) : null;
   const settledMeta = lineOf(until);
   const [kept, setKept] = useState<{ now: string; meta: string } | null>(null);
   useLayoutEffect(() => {
@@ -299,7 +320,14 @@ function OnAirFace({ card, play, i = 0 }: { card?: OnAirShown; play?: ReactNode;
     </>
   );
   return (
-    <li className={r.onAir} data-on={c?.on || undefined} data-selected={c?.look.selected || undefined} onContextMenu={c?.onMenu}>
+    <li
+      className={r.onAir}
+      data-on={c?.on || undefined}
+      data-selected={c?.look.selected || undefined}
+      onContextMenu={c?.onMenu}
+      // the station's colour, for the card's pointed-at wash
+      style={c?.s.accent ? ({ "--q": c.s.accent } as CSSProperties) : undefined}
+    >
       {/* the station's mark, shaped like an app icon, until what it's playing has a cover that has fully
           arrived; then the cover fades up under it and the mark settles into the corner */}
       <span className={r.onAirArt} data-worn={c?.worn || undefined}>
@@ -345,17 +373,28 @@ function DialLabel({ children }: { children: ReactNode }) {
 /** On now, the section rail and the dial. The window draws the page's title above it. */
 export function RadioDial({ stations, saved, disc, look, menuFor, pinsTop }: RadioDialProps) {
   const radio = useRadio();
+  // a radio night, while its shows are on: its card takes a slot in On now, after your stations, and the station it's
+  // playing this hour gives up its own card, so the same show is never on two cards (founder, 2026-12-18)
+  const tonight = useRadioNight(30_000);
+  const night = RADIO_NIGHT_BANNER_ON && tonight && nightOnAir(tonight.night, tonight.now) ? tonight : null;
+  const nightSlug = night ? nightPlaying(night.night, night.now) : null;
+  // On now's list changes only when the night comes on or goes off, or its hour moves to another station; never on
+  // the clock's own ticks (a list made afresh on every draw restarts the cards' turns)
+  const nightOn = night !== null;
   // on now: your stations, then the live ones that publish what's on, in a different order each day so
-  // the same few don't lead for weeks (the founder, 2026-11-07), six at most
+  // the same few don't lead for weeks (the founder, 2026-11-07), six at most, the night's card one of them
   const day = Math.floor(Date.now() / 86_400_000);
   const onAir = useMemo(
     () =>
       [
         ...stations.filter((s) => saved.includes(s.slug)),
         ...stations.filter((s) => !saved.includes(s.slug) && s.live && s.image && s.kicker.endsWith("Live")).sort((a, b) => dailyTurn(day, a.slug) - dailyTurn(day, b.slug)),
-      ].slice(0, 6),
-    [stations, saved, day],
+      ]
+        .filter((s) => s.slug !== nightSlug)
+        .slice(0, nightOn ? 5 : 6),
+    [stations, saved, day, nightSlug, nightOn],
   );
+  const savedOn = onAir.filter((s) => saved.includes(s.slug)).length;
   const turns = useTurns(useMemo(() => onAir.map((s) => s.slug), [onAir]));
   const sections = useMemo(() => {
     const m = new Map<string, DialStation[]>();
@@ -375,6 +414,7 @@ export function RadioDial({ stations, saved, disc, look, menuFor, pinsTop }: Rad
         pinsTop,
         onAirNow: (slug) => radio.isCurrent(slug) && radio.status !== "idle",
         playing: radio.status === "playing",
+        night: night ? { card: <RadioNightCard night={night.night} now={night.now} />, at: savedOn } : null,
       }}
     />
   );
@@ -388,6 +428,8 @@ type DialLive = Pick<RadioDialProps, "disc" | "look" | "menuFor" | "pinsTop"> & 
   markReady: (slug: string) => void;
   onAirNow: (slug: string) => boolean;
   playing: boolean;
+  /** a radio night's card while its shows are on, and its place in On now (after your stations) */
+  night?: { card: ReactNode; at: number } | null;
 };
 
 const idOf = (name: string) => `dial-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -406,9 +448,10 @@ export function RadioDialView({ live }: { live?: DialLive }) {
         <SectionHead id="on-air-head" shout="On now" />
         <ol className={r.onAirGrid}>
           {live
-            ? live.onAir.map((s) => (
-                <OnAirCard key={s.slug} s={s} look={live.look(s.slug)} disc={live.disc(s)} onMenu={live.menuFor?.(s.slug)} settled={live.settled(s.slug)} onReady={live.markReady} />
-              ))
+            ? live.onAir.flatMap((s, i) => [
+                ...(live.night && i === live.night.at ? [<li key="night" className={r.onAirNight}>{live.night.card}</li>] : []),
+                <OnAirCard key={s.slug} s={s} look={live.look(s.slug)} disc={live.disc(s)} onMenu={live.menuFor?.(s.slug)} settled={live.settled(s.slug)} onReady={live.markReady} />,
+              ]).concat(live.night && live.night.at >= live.onAir.length ? [<li key="night" className={r.onAirNight}>{live.night.card}</li>] : [])
             : ON_AIR_NAMES.map((_, i) => <OnAirFace key={i} i={i} />)}
         </ol>
       </section>

@@ -90,6 +90,12 @@ type RipProgress struct {
 	// — a MusicBrainz miss is never an error (it routes to import-anyway).
 	State   string `json:"state"`
 	Message string `json:"message,omitempty"`
+	// Kept: on a computer that sends its rips home, songs the main computer already had its own copy of and kept
+	// (send-home.go finalizeSentRip); the window says so.
+	Kept int `json:"kept,omitempty"`
+	// SendEnd: how a computer that sends its rips home finished the send, for the window's words: "sent", "had" (the
+	// main computer kept its own copy of every song), "failed", or "unsure" (its answer never came).
+	SendEnd string `json:"sendEnd,omitempty"`
 	// Structured drive/disc/permission state (Job 3) — explicit fields so the
 	// hosted panel renders the right rung without parsing Message. Always
 	// serialized (no omitempty) so consumers can rely on them being present.
@@ -208,6 +214,9 @@ type detectResult struct {
 // WAV/FLAC temp files would otherwise leak). Job 4. Safe at startup: only this
 // process creates that prefix and no rip is running yet.
 func sweepStaleRipTemp() {
+	// A receiving computer's rip not yet sent (send-home.go): kept nothing. Sends staged here go earlier, before the
+	// Wi-Fi gateway opens (sweepStagingAtStart).
+	_ = os.RemoveAll(sendOutRoot())
 	matches, _ := filepath.Glob(filepath.Join(os.TempDir(), "cassette-rip-*"))
 	for _, m := range matches {
 		if err := os.RemoveAll(m); err != nil {
@@ -819,6 +828,11 @@ func runRipJob(rel *MatchedRelease) {
 	writeRipMarker(rel)
 
 	destDir := albumDir(rel)
+	// A receiving computer rips into its own data folder and sends it home (finalizeSentRip): a rip of the same disc
+	// again carries on past what it has, anything else starts clean.
+	if satelliteOn.Load() {
+		keepOnlyRip(sendOutRoot(), destDir)
+	}
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		progUpdate(prog, func() { prog.State = "error"; prog.Message = "Cannot create album folder: " + err.Error() })
 		return
@@ -959,6 +973,10 @@ func retryFailedTracks(prog *RipProgress, rel *MatchedRelease, destDir, tmp stri
 // with the library, persists the completeness record (A5), then applies the
 // COMPLETENESS GATE (A3): a partial rip becomes "incomplete", never "done".
 func finalizeRip(prog *RipProgress, rel *MatchedRelease) {
+	if satelliteOn.Load() {
+		finalizeSentRip(prog, rel)
+		return
+	}
 	progUpdate(prog, func() { prog.CompletedTracks = countTracksInState(prog, "done") })
 	destDir := prog.LandedDir
 
@@ -1316,6 +1334,11 @@ func albumDir(rel *MatchedRelease) string {
 	if album == "" {
 		album = "Unknown Album"
 	}
+	// A receiving computer never rips into its music folders: into its own data folder, sent home, then emptied
+	// (send-home.go, finalizeSentRip).
+	if satelliteOn.Load() {
+		return filepath.Join(sendOutRoot(), artist, album)
+	}
 	return filepath.Join(sidecarMusicDir, artist, album)
 }
 
@@ -1580,6 +1603,7 @@ func handleRipReset(w http.ResponseWriter, r *http.Request) {
 			}
 			daDisc.Store(nil) // IOKit agrees it's gone → a genuine eject
 		}
+		dropRipHere() // a receiving computer's rip waiting to go home can't be finished now (send-home.go)
 		if ripFixtureMode {
 			publishRip(&RipProgress{State: "idle", Message: "Insert an audio CD to rip.",
 				DrivePresent: true, DiscPresent: false, PermissionState: "granted"})

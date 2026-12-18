@@ -16,8 +16,11 @@
 .wordArt > span {
   display: -webkit-box;
   overflow: hidden;
+  /* room for the tails (--pk-drop): its last line keeps the face's drop under it and takes it back from the margin */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
   font: 800 clamp(11px, 16cqi, 160px)/0.92 var(--pk-f-display);
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--pk-text-primary);
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

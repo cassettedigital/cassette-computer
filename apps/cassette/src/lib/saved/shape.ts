@@ -19,6 +19,7 @@
  * founder, 2026-11-08). Stations aren't saves here; they keep their own Save and live on the Radio dial.
  */
 
+import type { HourCycle } from "@/lib/clock/hour-cycle";
 import type { ImageRef } from "@discovery/cassette-kit/images";
 import type { BuyList } from "@/lib/buy/list-shape";
 
@@ -149,11 +150,13 @@ const DAY = 86_400_000;
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A clock time in the person's own clock, as the drawings write it: "4:19 pm". */
-export function clockOf(d: Date, timeZone?: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).formatToParts(d);
+/** A clock time in the person's own clock, as the drawings write it: "4:19 pm", or "16:19" where their country tells
+ *  24 hours (lib/clock, board card 1743). */
+export function clockOf(d: Date, timeZone?: string, cycle: HourCycle = "h12"): string {
+  const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hourCycle: cycle, timeZone }).formatToParts(d);
   const hour = parts.find((p) => p.type === "hour")?.value ?? "";
   const minute = parts.find((p) => p.type === "minute")?.value ?? "";
+  if (cycle === "h23") return `${hour}:${minute}`;
   const half = (parts.find((p) => p.type === "dayPeriod")?.value ?? "").toLowerCase();
   return `${hour}:${minute} ${half}`;
 }
@@ -166,8 +169,8 @@ function dayNumber(d: Date, timeZone?: string): number {
 }
 
 /** The source line in its two halves: the words, which may shorten, and the time, which never does (review W3). */
-export function sourceParts(src: Source, now: Date = new Date(), timeZone?: string): { label: string; when: string | null } | null {
-  const line = sourceLine(src, now, timeZone);
+export function sourceParts(src: Source, now: Date = new Date(), timeZone?: string, cycle: HourCycle = "h12"): { label: string; when: string | null } | null {
+  const line = sourceLine(src, now, timeZone, cycle);
   if (!line || !src.label) return null;
   const when = line.length > src.label.length ? line.slice(src.label.length + 2) : null;
   return { label: src.label, when };
@@ -178,14 +181,14 @@ export function sourceParts(src: Source, now: Date = new Date(), timeZone?: stri
  * days the day, with the time for the radio ("The Current, Fri 9:56 pm", "Discover, Thu"); older, the month and day
  * ("Discover, Nov 27"). No label, no line.
  */
-export function sourceLine(src: Source, now: Date = new Date(), timeZone?: string): string | null {
+export function sourceLine(src: Source, now: Date = new Date(), timeZone?: string, cycle: HourCycle = "h12"): string | null {
   if (!src.label) return null;
   const at = new Date(src.at);
   if (Number.isNaN(at.getTime())) return src.label;
   const days = dayNumber(now, timeZone) - dayNumber(at, timeZone);
   const local = new Date(at.toLocaleString("en-US", { timeZone }));
-  if (days <= 0) return `${src.label}, ${clockOf(at, timeZone)}`;
-  if (days <= 6) return `${src.label}, ${WEEKDAY[local.getDay()]}${src.kind === "radio" ? ` ${clockOf(at, timeZone)}` : ""}`;
+  if (days <= 0) return `${src.label}, ${clockOf(at, timeZone, cycle)}`;
+  if (days <= 6) return `${src.label}, ${WEEKDAY[local.getDay()]}${src.kind === "radio" ? ` ${clockOf(at, timeZone, cycle)}` : ""}`;
   return `${src.label}, ${MONTH[local.getMonth()]} ${local.getDate()}`;
 }
 
@@ -264,6 +267,11 @@ export function songsOfYoursCount(own: ReadonlyArray<{ title: string | null; art
   const mine = new Set(own.flatMap((o) => (o.title ? [songKey(o.artist, o.title)] : [])));
   return own.length + oursOnOwned.filter((s) => !mine.has(songKey(s.artist, s.title))).length;
 }
+
+/** "Saved songs" is pinned in Playlists only once it holds this many (the founder, 2026-12-07: "maybe a 'saved'
+ *  playlist if you had enough?"; card 1430): 15, the bar a made-for-you playlist clears (MIX_MIN_SONGS; held equal by
+ *  saved-songs-pin.test.ts). Below it, saved songs play from Saved, under Yours and Songs. */
+export const SAVED_SONGS_PIN_MIN = 15;
 
 /* ---------- the write's bodies (POST and DELETE /api/saves) ---------- */
 

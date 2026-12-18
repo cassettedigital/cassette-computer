@@ -4,7 +4,7 @@
  * otherwise the section is not drawn at all. Sits above the meter while the two run side by side.
  */
 
-import { SectionHead } from "@discovery/cassette-kit";
+import { AsWritten, SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage } from "./types";
 import a from "./album.module.css";
@@ -24,7 +24,7 @@ export function RecordWords({ p }: { p: AlbumPage }) {
             </li>
           ))}
         </ul>
-        {p.words.kept.length > 0 && <p className={a.wordsKept}>Like the rest of {p.artist}: {p.words.kept.join(", ")}</p>}
+        {p.words.kept.length > 0 && <p className={a.wordsKept}>Like the rest of <AsWritten>{p.artist}</AsWritten>: {p.words.kept.join(", ")}</p>}
       </div>
     </section>
   );

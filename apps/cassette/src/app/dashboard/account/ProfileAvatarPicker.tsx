@@ -61,6 +61,8 @@ import { HeadDisc, HeadMaker } from "./HeadMaker";
 import { leaveNow } from "./picker-leave";
 import { saveRequest } from "./picker-save";
 import styles from "./ProfileAvatarPicker.module.css";
+import { choiceGrid } from "./choice-grid";
+import { missed } from "@/lib/fetch-missed";
 
 const NOT_SAVED = "Your picture didn't save. Try again in a moment.";
 const DIDNT_UPLOAD = "Your picture didn't upload. Check your connection and try again.";
@@ -114,18 +116,6 @@ function inTime<T>(work: Promise<T>, ms: number, say: string): Promise<T> {
 }
 /** Below this column width the preview steps down to 112, and the picture sits over its keys. */
 const NARROW_PX = 520;
-/**
- * Every choice the same size, on one grid, so faces, letters, the photo and More faces line up (2026-11-27): twelve
- * across where twelve fit at 48 or more, otherwise two whole lines of six; as big as the line lets them be, at most 72,
- * and on a narrow phone's dialog smaller than 40 before they'd spill out of it (round Panes' build, review 1: 32 at least).
- */
-function choiceGrid(width: number): { cols: 12 | 6; size: number; gap: 12 | 8 } {
-  const fit = (cols: number, gap: number) => Math.floor((width - (cols - 1) * gap) / cols);
-  const cols = fit(12, 12) >= 48 ? 12 : 6;
-  // the dialog on a phone holds six faces only a step closer together (round Panes): the gap steps down before a face
-  const gap = fit(cols, 12) >= 44 ? 12 : 8;
-  return { cols, gap, size: Math.max(32, Math.min(72, fit(cols, gap))) };
-}
 
 /**
  * Where each scene's More faces column sits: in the scene's own column, a line of columns for each line of faces
@@ -163,7 +153,7 @@ const isPhotoUrl = (url: string | null): url is string => Boolean(url) && !isSti
 async function dealRemote(asks: { scene: string; skin?: string | null; cover?: boolean; n?: number }[]): Promise<HeadSpec[][] | null> {
   try {
     const res = await fetch("/api/avatar/faces", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asks }) });
-    if (!res.ok) return null;
+    if (!res.ok) return missed(res, null);
     return ((await res.json()) as { faces: HeadSpec[][] }).faces;
   } catch {
     return null;
@@ -594,7 +584,9 @@ export function ProfileAvatarPicker({
     if (!editing || !el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(([e]) => {
       const w = Math.round(e!.contentRect.width);
-      if (w >= 240) setBoxWidth(w);
+      // any real dialog's width, a 320 phone's 224 too (card #1440: below 240 it was passed over, and the choices were
+      // sized for the page's column, past the dialog's edge); only a width no dialog has is passed over
+      if (w >= 160) setBoxWidth(w);
     });
     ro.observe(el);
     return () => ro.disconnect();

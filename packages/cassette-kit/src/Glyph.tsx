@@ -4,7 +4,7 @@
  * a 2px stroke.
  *
  * - The house's own drawings, made for the website (P14): the arrow and out, the masthead's places and menu (compass,
- *   radio, book, signpost, how, devices, gear, leave), check, plus, close, search, the chevron, list, share, help and
+ *   radio, book, signpost, how, devices, leave), check, plus, close, search, the chevron, list, share, help and
  *   the rest. Radio is the transistor on every surface (D18; the founder, 2026-11-22: "I like the assymetrical radio
  *   more"); the two-reel boombox is retired.
  * - The transport (play, pause, stop, next, previous): the kit's own filled, rounded shapes (SF Symbols on the
@@ -51,11 +51,19 @@ import {
   Pencil,
   createLucideIcon,
   Disc,
+  Disc3,
+  CassetteTape,
+  Sparkle,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { PLAY } from "./play.generated";
 
 export type Concept =
+  // the format marks (the kit's Marks; Buy's store rows, the founder 2026-12-18): a record's format at a glance, and a copy
+  // that is special (an exclusive, signed or limited copy). The CD is the house's own jewel case, below.
+  | "vinyl"
+  | "cassette"
+  | "special"
   | "home"
   | "library"
   | "album"
@@ -131,6 +139,9 @@ const LUCIDE: Partial<Record<GlyphName, LucideIcon>> = {
   edit: Pencil,
   eject: Eject,
   addImage: ImagePlus,
+  vinyl: Disc3,
+  cassette: CassetteTape,
+  special: Sparkle,
 };
 
 /** The house's own drawings (the website's set, P14), at a 2px stroke on the 24 grid. */
@@ -142,6 +153,16 @@ const line = {
   strokeLinejoin: "round" as const,
 };
 const HOUSE = {
+  // a CD in its jewel case (the founder, 2026-12-18: "What if the CD is a jewel case with a CD inside?"): the square case,
+  // its hinge down the left, the disc inside, so it never reads as the round record beside it
+  cd: (
+    <g {...line}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M7 3v18" />
+      <circle cx="14" cy="12" r="4.25" />
+      <circle cx="14" cy="12" r="0.6" fill="currentColor" />
+    </g>
+  ),
   arrow: <path d="M5 12h13M13 6.5 18.5 12 13 17.5" {...line} />,
   // other people's words open here (the reading kit's quotes, design wave 5 stop 4): the opening double mark, filled,
   // drawn rather than set as a letter so its size is the quote's own and never a type size off the roles
@@ -267,12 +288,6 @@ const HOUSE = {
           <rect x="2" y="5" width="13.5" height="10" rx="1.5" />
           <path d="M1.5 18.5h15" />
           <rect x="17.5" y="9" width="5" height="11" rx="1.2" />
-        </g>
-      ),
-  gear: (
-        <g {...line}>
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
         </g>
       ),
   leave: <path d="M14 3.5h4.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H14M9.5 16.5 14 12 9.5 7.5M14 12H3.5" {...line} />,

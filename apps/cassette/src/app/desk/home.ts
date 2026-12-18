@@ -22,6 +22,7 @@ import { useDesk } from "./DeskShell";
 import type { DeskMix } from "./mixes";
 import { useSongs } from "./songs";
 import { DESK, type DeskAlbum, type OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 export const deskShelves = `${DESK}/shelves`;
 export const deskShelf = (id: string) => `${DESK}/shelves/${encodeURIComponent(id)}`;
@@ -51,7 +52,7 @@ function ask(force = false) {
       // the library on the website only looks: nothing plays there, so Home showing a record there mustn't count
       // toward its rest (api/sync/home `look`); the app, where the hub is in reach, plays what it shows
       const r = await fetch(`/api/sync/home?tz=${encodeURIComponent(tz)}${HUB_IN_REACH ? "" : "&look=1"}`, { credentials: "include" });
-      if (!r.ok) throw new Error(String(r.status));
+      if (!r.ok) throw missed(r, new Error(String(r.status)));
       return (await r.json()) as HomeAnswer;
     },
     (v) => {

@@ -222,7 +222,7 @@
 .side[data-slim] .sideFind {
   justify-content: center;
 }
-/* search is a key, not a field: a soft pill with the glass and the word, lit under the pointer */
+/* search is a key, not a field: a soft pill with the glass and its word as typed, as a key, lit under the pointer */
 .find {
   flex: 1;
   min-width: 0;
@@ -237,8 +237,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
   color: var(--pk-text-secondary);
   font: 700 13px/1 var(--pk-f-display);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: var(--key-track);
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -395,8 +394,9 @@
 .libList {
   flex: 1;
   min-height: 0;
-  margin: 0 -4px;
-  padding: 0 4px 8px;
+  /* 4px of room round the rows, where it scrolls and clips: a focused row's ring is drawn there */
+  margin: -4px -4px 0;
+  padding: 4px 4px 8px;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
@@ -404,6 +404,8 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 }
 .libItem {
+  /* the box the picture's click reaches over (below) */
+  position: relative;
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
@@ -438,8 +440,9 @@
   color: var(--pk-text-primary);
 }
 .libArt {
-  position: relative;
-  display: block;
+  /* its picture and, while its music is on, the key over it share one cell. Not a positioned box, so its reach (below)
+     is placed against the row, and its own clip doesn't hold the reach in (a clip holds only what's placed inside it) */
+  display: grid;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -453,6 +456,24 @@
 .libArt[data-kind="station"] {
   border-radius: var(--pk-shape-station);
 }
+.libArt > * {
+  grid-area: 1 / 1;
+}
+/* the row lights as one under the pointer, so it answers as one (the founder, 2026-12-15: "I get hover states but I
+   can't actually click on any of these things except to play them"): the picture's click, which selects (the side
+   view shows it), reaches the whole row, and the name (it opens its page) and the play key sit over it, their own
+   (the window's one rule, 2026-11-06: a word opens, everything else selects) */
+button.libArt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+button.libTitle,
+.libPlay {
+  position: relative;
+  z-index: 1;
+}
 .libArt img {
   width: 100%;
   height: 100%;
@@ -462,8 +483,9 @@
   font-size: 9px; /* floor: art, the lettering on a 34px library tile's own art */
 }
 .libArtKey {
-  position: absolute;
-  inset: 0;
+  /* over the picture, in its cell, and over the row's reach */
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--pk-surface-sunken) 60%, transparent);
@@ -479,9 +501,16 @@
 .libItem[data-on] .libArtKey {
   --pk-waveform-max: 16px;
 }
+/* focused from the keyboard, the picture rings the whole row, since a click anywhere on the row is the picture's: the
+   kit's ring outside the row's edge, as an On now card's (its name and its play key ring themselves). Not while songs
+   are held over it: the drop's line says where they'll go, and outranked, it would give way to the ring */
+.libItem:has(> .libArt:focus-visible):not([data-drop]) {
+  box-shadow: var(--ring);
+}
+/* and not round the picture too: the kit's root rings anything focused (taste.module.css) */
 .libArt:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: none;
 }
 .libText {
   display: grid;
@@ -636,7 +665,7 @@ button.libTitle:hover {
   font: var(--pk-t-card-title);
   font-size: 24px;
   line-height: 1.05;
-  text-transform: uppercase;
+  /* as its artist writes */
   text-wrap: balance;
 }
 .lookBy {
@@ -1219,14 +1248,45 @@ button.barMode:focus-visible {
   align-items: center;
   gap: 10px;
 }
-/* ── Home: On repeat as quick cards ── */
+/* ── Home: On repeat as quick cards, in whole rows (QuickGrid.tsx; BUG-1473, the founder, 2026-12-16: "you know me - i
+      hate an incomplete grid"; R-whole-rows, 2026-11-06: one short row says that's all there is, a short second row
+      says we stopped in the wrong place). The columns step with the page, never with how many records there are, so
+      every card is one size at a width: two across, three once three cards of 260 and their gaps fit the page (the
+      pane less its 32px gutters: a pane of 864), four once four do (1134), the widths the cards always broke at. The
+      window asks for two rows at four across (ON_REPEAT_ASK) and keeps two full rows when it has them, else one, else
+      the few there are (album.module.css .shelf is the same method) ── */
 .quickGrid {
+  --n: 2;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   gap: 10px;
   margin: 0 0 14px;
   padding: 0;
   list-style: none;
+}
+@container taste (width < 864px) {
+  .quickGrid > li:nth-child(n + 5),
+  .quickGrid:not(:has(> li:nth-child(4))) > li:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container taste (864px <= width < 1134px) {
+  .quickGrid {
+    --n: 3;
+  }
+  .quickGrid > li:nth-child(n + 7),
+  .quickGrid:not(:has(> li:nth-child(6))) > li:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container taste (width >= 1134px) {
+  .quickGrid {
+    --n: 4;
+  }
+  .quickGrid > li:nth-child(n + 9),
+  .quickGrid:not(:has(> li:nth-child(8))) > li:nth-child(n + 5) {
+    display: none;
+  }
 }
 
 /* ── Albums as a list ── */
@@ -1884,7 +1944,7 @@ button.barMode:focus-visible {
   margin: 0;
   font: var(--pk-t-page-title);
   letter-spacing: var(--pk-k-page-title);
-  text-transform: uppercase;
+  /* as its artist writes */
   overflow-wrap: anywhere;
 }
 .recordBy {
@@ -2344,36 +2404,11 @@ button.barMode:focus-visible {
   line-height: 1.5;
   color: var(--pk-text-secondary);
 }
+/* the keys' row (the kit's ActionRow) takes its width from here, so this spans the column the words set */
 .awayKeys {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
+  justify-self: stretch;
+  margin-top: var(--space-8);
 }
-.awayPrimary,
-.awaySecondary {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--pk-r-pill);
-  font: 700 14px/1 var(--pk-f-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.awayPrimary {
-  background: var(--pk-fill-selected);
-  color: var(--pk-text-on-fill);
-}
-.awaySecondary {
-  box-shadow: inset 0 0 0 1.5px var(--pk-hairline);
-  color: var(--pk-text-primary);
-}
-.awaySecondary:hover {
-  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
-}
-
 /* ── the old library's parts, inside the desk: their palette (--cs-*) re-rooted in the kit's, on the
       body (DeskShell), so the editors, pickers, croppers, settings and panels the desk still mounts,
       and their pop-ups, wear the desk's surfaces, inks, rules and corners rather than the old
@@ -2687,7 +2722,7 @@ button.barMode:focus-visible {
 .pageBarTitle {
   font: var(--pk-t-row-title);
   font-size: 18px;
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--pk-text-primary);
 }
 .pageBarBy {
@@ -3550,12 +3585,15 @@ button.addWords {
 /* ── room for the tails: the window's names held to one line hide their overflow, and the display
       face's line is shorter than its letters, so a "g" or "y" lost its tail. Each gives its line the
       face's drop underneath (the kit's --pk-drop) and takes it back from the margin, so nothing moves.
-      Last in the file so no earlier margin undoes it. The kit's own names do the same (its part sheets). ── */
+      Last in the file so no earlier margin undoes it, and as particular as any rule that sets its padding
+      (button.libTitle's padding: 0 took the room away and left the margin, so its row moved and its tails were cut).
+      The kit's own names do the same (its part sheets). ── */
 .addTitle,
 .barTitle,
 .discName,
 .discTitle,
 .libTitle,
+button.libTitle,
 .ringName,
 .onAirStation,
 .pane .atTitle,
@@ -3565,99 +3603,22 @@ button.addWords {
   margin-bottom: calc(-1 * var(--pk-drop));
 }
 
-/* a second computer (ThisComputer): the switch screen's counts, its warning key, and Home's strip that
-   says where the music comes from */
-.switchFacts {
+/* a computer that isn't the main one (ThisComputer, round satellite): Home's one line, as wide as the page under it.
+   Its picture is this computer with the main computer's light, the Devices map's own (nodeLight), on the page's paper.
+   On Devices the same line leads this computer's rows, where Add music would be */
+.line {
+  width: calc(100% - 64px);
+  max-width: 1200px;
+  margin: var(--space-12) auto 0;
+}
+.lineArt {
+  position: relative;
   display: grid;
-  gap: 10px;
-  margin: 6px 0 0;
-  max-width: 46ch;
-  text-align: left;
+  place-items: center;
 }
-.switchFacts > div {
-  display: grid;
-  grid-template-columns: 9.5em 1fr;
-  gap: 12px;
-  align-items: baseline;
+.lineArt .nodeLight {
+  border-color: var(--pk-surface-base);
 }
-.switchFacts dt {
-  font: 700 14px/1.2 var(--pk-f-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pk-text-primary);
-}
-.switchFacts dd {
-  margin: 0;
-  font: var(--pk-t-body);
-  line-height: 1.45;
-  color: var(--pk-text-secondary);
-}
-.awayWarn {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--pk-r-pill);
-  font: 700 14px/1 var(--pk-f-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  box-shadow: inset 0 0 0 1.5px var(--pk-accent-text);
-  color: var(--pk-accent-text);
-}
-.awayPrimary:disabled,
-.awaySecondary:disabled,
-.awayWarn:disabled {
-  opacity: 0.55;
-}
-.hereStrip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin: 12px 24px 0;
-  padding: 10px 14px;
-  border-radius: var(--pk-r-pill);
-  box-shadow: inset 0 0 0 1px var(--pk-hairline);
-  background: color-mix(in srgb, var(--pk-accent-text) 8%, transparent);
-}
-.hereLine {
-  flex: 1 1 24ch;
-  margin: 0;
-  font: var(--pk-t-body);
-  line-height: 1.4;
-  color: var(--pk-text-primary);
-}
-.hereNote {
-  color: var(--pk-text-secondary);
-}
-.hereLink {
-  font: 700 13px/1 var(--pk-f-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--pk-accent-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.hereKey {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--pk-r-pill);
-  font: 700 13px/1 var(--pk-f-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  background: var(--pk-fill-selected);
-  color: var(--pk-text-on-fill);
-}
-.hereClose {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--pk-r-pill);
-  font-size: 18px;
-  line-height: 1;
-  color: var(--pk-text-secondary);
-}
-.hereClose:hover {
-  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+.lineSettings {
+  margin: 0 0 var(--space-24);
 }

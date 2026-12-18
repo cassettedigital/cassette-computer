@@ -44,6 +44,12 @@ TARGET=darwin
 # notarization ticket - the updater installs nothing Gatekeeper would refuse.
 BUILT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP_OUT/Contents/Info.plist")
 [[ "$BUILT_VERSION" == "$VERSION" ]] || { echo "built app is $BUILT_VERSION but tauri.conf.json says $VERSION - rebuild first" >&2; exit 1; }
+# The app goes out as the commit it was built from, and only that one (scripts/lib/release-lock.sh, board #1173): its
+# stamp beside it must be this checkout's HEAD, the commit the release is published as.
+# shellcheck source=lib/release-lock.sh
+source "$DESKTOP_DIR/scripts/lib/release-lock.sh"
+PUBLISH_FROM="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+release_stamp_check "$APP_OUT" "$PUBLISH_FROM"
 echo "==> Checking the notarization staple on the built app…"
 xcrun stapler validate "$APP_OUT"
 
@@ -95,7 +101,7 @@ echo "==> Uploading archive + feed manifest to R2…"
 PUBLISH_OUT=$( cd "$WEB_DIR" && pnpm dlx tsx scripts/publish-desktop-release.mts \
     --archive "$TARBALL" --sig "$TARBALL.sig" \
     --version "$VERSION" --target "$TARGET" --arch "$ARCH" \
-    ${DMG_ARGS[@]+"${DMG_ARGS[@]}"} --notes "${RELEASE_NOTES:-}" --built-from "$(git -C "$REPO_ROOT" rev-parse HEAD)" | tee /dev/stderr )
+    ${DMG_ARGS[@]+"${DMG_ARGS[@]}"} --notes "${RELEASE_NOTES:-}" --built-from "$PUBLISH_FROM" | tee /dev/stderr )
 
 rm -f "$TARBALL" "$TARBALL.sig"
 

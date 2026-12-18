@@ -22,6 +22,7 @@ import { albumHref } from "@/app/_taste/links";
 import type { AlbumPage } from "./types";
 import { BAND_COVER } from "./MoreBy";
 import a from "./album.module.css";
+import { named } from "@discovery/cassette-kit/names";
 
 export function Further({ p }: { p: AlbumPage }) {
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
@@ -41,7 +42,7 @@ export function Further({ p }: { p: AlbumPage }) {
                 key={f.slug}
                 art={<AlbumCover bare imageUrl={f.cover} title="" {...BAND_COVER} onError={() => setGone((s) => new Set(s).add(f.slug))} />}
                 title={f.title}
-                line={`${f.artist}${f.year ? ` · ${f.year}` : ""}`}
+                line={[named(f.artist), f.year].filter(Boolean).join(" · ")}
                 href={albumHref(f.slug)}
                 here={false}
               />

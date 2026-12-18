@@ -53,6 +53,9 @@ export function inAppTarget(href: string, inApp: boolean): InApp {
 
   if (path === "/") return { to: "desk", path: DESK };
   if (parts[0] === "radio" && parts.length === 1) return { to: "desk", path: `${DESK}/radio` };
+  // a radio night's own page opens in the person's browser: the window's engine can't read the stations' sound, so
+  // the night's visuals would only follow a stand-in beat there (the night's card in On now links to it)
+  if (path === "/radio/tonight") return { to: "outside", path: href };
   if (parts[0] === "radio" && parts.length === 2 && STATION.test(parts[1])) return { to: "station", slug: parts[1] };
   if (path === "/discover") return { to: "desk", path: `${DESK}/discover` };
   if (path === "/saved") return { to: "desk", path: `${DESK}/saved` };

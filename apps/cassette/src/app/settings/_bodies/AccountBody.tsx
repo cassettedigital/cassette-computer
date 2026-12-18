@@ -28,6 +28,7 @@ import { AddMusicToggle } from "@/app/dashboard/account/AddMusicToggle";
 import { SignIns } from "@/app/dashboard/account/SignIns";
 import { DiagnosticsToggle } from "@/app/dashboard/account/DiagnosticsToggle";
 import { BetaToggle } from "@/app/dashboard/account/BetaToggle";
+import { TestBuildsToggle } from "@/app/dashboard/account/TestBuildsToggle";
 import { CollapsibleField } from "@/app/dashboard/account/CollapsibleField";
 import { DeleteAccount } from "@/app/dashboard/account/DeleteAccount";
 import { SettingList, SettingsPage } from "../_parts/parts";
@@ -87,7 +88,7 @@ export function YouView({
           <CollapsibleField
             label="Password"
             find="password"
-            value={hasPassword ? "••••••••" : "Not set. You sign in with Google."}
+            value={hasPassword ? "••••••••" : `Not set. You sign in with ${data.oauth === "apple" ? "Apple" : "Google"}.`}
             action={hasPassword ? "Change" : "Add"}
             href={onWebsite}
           >
@@ -115,6 +116,8 @@ export function YouView({
         <SettingList label="Privacy and features">
           <DiagnosticsToggle initial={data.diagnosticsConsent ?? true} />
           <BetaToggle initial={data.isBetaTester} />
+          {/* the computer app's test builds: an admin's alone, and the app's alone (TestBuildsToggle) */}
+          {app && <TestBuildsToggle admin={!!data.isAdmin} />}
         </SettingList>
       </PaneSection>
 

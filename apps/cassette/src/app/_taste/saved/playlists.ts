@@ -9,6 +9,7 @@
  */
 
 import type { MenuEntry } from "@discovery/cassette-kit";
+import { missed } from "@/lib/fetch-missed";
 
 type Item = { id: string; cassette_local_id: string; removed_at?: string | null };
 type Playlist = { id: string; name: string; items?: Item[] };
@@ -18,7 +19,7 @@ const uuid = () => crypto.randomUUID();
 
 async function ops(playlistId: string, list: Array<Record<string, unknown>>): Promise<void> {
   const res = await fetch(`/api/sync/playlists/${playlistId}/ops`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ops: list }) });
-  if (!res.ok) throw new Error(`playlist ops ${res.status}`);
+  if (!res.ok) throw missed(res, new Error(`playlist ops ${res.status}`));
 }
 
 /** Put the song on a playlist; answers the new item's id, so an un-tick in the same menu can take it off again. */
@@ -31,7 +32,7 @@ async function add(playlistId: string, localId: string, mbid: string | null): Pr
 async function create(name: string): Promise<string> {
   const id = uuid();
   const res = await fetch("/api/sync/playlists", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name }) });
-  if (!res.ok) throw new Error(`new playlist ${res.status}`);
+  if (!res.ok) throw missed(res, new Error(`new playlist ${res.status}`));
   return id;
 }
 
@@ -41,7 +42,7 @@ export async function playlistTicks(song: { localId?: string; mbid?: string | nu
   const localId = song.localId?.toLowerCase();
   if (!localId || !LOCAL_ID.test(localId)) return null;
   const res = await fetch("/api/sync/playlists?include=items", { cache: "no-store" }).catch(() => null);
-  if (!res?.ok) return null;
+  if (!res?.ok) return missed(res, null);
   const data = (await res.json()) as { playlists?: Playlist[] };
   const lists = data.playlists ?? [];
   // what's on each one now: its items of this song, so an un-tick takes every copy out

@@ -36,8 +36,14 @@ function hearOf(albumId: number): Promise<Hear | null> {
   return asked;
 }
 
-/** `asking` is the record whose songs are on their way (its key shows it), `preview` plays a record in full. */
-export function useHearRecord(): { asking: number | null; preview: (albumId: number, fallback: Playable | null) => Promise<void> } {
+/** `asking` is the record whose songs are on their way (its key shows it; a set's first record), `preview` plays a
+ *  record in full, `previewSet` a set of records (a label's bundle) one after another, each from its start song through
+ *  the rest of it, wrapping round to the first record. */
+export function useHearRecord(): {
+  asking: number | null;
+  preview: (albumId: number, fallback: Playable | null) => Promise<void>;
+  previewSet: (albumIds: number[]) => Promise<void>;
+} {
   const player = usePlayerMaybe();
   const [asking, setAsking] = useState<number | null>(null);
   const preview = useCallback(
@@ -53,5 +59,20 @@ export function useHearRecord(): { asking: number | null; preview: (albumId: num
     },
     [player],
   );
-  return { asking, preview };
+  const previewSet = useCallback(
+    async (albumIds: number[]) => {
+      if (!player || albumIds.length === 0) return;
+      const press = ++pressed;
+      const first = albumIds[0];
+      setAsking(first);
+      const hears = await Promise.all(albumIds.map(hearOf));
+      setAsking((a) => (a === first ? null : a));
+      if (press !== pressed) return;
+      // each record from its start song, then the rest of it, in the set's order
+      const queue = hears.flatMap((h) => (h ? [...h.queue.slice(h.start), ...h.queue.slice(0, h.start)] : []));
+      if (queue.length > 0) player.playList(queue, 0, { wrap: true });
+    },
+    [player],
+  );
+  return { asking, preview, previewSet };
 }

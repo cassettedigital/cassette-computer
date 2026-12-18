@@ -210,11 +210,14 @@ button.row:is(:hover, :focus-visible) :is(.rowNum, .rowLen)[data-over] {
   top: var(--pk-table-top, 0px);
   height: 34px;
   margin-bottom: 4px;
-  background: var(--pk-table-head-bg, transparent);
   font: var(--pk-t-section-label);
   letter-spacing: var(--pk-k-section-label);
   text-transform: uppercase;
   color: var(--pk-text-tertiary);
+}
+/* the page's fill only while pinned over songs; resting, none (Desktop.tsx usePinned, BUG-1474) */
+.tHead[data-pinned] {
+  background: var(--pk-table-head-bg, transparent);
 }
 .tRow {
   height: 52px;

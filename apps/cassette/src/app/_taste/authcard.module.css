@@ -1,6 +1,7 @@
 /*
- * AuthCard.tsx: the account card, one narrow column on the paper, everything in it left-aligned. No box, no stripe:
- * the title carries the card. Its title is sized to the column (the founder's D2 B, 2026-11-22): 40px on a computer,
+ * AuthCard.tsx: the account card, one narrow column on the paper, its words left-aligned. No box, no stripe: the title
+ * carries the card. A card with fields has one centre line, set by the "or": the form's key, the terms and the links
+ * under it stand in the middle (the founder's A, 2026-12-16); a card with no field keeps them at the left. Its title is sized to the column (the founder's D2 B, 2026-11-22): 40px on a computer,
  * so most titles sit on one line above the keys ("Sign in on this computer?" fills the 420px column at 404px); 30px on
  * a phone.
  */
@@ -72,11 +73,14 @@
   color: var(--ink-2);
   text-wrap: pretty;
 }
-/* a sentence said where the person commits, under the keys (the terms) */
+/* a sentence said where the person commits, under the keys (the terms); under a form, on its centre line */
 .foot {
   margin: -8px 0 0;
   font: var(--t-caption);
   color: var(--ink-3);
+}
+.card[data-fields] .foot {
+  text-align: center;
 }
 
 .card .inline {
@@ -181,18 +185,22 @@
   margin: 0;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   text-align: center;
   color: var(--ink-3);
 }
 
-/* the quiet links under the keys, in the label role, each a 44px touch. Links here carry the card's class too, so
-   they outweigh the paper's own `.root a` rule whatever order the build loads the sheets in */
+/* the quiet links under the keys, in the label role, each a 44px touch; under a form, on its centre line. Links here
+   carry the card's class too, so they outweigh the paper's own `.root a` rule whatever order the build loads the sheets
+   in */
 .links {
   margin: -10px 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
+}
+.card[data-fields] .links {
+  justify-content: center;
 }
 .card .link {
   display: inline-flex;
@@ -203,7 +211,7 @@
   background: none;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
   cursor: pointer;
   transition: color 0.2s;

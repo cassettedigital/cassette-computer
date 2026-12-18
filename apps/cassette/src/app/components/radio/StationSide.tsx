@@ -23,11 +23,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { WordArt } from "@discovery/cassette-kit";
+import { WithNames, WordArt } from "@discovery/cassette-kit";
 import type { RadioMatch, RadioNowPlaying, RadioStationPage } from "@/lib/radio/types";
 import { AGAIN_MS, edgeRefreshing, older } from "@/lib/radio/live-copy";
 import { rememberOnAir, rememberPlayed } from "./on-air-memory";
 import s from "./station-side.module.css";
+import { named } from "@discovery/cassette-kit/names";
+import { useClock } from "@/lib/clock/use-clock";
 
 /** How often a station looked into is read again while it stays in view. */
 const STATION_PAGE_MS = 30_000;
@@ -98,12 +100,6 @@ export function useStationPage(slug: string | null, song: string | null, primed 
   return slug && got?.slug === slug ? got.page : null;
 }
 
-const clock = (iso: string | null | undefined) => {
-  if (!iso) return null;
-  const t = new Date(iso);
-  return Number.isNaN(t.getTime()) ? null : t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-};
-
 /** The nearest box around `el` that scrolls (the side view's column), or null for the window. */
 function scroller(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
@@ -160,6 +156,8 @@ export function StationSide({
   classNames?: Partial<Record<"look" | "art" | "text" | "title", string>>;
 }) {
   const cx = (mine: string, theirs?: string) => (theirs ? `${mine} ${theirs}` : mine);
+  // "8:00 PM" or "20:00", in the listener's own clock (lib/clock)
+  const clock = useClock();
   // the head scrolled out of the column: the bar at its top takes over saying what station this is and what's on
   const headRef = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
@@ -179,7 +177,7 @@ export function StationSide({
   const later = (page?.live?.next ?? []).slice(0, 2);
   // the radio can hear a new song before the page catches up: never the song on now twice
   const recent = (page?.recent ?? []).filter((p) => !track || !same(p, track)).slice(0, 6);
-  const nowLine = track ? `${track.title} · ${track.artist}` : show ? [show.name, show.host ? `with ${show.host}` : null].filter(Boolean).join(" ") : null;
+  const nowLine = track ? `${named(track.title)} · ${named(track.artist)}` : show ? [show.name, show.host ? `with ${show.host}` : null].filter(Boolean).join(" ") : null;
   const like: SideStation[] =
     similar ?? (page?.similar ?? []).map((x) => ({ slug: x.slug, name: x.name, image: x.image, accent: x.accent, line: [x.sourceLabel, x.cityLabels[0]].filter(Boolean).join(" · ") }));
 
@@ -204,7 +202,7 @@ export function StationSide({
       </span>
       <div ref={headRef} className={cx(s.lookText, classNames?.text)}>
         <h2 className={cx(s.lookTitle, classNames?.title)}>{titleHref ? <Link href={titleHref}>{station.name}</Link> : station.name}</h2>
-        {station.kicker && <p className={s.lookBy}>{station.kicker}</p>}
+        {station.kicker && <p className={s.lookBy}><WithNames text={station.kicker} /></p>}
       </div>
       {keys}
 
@@ -280,7 +278,7 @@ export function StationSide({
                   <span className={s.stLikeArt} data-station-glass="">{x.image ? picture(x.image, 40) : <WordArt name={x.name} accent={x.accent} />}</span>
                   <span className={s.stLikeText}>
                     <span className={s.stLikeName}>{x.name}</span>
-                    <span className={s.stLikeLine}>{x.line}</span>
+                    <span className={s.stLikeLine}><WithNames text={x.line} /></span>
                   </span>
                 </>
               );

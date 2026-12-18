@@ -4,6 +4,7 @@
  * (--ink-e, --fill, --wash) and, where a frame paints only the player kit's (--pk-*), those.
  *
  * Selector weights: .key is one class and a look two, so a look always wins over the key.
+ * Its words go in as typed.
  */
 
 .key {
@@ -33,7 +34,6 @@
   font: var(--key-letters);
   letter-spacing: var(--key-track);
   text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -89,6 +89,12 @@
 }
 .states > * {
   grid-area: 1 / 1;
+}
+/* in a stack of keys (ActionRow's `stacked`) that hold one another's words, each key's block of states is the same
+   width and sits in the middle of its key, and the shown one starts at the block's start: their glyphs and words stand
+   on one line down the stack (an account card's Apple and Google logos: the founder's A, 2026-12-16) */
+:global([data-stacked]) .states {
+  justify-items: start;
 }
 .state {
   display: inline-flex;

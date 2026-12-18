@@ -6,13 +6,15 @@
  * their EPs and singles, live records or everything (each kind offered only when they have one; the
  * choice is remembered). A row is the title and the year; when the view mixes kinds (Everything, and EPs
  * & singles holding both) every row also says what it is, Album included, in one aligned column. The open record is marked with
- * the printer's pointing hand and shows its cover (the way into its page), its size, then two buttons
- * side by side, Preview album and the way into its reviews (or its page), always at the same height,
- * then one writer's line from that album's own reviews when one reads cleanly here (the shared inline
- * quote). Wide: beside the list, every record's view in one grid cell so nothing jumps. Phone: under its
- * row. Each row carries its record's colour (the same one its album page shows) for the hand and the
- * quote's chip. The record's two buttons are Preview album and Buy (the album page's own Buy menu, the
- * founder, 2026-11-06: "buy albums right from the artist page"); its reviews are a line under the quote.
+ * the printer's pointing hand and shows its cover and its name (each a way into its page; the founder, 2026-12-17:
+ * "instead of 'open the album' have the album name as a clickable link"), its year and size, then its keys on one row,
+ * always at the same height, then one writer's line from that album's own reviews when one reads cleanly here (the
+ * shared inline quote). Wide: beside the list, every record's view in one grid cell so nothing jumps. Phone: under its
+ * row, without the name and the year its row already shows. Each row carries its record's colour (the same one its
+ * album page shows) for the hand and the quote's chip. The record's keys are the album page's own, in its order:
+ * Preview album, Buy (the album page's own Buy menu, the founder, 2026-11-06: "buy albums right from the artist page")
+ * and Save (2026-12-17: "how nice it would be to have a save button on the album view, here"); its reviews are a line
+ * under the quote.
  *
  * A long discography opens on its best-known records (the founder, 2026-11-06: a list like David Bowie's is
  * too long to focus on). Past LONG_AT rows in the default view, only the TOP most popular studio albums show,
@@ -25,17 +27,17 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useSession } from "next-auth/react";
-import { ArrowLink } from "@/app/_taste/Button";
 import { BuyMenu, BuyWaiting } from "@/app/(taste)/album/[slug]/BuyMenu";
+import { SaveRecord } from "@/app/(taste)/album/[slug]/SaveRecord";
 import type { Surface } from "@/lib/app-surface";
 import Link from "next/link";
-import { buttonClass } from "@/app/_taste/Button";
 import { afterTap, afterView } from "./records-open";
 import { MIN_TOP, PLACE_TOP, TOP_MOST, TOP_WATCH, placeTop } from "./records-top";
 import { accentVars } from "@/app/_taste/colour";
 import { CoverArt } from "@/app/_taste/Cover";
 import { PlayKey } from "@discovery/cassette-kit/play-key";
 import { PointingHand } from "@/app/_taste/PointingHand";
+import { InlineLink } from "@/app/_taste/Button";
 import { Quote } from "@/app/_taste/Quote";
 import { SectionHead } from "@discovery/cassette-kit";
 import { Sleeve } from "@/app/_taste/Sleeve";
@@ -47,7 +49,7 @@ import { DEFAULT_VIEW, arrange, landShow, selectionLine, showOptions, showsKinds
 import type { ArtistPayload, RecordItem, RecordLine, RecordShow, RecordSort } from "../_lib/types";
 import { ViewMenu } from "./ViewMenu";
 import s from "./artist.module.css";
-import { ActionRow, Bone, Glyph } from "@discovery/cassette-kit";
+import { ActionRow, Bone, Glyph, SaveKey } from "@discovery/cassette-kit";
 
 const VIEW_KEY = "proto-taste.records-view";
 type View = { sort: RecordSort; show: RecordShow };
@@ -90,21 +92,6 @@ function Preview({ r }: { r: RecordItem }) {
   );
 }
 
-/** The way into its reviews (or its page): a plain arrow line under the quote, no longer a button. */
-function ReadLink({ r }: { r: RecordItem }) {
-  return (
-    <ArrowLink href={r.read.href} className={s.readMore}>
-      {r.read.label}
-    </ArrowLink>
-  );
-}
-
-/** The way in: the record's arrow line, or while it is on its way the line's own place, its words a bone in their type. */
-// bones: own slots (the way in's words, a bone in the arrow line's place)
-function WayIn({ r }: { r?: RecordItem }) {
-  return r ? <ReadLink r={r} /> : <span className={s.readMore}><Bone shape="text" w="9em" /></span>;
-}
-
 /** Buy: the album page's own menu, each record its own list. Signed in or out says whether the artist's own
  *  store checks out here or asks to sign in first. */
 function Buy({ r, surface }: { r: RecordItem; surface: Surface }) {
@@ -113,22 +100,68 @@ function Buy({ r, surface }: { r: RecordItem; surface: Surface }) {
   return <BuyMenu slug={r.slug} options={r.buy.options} pick={r.buy.pick} apple={r.buy.apple} signedIn={status === "authenticated"} surface={surface} />;
 }
 
-/** The record's two buttons, Preview album and Buy, always side by side on one row (the founder,
- *  2026-11-17: wrapped onto two rows of different widths they "look crazy broken"), the shared ActionRow:
- *  Buy's own name runs long ("Buy on Barnes & Noble"), so when the row can't hold both, Preview gives way
- *  first, to "Preview", then to the play glyph alone. With neither (no preview, nowhere sells it), the way
- *  into the album stands in. Given no record (inside the kit's Waiting), each key in its waiting form. */
+/** Save: the album page's own Save key for the record. The page is built once for everyone, so who is signed in comes
+ *  from the browser, as Buy's does; signed out, a press asks them to sign in and brings them back to this page. */
+function Save({ r }: { r: RecordItem }) {
+  const { status } = useSession();
+  return <SaveRecord albumId={r.id} title={r.title} signedIn={status === "authenticated"} initial={false} />;
+}
+
+const nothing = () => {};
+
+/** The record's keys, the album page's own in its order: Preview album, Buy and Save, always side by side on one row
+ *  (the founder, 2026-11-17: wrapped onto two rows of different widths they "look crazy broken"), the shared ActionRow:
+ *  Buy's own name runs long ("Buy on Barnes & Noble"), so when the row can't hold them all its keys give way in the
+ *  row's own order. Given no record (inside the kit's Waiting), each key in its waiting form. */
 function Acts({ r, surface = "web" }: { r?: RecordItem; surface?: Surface }) {
   return (
-    <div className={s.viewActs}><ActionRow>
+    <div className={s.viewActs}><ActionRow fill>
       {r ? <Preview r={r} /> : <PlayKey job="action" state="idle" verb="Preview album" short="Preview" />}
       {r ? <Buy r={r} surface={surface} /> : <BuyWaiting />}
-      {r && !r.hear && !r.buy && (
-        <Link href={albumHref(r.slug)} className={buttonClass("line")} data-give="keep">
-          Open the album
-        </Link>
-      )}
+      {r ? <Save r={r} /> : <SaveKey saved={false} onPress={nothing} name="" />}
     </ActionRow></div>
+  );
+}
+
+/** The record's name, as its artist writes it, the way into its page: whole, wrapping for every line it needs, the
+ *  kit's quiet InlineLink, its line showing when pointed at. Given no record (inside the kit's Waiting), a bone in the
+ *  name's own type. */
+function Name({ r }: { r?: RecordItem }) {
+  return (
+    <p className={s.viewName}>
+      {r ? (
+        <InlineLink href={albumHref(r.slug)} quiet>
+          {r.title}
+        </InlineLink>
+      ) : (
+        <Bone shape="text" w="55%" />
+      )}
+    </p>
+  );
+}
+
+/** The record's facts under its name: its year, its songs and its length ("1997 · 12 songs · 53 min"), whichever are
+ *  known; its room held when none is, so the keys under it stand where every record's do. */
+function Facts({ r }: { r?: RecordItem }) {
+  const facts = r ? [r.year, r.meta].filter(Boolean).join(" · ") : "";
+  return (
+    <p className={s.viewMeta}>
+      {r ? facts : <Bone shape="text" w="40%" />}
+      <FactRead r={r} after={!!facts} />
+    </p>
+  );
+}
+
+/** The way into its reviews, the last of its facts ("2002 · 13 songs · 3 reviews"; the founder, 2026-12-17: "we still
+ *  have 'read it' all over as a weird little sub-link - why??"), so nothing hangs under its keys but the writer's own
+ *  line; the kit's link in a sentence (InlineLink). With none, nothing (its name and its cover are the way into its page). */
+function FactRead({ r, after }: { r?: RecordItem; after: boolean }) {
+  if (!r?.read) return null;
+  return (
+    <>
+      {after && " · "}
+      <InlineLink href={r.read.href}>{r.read.short}</InlineLink>
+    </>
   );
 }
 
@@ -151,9 +184,12 @@ function Cover({ r, big, className, mounted }: { r: RecordItem; big: boolean; cl
   );
 }
 
-/** A record beside the list (wide). Its cover mounts once it has been pointed at or opened, and stays. Given no record
- *  (inside the kit's Waiting), its waiting form: the cover, its line and its row of keys, each in its own slot. */
-// bones: own slots (with no record, its cover and its line each a bone in its slot, its keys waiting in their row)
+/** A record beside the list (wide). Its cover mounts once it has been pointed at or opened, and stays. Every record's
+ *  view shares the panel's rows (artist.module.css .panel), so its name's row is as tall as the longest name the panel
+ *  holds and a shorter one sits on its facts: the keys stand in one place for every record, and a long name climbs.
+ *  Given no record (inside the kit's Waiting), its waiting form: the cover, its name, its line and its row of keys, each
+ *  in its own slot. */
+// bones: own slots (with no record, its cover, its name and its line each a bone in its slot, its keys waiting in their row)
 function RecordView({ r, on, mounted = false, colour, surface = "web" }: { r?: RecordItem; on: boolean; mounted?: boolean; colour?: string; surface?: Surface }) {
   return (
     <article
@@ -171,26 +207,32 @@ function RecordView({ r, on, mounted = false, colour, surface = "web" }: { r?: R
           <Bone shape="cover" />
         </span>
       )}
-      <p className={s.viewMeta}>{r ? (r.meta ?? "") : <Bone shape="text" w="40%" />}</p>
+      <Name r={r} />
+      <Facts r={r} />
       <Acts r={r} surface={surface} />
-      {r?.line && <Line l={r.line} />}
-      <WayIn r={r} />
+      <div className={s.viewMore}>{r?.line && <Line l={r.line} />}</div>
     </article>
   );
 }
 
-/** The open record under its row (phone): the row above already names it and its year. The cover with
- *  its size beside it, the two buttons, then the line. */
+/** The open record under its row (phone): the cover (the way into its page) with its size beside it, its keys, then the
+ *  line. No name and no year here: the open row right above already says both (the founder, 2026-12-17: "if the
+ *  responsive format reshapes the page into something where that second title is redundant, then we should always
+ *  drop redundancy"). The keys stand under the cover's fixed box, so they keep one place for every record. */
 function InlineRecord({ r, surface }: { r: RecordItem; surface: Surface }) {
   return (
     <>
       <div className={s.inlineTop}>
         <Cover r={r} big={false} className={s.inlineCover} mounted />
-        {r.meta && <p className={s.viewMeta}>{r.meta}</p>}
+        {(r.meta || r.read) && (
+          <p className={s.viewMeta}>
+            {r.meta}
+            <FactRead r={r} after={!!r.meta} />
+          </p>
+        )}
       </div>
       <Acts r={r} surface={surface} />
       {r.line && <Line l={r.line} />}
-      <ReadLink r={r} />
     </>
   );
 }

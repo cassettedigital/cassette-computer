@@ -36,6 +36,7 @@ import { useDesk, useDeskAccount, type DeskAccount } from "./DeskShell";
 import type { DeskAlbum, DeskData, DeskStation } from "./types";
 import a from "./away.module.css";
 import { Glyph } from "@discovery/cassette-kit";
+import { named } from "@discovery/cassette-kit/names";
 
 /* ── the app for this computer ── */
 
@@ -130,7 +131,7 @@ function shelfTiles(d: DeskData): RecordTile[] {
     title: al.title,
     // their own pick of cover first, as the app shows it; the folder's own cover lives on their computer
     cover: al.overrideCover ?? al.catalogCover,
-    meta: [al.artist, al.year].filter(Boolean).join(" · "),
+    meta: [named(al.artist), al.year].filter(Boolean).join(" · "),
   }));
 }
 

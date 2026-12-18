@@ -32,7 +32,6 @@ function MixOfYears({ shelf, onMac }: { shelf: HomeShelf; onMac: OnMac }) {
   if (!mix) return null;
   return (
     <Tile
-      disc="corner"
       art={<WordArt name={shelf.answer} accent={NOSTALGIA_ACCENT} />}
       title={shelf.shout}
       line={songs(mix.songs.length)}
@@ -171,7 +170,6 @@ export function AllShelvesRow() {
           title={[s.shout, s.answer].filter(Boolean).join(" ")}
           line={records(albums.length)}
           href={deskShelf(s.id)}
-          disc="corner"
           play={{ state: "play", label: `Play ${[s.shout, s.answer].filter(Boolean).join(" ")}`, onClick: () => playAlbums(albums) }}
         />
       ))}
@@ -221,7 +219,6 @@ export function AllShelves() {
                 title={[s.shout, s.answer].filter(Boolean).join(" ")}
                 line={s.onHome ? "On Home" : records(albums.length)}
                 href={deskShelf(s.id)}
-                disc="corner"
                 play={{ state: "play", label: `Play ${[s.shout, s.answer].filter(Boolean).join(" ")}`, onClick: () => playAlbums(albums) }}
               />
             );

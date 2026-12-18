@@ -71,6 +71,13 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   webpack: (config) => {
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"] };
+    // no saved cache where the website's config turns it off (BUG-1441: Vercel's 8 GB builder, or
+    // CASSETTE_NO_SAVED_CACHE). The window never builds on Vercel and nothing sets the flag for it, so this changes
+    // nothing it draws; it is here so the two configs stay one (next-config.test.mjs).
+    if (process.env.VERCEL || process.env.CASSETTE_NO_SAVED_CACHE) {
+      config.cache = false;
+      return config;
+    }
     // a saved cache made with another list of kit files is not used (KIT_FILES above)
     if (config.cache && typeof config.cache === "object" && config.cache.type === "filesystem") {
       config.cache.version = `${config.cache.version ?? ""}|kit-files-${KIT_FILES}`;

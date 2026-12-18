@@ -1,0 +1,4 @@
+/* SettingGroups' own sheet: a group's own rows, unfolded under it, held in from its edge so they read as the group's */
+.groupItems {
+  padding-inline-start: var(--space-24);
+}

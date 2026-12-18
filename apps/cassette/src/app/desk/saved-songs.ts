@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import type { OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 /** Cassette song ids, newest save first. */
 let saved: string[] = [];
@@ -70,7 +71,7 @@ export function useSavedSongs(): { ids: string[]; isSaved: (t: OwnedTrack) => bo
                   : { cassette_local_id: t.cassetteLocalId, event_at: at },
               ),
             }).then((r) => {
-              if (!r.ok) throw new Error(String(r.status));
+              if (!r.ok) throw missed(r, new Error(String(r.status)));
             }),
           ),
         ).catch(() => {

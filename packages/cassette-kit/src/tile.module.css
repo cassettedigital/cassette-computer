@@ -159,7 +159,9 @@
    genre line "far under its name"). A name alone (an artist with only a count) holds two lines of the row title, since
    nothing sits under it to drift. Tile marks the line it carries (data-line) */
 .grid .tile:not([data-record]):not([data-line]) .tileTitle {
-  min-height: calc(var(--hold-caption-grid) * 1.05em); /* two lines of the row title, its line 1.05 (tokens.json hold.caption) */
+  /* two lines of the row title, its line 1.05 (tokens.json hold.caption), and the room for their tails, which the
+     border box counts inside its height and the margin takes back */
+  min-height: calc(var(--hold-caption-grid) * 1.05em + var(--pk-drop));
 }
 .tileLine {
   margin-top: 2px;
@@ -172,8 +174,9 @@
 /* Every line of the title underlines, 1px under the letters. The title is clipped under its last line by
    the face's drop (the top of this file): room for the underline and a "g", short of a hidden third
    line's brackets (only an accented capital up there can show a hair, a fair trade for every tail). */
-/* a name goes to its page (a click on the picture looks): only the name underlines, under the pointer */
-a.tileLink .tileTitle:hover {
+/* a name goes to its page (a click on the picture looks): only the name underlines, under the pointer. A tile that
+   goes with no address in the page (Tile's `go`) is the same link to a person */
+:is(a.tileLink, .tileLink[data-goes]) .tileTitle:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 1px;
@@ -212,12 +215,10 @@ button.tileLink {
   outline: 2px solid var(--pk-text-primary);
   outline-offset: 3px;
 }
-/* the disc over the art, in its bottom-right corner. On a touch screen it is the phone's: always there.
-   With a pointer it is the desktop's: big in the middle of the art while the tile is pointed at (the
-   website's one hover-play, 2026-11-06; until then Spotify's bottom-right corner, 2026-10-22), and
-   "more" in the top-left, both on dark glass with light glyphs, both waiting for the pointer (or the
-   keyboard, or the music). Play is the bigger and the brighter of the two; "more" stays clear of the
-   title. */
+/* the disc over the art, in its bottom-right corner, everywhere (C-cover-play, 2026-12-15; between 2026-11-06 and
+   then it grew big into the middle of the art while a pointer was on the tile). On a touch screen it is the phone's:
+   always there. With a pointer it waits for the pointer (or the keyboard, or the music), with "more" in the top-left,
+   both in the paper glass. Play is the bigger of the two; "more" stays clear of the title. */
 /* the box is the art's square with no padding, and the disc is placed in its corner: WebKit (the
    desktop app's webview, and Safari) sizes a padded, absolutely placed aspect-ratio box short by its
    padding, which had set the disc 20px in from the corner (measured in the app, 2026-10-22) */
@@ -248,57 +249,29 @@ button.tileLink {
   .tile {
     --tile-key-inset: 10px;
   }
-  /* the play disc, big and in the middle of the art while the tile is pointed at or focused, the
-     website's one hover-play (the founder, 2026-11-06: "make the existing play disc big and centred on
-     hover"; PlayOver.tsx): about three quarters of the art, at most 64 across, over a light dimming of
-     the art. A press on it plays; a double click anywhere on the picture still plays. At rest only a
-     playing tile shows it, small in its corner as before, so the pause is at hand without covering the
-     art; pointed at, it grows into the middle like any other */
-  /* the tile sizes its key itself here (--d), and its box is all a press reaches, as it always was (--play-reach) */
+  /* the play disc in the art's bottom-right corner, small, in every state, pointed at or not, and the art undimmed
+     (C-cover-play; the founder, 2026-12-15: "Bottom right feels better to me"): it grows in where it sits. A press on
+     it plays; a double click anywhere on the picture still plays. The tile sizes its key itself here (--d), and its box
+     is all a press reaches, as it always was (--play-reach) */
   .tileDisc {
     --disc-at: var(--tile-key-inset);
-    --d: min(64px, 72%);
+    --d: var(--disc, var(--pk-play-disc-size, var(--key-row)));
     --play-reach: 0px;
   }
   .tileDisc[data-shape="circle"] {
     --disc-at: 0px;
   }
   .tileDisc > [data-play-disc] {
-    top: calc(50% - var(--d) / 2);
+    top: calc(100% - var(--disc-at) - var(--d));
     right: auto;
     bottom: auto;
-    left: calc(50% - var(--d) / 2);
+    left: calc(100% - var(--disc-at) - var(--d));
     width: var(--d);
     height: var(--d);
   }
   .tileDisc > [data-play-disc] [data-play-face] {
     width: 100%;
     height: 100%;
-  }
-  .tile[data-playing]:not(:hover, :focus-within) .tileDisc {
-    --d: var(--disc, var(--pk-play-disc-size));
-  }
-  .tile[data-playing]:not(:hover, :focus-within) .tileDisc > [data-play-disc] {
-    top: calc(100% - var(--disc-at) - var(--d));
-    left: calc(100% - var(--disc-at) - var(--d));
-  }
-  .tile:has(> .tileDisc) .tileArt::after {
-    transition: background-color 0.18s;
-  }
-  .tile:has(> .tileDisc):is(:hover, :focus-within) .tileArt::after {
-    background-color: rgba(10, 8, 6, 0.2);
-  }
-  /* the Mac app's tiles (disc="corner"): the rest of the picture shows the thing in the side view, so the
-     disc keeps to its corner, small, and the art isn't dimmed; only the disc plays */
-  .tile[data-disc="corner"] .tileDisc {
-    --d: var(--disc, var(--pk-play-disc-size));
-  }
-  .tile[data-disc="corner"] .tileDisc > [data-play-disc] {
-    top: calc(100% - var(--disc-at) - var(--d));
-    left: calc(100% - var(--disc-at) - var(--d));
-  }
-  .tile[data-disc="corner"]:has(> .tileDisc):is(:hover, :focus-within) .tileArt::after {
-    background-color: transparent;
   }
   /* the play key is PlayKey's own, over a picture, and "more" wears the same paper glass (C-cover-glass; the founder,
      2026-12-10: "Yes, all paper glass"): each colour the paper's own, the glyph in its ink. clip-path keeps the blur to
@@ -348,20 +321,26 @@ button.tileLink {
   }
   /* both wait for the pointer and grow in where they sit, on the system's spring: the one way every key over a cover
      comes in (the play disc, "more", and the website's Buy and Save, CoverActions), so nothing on a cover slides while
-     something else scales (the founder, 2026-11-25). A playing disc also moves from its corner to the middle and back */
+     something else scales (the founder, 2026-11-25). Each comes in whole, never a fade, on the key or on anything
+     holding it: a browser blurs the picture under a glass only up to the nearest thing fading round it, so a picture
+     outside a fade showed sharp through the glass until it ended, then blurred all at once (the founder, 2026-12-15:
+     "the blur POPS on ... when it's about halfway finished"). In place of the fade, the key grows from nothing on
+     `quick`'s move (transform) while it springs from springFrom of its size (scale): the two multiply, so it peaks
+     where it always did, a hair past its size, and going it shrinks to nothing and never past it. A playing disc on a
+     cover with Buy and Save (held, above) also moves from its corner to the middle and back */
   .tileDisc > button,
   .tileMore {
-    opacity: 0;
     scale: var(--motion-spring-from);
+    transform: scale(0);
     transition:
-      opacity var(--motion-quick) var(--curve-move),
       scale var(--motion-spring) var(--curve-spring),
+      transform var(--motion-quick) var(--curve-move),
       background-color var(--motion-quick) var(--curve-move);
   }
   .tileDisc > [data-play-disc] {
     transition:
-      opacity var(--motion-quick) var(--curve-move),
       scale var(--motion-spring) var(--curve-spring),
+      transform var(--motion-quick) var(--curve-move),
       top var(--motion-move) var(--curve-move),
       left var(--motion-move) var(--curve-move),
       width var(--motion-move) var(--curve-move),
@@ -373,13 +352,12 @@ button.tileLink {
   .tileDisc > button[data-busy],
   .tile:hover .tileMore,
   .tile:focus-within .tileMore {
-    opacity: 1;
     scale: 1;
+    transform: none;
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .tileDisc > [data-play-disc],
-  .tile:has(> .tileDisc) .tileArt::after {
+  .tileDisc > [data-play-disc] {
     transition: none;
   }
 }
@@ -456,18 +434,37 @@ button.tileLink {
   display: none;
 }
 /* a page or a turn: the tiles now in view come in one after another, a fade, nothing sliding (Desktop.tsx
-   cascade) */
-.shelf > li[data-in] {
-  animation: shelf-tile-in 0.36s var(--pk-ease-out, ease-out) both;
-  animation-delay: calc(var(--in, 0) * 40ms);
+   cascade). The keys over a tile's picture are never inside the fade, which would leave their glass blurring nothing
+   until it ended: a key showing (a playing tile's disc, the disc and "more" on a touch screen) grows in with its tile,
+   as any key over a cover comes in (above) */
+.shelf > li[data-in] > :not(.tileDisc, .tileMoreAt, .tileOverAt) {
+  animation: shelf-tile-in 0.36s var(--pk-ease-out, ease-out) calc(var(--in, 0) * 40ms) both;
+}
+.shelf > li[data-in] > .tileDisc > button,
+.shelf > li[data-in] > .tileMoreAt > .tileMore {
+  animation:
+    shelf-key-grow var(--motion-quick) var(--curve-move) calc(var(--in, 0) * 40ms) backwards,
+    shelf-key-spring var(--motion-spring) var(--curve-spring) calc(var(--in, 0) * 40ms) backwards;
 }
 @keyframes shelf-tile-in {
   from {
     opacity: 0;
   }
 }
+@keyframes shelf-key-grow {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes shelf-key-spring {
+  from {
+    scale: var(--motion-spring-from);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .shelf > li[data-in] {
+  .shelf > li[data-in] > *,
+  .shelf > li[data-in] > .tileDisc > button,
+  .shelf > li[data-in] > .tileMoreAt > .tileMore {
     animation: none;
   }
 }
@@ -583,13 +580,23 @@ button.tileLink {
   aspect-ratio: 1;
   pointer-events: none;
 }
-/* a pointer: the cover lifts, CoverArt's one hover lift, and every key over it rides up with it, growing in where it
-   sits. The tile is what's pointed at, keys included, so moving onto a key never drops the cover */
+/* a cover with its play key and Save over it (a station's song on now): Save in the top-right corner, its keys' room
+   in, so play keeps the bottom right and Buy the bottom left (the founder, 2026-12-16, card 1648: "B, top right").
+   CoverActions marks Save's wrap data-save; its keys' row stands that room up from the foot, at the key's height */
+.tile:has(> .tileDisc) .tileOverAt [data-save] > button {
+  position: absolute;
+  right: 0;
+  bottom: calc(100cqw - 2 * var(--space-8) - var(--key-action));
+}
+/* a pointer on a tile that opens something (a record, a playlist, a song a station played): the cover lifts,
+   CoverArt's one hover lift, and all that sits over it (its keys, its count, "more") rides up with it, so the play
+   disc stays on the cover's middle (BUG-1439). The tile is what's pointed at, keys included, so moving onto a key
+   never drops the cover (C-pointer) */
 @media (hover: hover) and (pointer: fine) {
-  .tile[data-record] :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
+  :is(.tile[data-record], .tile:has(> :is(a.tileLink, .tileLink[data-goes]))) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt, .tileCountAt) {
     transition: translate var(--motion-spring) var(--curve-spring);
   }
-  .tile[data-record]:is(:hover, :focus-within) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt) {
-    translate: 0 var(--cover-lift);
+  :is(.tile[data-record], .tile:has(> :is(a.tileLink, .tileLink[data-goes]))):is(:hover, :focus-within) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt, .tileCountAt) {
+    translate: 0 var(--cover-lift, -3px);
   }
 }

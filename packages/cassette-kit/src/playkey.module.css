@@ -11,7 +11,7 @@
    the box. The finger's 44 (--key-touch) reaches past a smaller room unseen (::after), so it never takes room in a row and
    no slot can push the drawing off its centre. Until BUG-1439 (the founder, 2026-12-15: the window's On repeat key sat low
    and right of its playing bars) the box itself was 44 round a 34 drawing, and every slot sized to the drawing let it
-   hang 5px out of its bottom-right corner. A host that sizes the key itself (a tile's hover-play) sets --play-reach */
+   hang 5px out of its bottom-right corner. A host that sizes the key itself (a tile's disc) sets --play-reach */
 .disc {
   position: relative;
   display: grid;

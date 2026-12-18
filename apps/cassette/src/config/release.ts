@@ -1,7 +1,7 @@
 /**
  * release — single source of truth for app-release metadata (versions, sizes,
  * requirements, download/TestFlight links, platform list) consumed by
- * PlayerSetupPane, the setup guides, and the future public /download page.
+ * Setup, /apps and the setup guides.
  *
  * Why this exists: versions/URLs were previously hardcoded per surface, which is
  * exactly what produced the dead `/download` links. One source, every surface
@@ -20,7 +20,7 @@
 export type Platform = "macos" | "ios" | "android" | "windows" | "linux";
 
 /** The Linux build out now (bundle-linux.sh's tauri.conf.json version): its download note names the file. */
-const LINUX_VERSION = "0.5.60";
+const LINUX_VERSION = "0.5.61";
 
 export type PlatformStatus = "available" | "coming_soon";
 
@@ -34,18 +34,16 @@ export type ReleaseStage = "beta" | "early";
 
 export const STAGE_WORDS: Record<ReleaseStage, string> = { beta: "Beta", early: "Early access" };
 
-/** The one line that says what Early access means, where an early build is offered. */
-export const EARLY_LINE = "Early access is newer and still rough in places. Grab it and you're helping find what breaks.";
-
 export interface PlatformRelease {
   platform: Platform;
   label: string;
   /**
-   * Its short name, set as the download itself where one names it (/apps, Setup): "Mac", "iPhone". In words, never a
-   * logo: Apple's and Microsoft's terms allow theirs only under a written license (read 2026-12-06), and their word
-   * marks only to say what an app is for.
+   * Its short name, set as the download itself where one names it (/apps, Setup): "Mac", "iPhone". Beside it on /apps,
+   * the platform's own mark (the kit's Glyph `mark`; the founder, 2026-12-18: "implement some platform icons").
    */
   name: string;
+  /** The platform's mark in the kit's Glyph. */
+  mark: "apple" | "windows" | "linux" | "android";
   status: PlatformStatus;
   stage: ReleaseStage;
   version: string | null;
@@ -63,12 +61,13 @@ export interface PlatformRelease {
 export const RELEASE: Record<Platform, PlatformRelease> = {
   macos: {
     platform: "macos",
+    mark: "apple",
     name: "Mac",
     label: "macOS",
     status: "available",
     stage: "beta",
-    version: "0.5.60", // the release whose disk image /api/desktop/download serves; bump with each published DMG
-    sizeLabel: "163 MB", // Cassette-0.5.60.dmg in the desktop bucket (162,708,162 bytes, 2026-12-15); update with the version
+    version: "0.5.61", // the release whose disk image /api/desktop/download serves; bump with each published DMG
+    sizeLabel: "163 MB", // Cassette-0.5.61.dmg in the desktop bucket (162,730,642 bytes, 2026-12-15); update with the version
     // Apple silicon only (only darwin-aarch64 is built); 13.5 is the bundled Node 24's floor.
     requirement: "Apple silicon · macOS 13.5 or later",
     // Signed-in only; redirects to the latest notarized disk image (scripts/publish-desktop-release.mts --dmg).
@@ -77,6 +76,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   ios: {
     platform: "ios",
+    mark: "apple",
     name: "iPhone",
     label: "iOS",
     stage: "beta",
@@ -90,11 +90,12 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   android: {
     platform: "android",
+    mark: "android",
     name: "Android",
     label: "Android",
     status: "available",
     stage: "early",
-    version: "0.1.114", // the APK scripts/publish-android-download.mts placed; a download only, no update feed yet
+    version: "0.1.250", // what Play's closed test holds (scripts/publish-android-play.mts)
     sizeLabel: null,
     requirement: "Android 7 or later", // the app's minSdk 24
     // Signed-in only; sends them to the Google Group that Google Play's closed test admits, then on to Play.
@@ -106,12 +107,13 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   windows: {
     platform: "windows",
+    mark: "windows",
     name: "Windows",
     label: "Windows",
     status: "available",
     stage: "early",
-    version: "0.5.60", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
-    sizeLabel: "152 MB", // Cassette_0.5.60_x64-setup.exe in the desktop bucket (151,978,192 bytes, 2026-12-15); update with the version
+    version: "0.5.61", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
+    sizeLabel: "152 MB", // Cassette_0.5.61_x64-setup.exe in the desktop bucket (151,965,408 bytes, 2026-12-15); update with the version
     requirement: "Windows 10 or 11, 64-bit",
     // Signed-in only, like macOS; redirects to the installer in the private desktop bucket.
     downloadUrl: "/api/desktop/download/windows/x86_64",
@@ -122,16 +124,18 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
   },
   linux: {
     platform: "linux",
+    mark: "linux",
     name: "Linux",
     label: "Linux",
     status: "available",
     stage: "early",
     version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
-    sizeLabel: "108 MB", // Cassette_0.5.60_amd64.deb in the desktop bucket (107,809,914 bytes, 2026-12-15); update with the version
-    // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer; x86_64 only.
+    sizeLabel: "108 MB", // Cassette_0.5.61_amd64.deb in the desktop bucket (107,808,984 bytes, 2026-12-15); update with the version
+    // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer. This line and the link below
+    // are the .deb for Intel and AMD, the one Setup and the window's Away offer; /apps offers every file and chip
+    // (LINUX_OUT, below).
     requirement: "Ubuntu 22.04 or Mint 21 and later, 64-bit",
-    // Signed-in only, like the others; redirects to the .deb in the private desktop bucket. The AppImage, for any
-    // other Linux, is at /api/desktop/download/linux/x86_64_appimage.
+    // Signed-in only, like the others; redirects to the .deb in the private desktop bucket.
     downloadUrl: "/api/desktop/download/linux/x86_64",
     setupGuide: null,
     // The .deb asks Ubuntu for mpv, FFmpeg and the disc tools, which the terminal install fetches with it.
@@ -150,13 +154,71 @@ export function buildFigures(r: PlatformRelease): string | null {
   return r.version && r.sizeLabel ? `Version ${r.version} · ${r.sizeLabel}` : null;
 }
 
-/** The two platforms the pane leads with (active targets). */
-export const PRIMARY_PLATFORMS: Platform[] = ["macos", "ios"];
+/* ── Linux: one build, three files, two chips ─────────────────────────────────────────────────────────────────────
+   The founder, 2026-12-18, after Fedora on an M1 MacBook found nothing it could install: every Linux gets its own
+   file, on Intel and AMD and on ARM, each with the one terminal line that installs it. linux-desktop.yml builds all
+   six, publish-linux-download.mts places them, and the download route hands each out by its folder. */
 
-/** Display-only, always disabled — no functional target. */
-export const COMING_SOON_PLATFORMS: Platform[] = ["android"];
+export type LinuxChip = "x86_64" | "aarch64";
+export type LinuxFormat = "deb" | "rpm" | "appimage";
 
-/** True once there's a real installable build for at least one primary platform. */
-export function anyPlatformInstallable(): boolean {
-  return PRIMARY_PLATFORMS.some((p) => RELEASE[p].downloadUrl != null);
+/** How the chips are said: the words a person knows their computer by. */
+export const LINUX_CHIP_WORDS: Record<LinuxChip, string> = { x86_64: "Intel or AMD", aarch64: "ARM" };
+
+/** The three files, each with the Linux it is for, in the order /apps offers them. */
+export const LINUX_FORMATS: { format: LinuxFormat; word: string; for: string }[] = [
+  { format: "deb", word: ".deb", for: "Ubuntu, Debian, Mint" },
+  { format: "rpm", word: ".rpm", for: "Fedora" },
+  { format: "appimage", word: "AppImage", for: "Any other Linux" },
+];
+
+/**
+ * The files out now, by chip, with each one's size where it was measured (null where it wasn't): /apps offers these
+ * and no others, so a file the release hasn't placed is never a dead link. Add a chip's files when
+ * publish-linux-download.mts places them (it prints which), with the version.
+ */
+export const LINUX_OUT: Record<LinuxChip, Partial<Record<LinuxFormat, { sizeLabel: string | null }>>> = {
+  x86_64: {
+    deb: { sizeLabel: "108 MB" }, // Cassette_0.5.61_amd64.deb (107,808,984 bytes, 2026-12-15)
+    appimage: { sizeLabel: null },
+  },
+  // the ARM files and the .rpm come with the next release, the first built by the two-machine linux-desktop.yml
+  aarch64: {},
+};
+
+/** A file's name as its build writes it: Debian's and Fedora's own ways of naming the chip. */
+export function linuxFileName(format: LinuxFormat, chip: LinuxChip, version = LINUX_VERSION): string {
+  switch (format) {
+    case "deb":
+      return `Cassette_${version}_${chip === "x86_64" ? "amd64" : "arm64"}.deb`;
+    case "rpm":
+      return `Cassette-${version}-1.${chip}.rpm`;
+    case "appimage":
+      return `Cassette_${version}_${chip === "x86_64" ? "amd64" : "aarch64"}.AppImage`;
+  }
+}
+
+/** Where the download route hands the file out (its folder in the desktop bucket: linux-<chip>[_<format>]). */
+export function linuxDownloadUrl(format: LinuxFormat, chip: LinuxChip): string {
+  return `/api/desktop/download/linux/${chip}${format === "deb" ? "" : `_${format}`}`;
+}
+
+/** The one terminal line that installs the file from the Downloads folder (runs as written in bash and zsh). */
+export function linuxInstallLine(format: LinuxFormat, chip: LinuxChip, version = LINUX_VERSION): string {
+  const file = linuxFileName(format, chip, version);
+  switch (format) {
+    case "deb":
+      return `cd ~/Downloads && sudo apt install ./${file}`;
+    case "rpm":
+      return `cd ~/Downloads && sudo dnf install ./${file}`;
+    case "appimage":
+      return `cd ~/Downloads && chmod +x ${file} && ./${file}`;
+  }
+}
+
+export type LinuxOut = typeof LINUX_OUT;
+
+/** The chips with at least one file out, Intel and AMD first. */
+export function linuxChipsOut(out: LinuxOut = LINUX_OUT): LinuxChip[] {
+  return (["x86_64", "aarch64"] as const).filter((c) => Object.keys(out[c]).length > 0);
 }

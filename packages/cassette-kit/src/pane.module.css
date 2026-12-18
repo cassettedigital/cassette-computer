@@ -4,6 +4,184 @@
  * The inks are the window's own (the kit's follow scope, which the account window and the desktop windows carry).
  */
 
+/* ── the window (PaneWindow): the rail, the pane beside it. Admin's and Account's alike (round panes frame, 2026-12-17);
+      the rail's widths are tokens.json's layout.rail and railMax, and it gives way at the layout's first break, 760 ── */
+.window {
+  --side: clamp(var(--layout-rail), 17vw, var(--layout-rail-max));
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  overflow: hidden;
+  color: var(--pk-text-primary);
+}
+
+/* ── the rail (PaneRail): on the rail's surface, no rule where it meets the pane (the change of surface marks it) ── */
+.rail {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-8) var(--space-12);
+  overflow: hidden;
+  background: var(--pk-surface-base);
+}
+.railHead {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--pk-r-control);
+  color: var(--pk-text-primary);
+  text-decoration: none;
+}
+.brand:focus-visible,
+.faceKey:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.brandMark {
+  flex: none;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  color: var(--pk-accent-text);
+}
+.brandMark > svg {
+  width: 100%;
+  height: 100%;
+}
+.railKeys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 36px;
+}
+.railNav {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-hairline) transparent;
+}
+/* where there's more of the places to scroll to, that edge fades (PaneRail reads it) */
+.railNav[data-more-end] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-48)), transparent);
+}
+.railNav[data-more-start] {
+  mask-image: linear-gradient(to top, #000 calc(100% - var(--space-48)), transparent);
+}
+.railNav[data-more-start][data-more-end] {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--space-48), #000 calc(100% - var(--space-48)), transparent);
+}
+.railFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-4);
+}
+.faceKey {
+  display: grid;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px transparent;
+  transition: box-shadow var(--motion-quick) var(--curve-move);
+}
+.faceKey:hover {
+  box-shadow: 0 0 0 2px var(--pk-hairline);
+}
+
+/* ── a phone, and any window 760 or narrower: the rail is a strip along the top (the mark, the places with their names
+      swiped sideways, the keys), and the pane takes the whole width under it ── */
+@media (max-width: 760px) {
+  .window {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .rail {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-8) max(var(--space-8), env(safe-area-inset-right, 0px)) var(--space-8) max(var(--space-4), env(safe-area-inset-left, 0px));
+  }
+  .railHead {
+    flex: none;
+    min-height: 0;
+  }
+  .brandWord {
+    display: none;
+  }
+  .railKeys {
+    order: 3;
+    flex: none;
+    min-height: 0;
+  }
+  .railNav {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: var(--space-4);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .railNav[data-more-end] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-48)), transparent);
+  }
+  .railNav[data-more-start] {
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--space-48)), transparent);
+  }
+  .railNav[data-more-start][data-more-end] {
+    mask-image: linear-gradient(to right, transparent, #000 var(--space-48), #000 calc(100% - var(--space-48)), transparent);
+  }
+  /* the groups' names stay on the wide rail; their places run on in one line, each its glyph and its name */
+  .railNav > * {
+    display: contents;
+  }
+  .railNav p {
+    display: none;
+  }
+  .railNav ul {
+    flex: none;
+    display: flex;
+    gap: var(--space-4);
+  }
+  .railNav li {
+    flex: none;
+  }
+  .railNav [role="separator"] {
+    display: none;
+  }
+  /* weighed over the kit's own row (pages.module.css .places .place), so a name keeps its whole width in the strip */
+  .railNav li > a[href] {
+    grid-template-columns: 22px max-content;
+    white-space: nowrap;
+  }
+  .railFoot {
+    order: 4;
+    flex: none;
+    padding: 0;
+  }
+}
+
 /* ── the pane: scrolls on its own; its page one gutter from the rail and from the top ── */
 .frame {
   --pane-gutter: var(--layout-edge-wide);
@@ -15,6 +193,16 @@
   padding: var(--pane-gutter) var(--pane-gutter) var(--space-48);
   scrollbar-width: thin;
   scrollbar-color: var(--pk-hairline) transparent;
+}
+/* A click answers at once (BUG-995): while the next page is on its way, this one steps back, after a beat so a quick
+   landing doesn't flicker. */
+.frame[data-pending] {
+  cursor: progress;
+}
+.frame[data-pending] > * {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity var(--motion-quick) var(--curve-fade) var(--motion-quick);
 }
 /* a window that already frames the box it gives (the desktop window's Account) keeps its own room */
 .frame[data-fill] {

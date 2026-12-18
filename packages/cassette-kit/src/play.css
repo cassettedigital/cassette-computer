@@ -9,8 +9,16 @@
  * sheen, a rim and a soft shadow, each on its paper (--pk-glass-* beside the ink in the kit's frames, --play-glass-* on the
  * taste stocks), the triangle in the paper's ink. Pressed, a squeeze; can't play, dimmed; the keyboard's ring round the
  * room; loading, a quarter of a ring in the accent turning round the room's edge on the move curve.
+ *
+ * A key in the glass comes in whole, growing from nothing (tile.module.css says how): nothing holding the glass fades,
+ * clips or masks, ever, and nor does the key. A browser blurs only up to the nearest thing fading round the glass, so
+ * a picture outside that shows sharp through the glass until it ends, then blurs all at once (the founder, 2026-12-15:
+ * "the blur POPS on"). The design check refuses a fade beside a glass key in the kit's stylesheets, and the glass-keys
+ * state plan steps every key over stripes, coming in and going.
  */
-[data-play-disc][data-on="calm"] [data-play-face]::before {
+/* a number place that is a key of its own (a window's song row: Desktop.tsx's track table) answers as the calm key */
+[data-play-disc][data-on="calm"] [data-play-face]::before,
+button:has(> [data-play-number])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -21,6 +29,16 @@
 }
 [data-play-disc][data-on="calm"]:hover [data-play-face]::before {
   scale: 1;
+}
+/* the number key's wash comes in only under a mouse: a tap on a touch screen never leaves it showing (C-pointer) */
+@media (hover: hover) and (pointer: fine) {
+  button:has(> [data-play-number]):hover::before {
+    scale: 1;
+  }
+}
+/* in the calm key's ink (its triangle keeps the accent, play.css's number place) */
+button:has(> [data-play-number]) {
+  color: var(--pk-text-primary, var(--ink-e));
 }
 [data-play-disc] [data-play-face] {
   transition: scale var(--motion-spring) var(--curve-spring);
@@ -91,11 +109,43 @@
 }
 [data-always] [data-play-glass] {
   scale: 1;
+  transform: none;
 }
 @media (hover: none) {
   [data-always][aria-hidden] {
     display: grid;
   }
+}
+/* Cassette's Buy and Save on a cover, in the glass (CoverActions, data-look="glass"): whole, never a fade, as every key
+   over a picture comes in (above). cover-actions.module.css gives every cover key its rest, its spring from springFrom
+   and when it shows, with a fade that a partner's solid keys keep; here a glass key's fade becomes the grow from
+   nothing, on the fade's own time and curve (quick's move), so the two sizes multiply as the disc's do in
+   tile.module.css. The raised rules below are a COPY of that sheet's three (BUG-1449: a few more bytes in it regroup
+   the website's stylesheets, so it stays as it is until the build stops regrouping on bytes); design.test.mjs pins
+   both copies to the original in apps/cassette/src/app/_taste/cover-actions.module.css */
+[data-look="glass"] > span > button,
+[data-look="glass"] > span > * > button {
+  opacity: 1;
+  transform: scale(0);
+  transition-property: transform, scale, background-color;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(:hover, :focus-within, :has([aria-expanded="true"])) > [data-look="glass"] > span > button,
+  :is(:hover, :focus-within, :has([aria-expanded="true"])) > [data-look="glass"] > span > * > button,
+  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"])) [data-look="glass"] > span > button,
+  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"])) [data-look="glass"] > span > * > button {
+    transform: none;
+  }
+  /* pointed at, a glass Buy or Save grows a little on the spring, as the play key over a picture does (the founder,
+     2026-12-16, card 1645: "B, grows"); every step to it pointed at, so it outweighs the cover's own size for its keys */
+  [data-look="glass"]:hover > span:hover > button:hover,
+  [data-look="glass"]:hover > span:hover > * > button:hover {
+    scale: 1.06;
+  }
+}
+[data-look="glass"][data-shown] > span > button,
+[data-look="glass"][data-shown] > span > * > button {
+  transform: none;
 }
 /* a track's number place: the row's triangle alone, in the page's accent (the record's colour made readable on the
    paper showing, --accent-ink; a page with no record colour, its paper's own, --accent-c; else the desk's tint). It stands
@@ -157,6 +207,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-play-disc] [data-play-face],
   [data-play-disc][data-on="calm"] [data-play-face]::before,
+  button:has(> [data-play-number])::before,
   [data-play-tri] {
     transition: none;
   }

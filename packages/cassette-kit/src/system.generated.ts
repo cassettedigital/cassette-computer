@@ -212,6 +212,10 @@ export const SYSTEM = {
   "hold": {
     "line": 17,
     "stackedLines": 3,
+    "nameFit": {
+      "letter": 0.45,
+      "lines": 1.8
+    },
     "growBy": 24,
     "caption": {
       "shelf": 1,
@@ -248,14 +252,14 @@ export const SYSTEM = {
         "desktop-windows"
       ],
       "frames": [
-        "apps/cassette/src/app/account/_parts/AccountWindow.tsx",
+        "packages/cassette-kit/src/Pane.tsx",
         "apps/cassette/src/app/studio/_kit/StudioWindow.tsx",
         "apps/cassette/src/app/studio/writing/_editor/WritingRoom.tsx",
-        "apps/cassette/src/app/admin/_shell/AdminWindow.tsx",
         "apps/cassette/src/app/desk/DeskShell.tsx",
         "apps/cassette/src/app/desk/ThisComputer.tsx",
         "apps/cassette/src/app/desk/Editors.tsx",
         "apps/cassette/src/app/desk/disc/DiscStates.tsx",
+        "apps/cassette/src/app/desk/devices/DeviceStates.tsx",
         "apps/cassette/src/app/proto/states/keys/page.tsx",
         "apps/cassette/src/app/proto/states/menus/page.tsx",
         "apps/cassette/src/app/preview/avatar-picker/page.tsx",
@@ -305,7 +309,7 @@ export const SYSTEM = {
       "weight": 800,
       "size": "clamp(36px, 9cqi, 108px)",
       "line": 0.86,
-      "upper": true,
+      "upper": false,
       "italic": false
     },
     "head": {
@@ -329,7 +333,7 @@ export const SYSTEM = {
       "weight": 800,
       "size": "clamp(24px, 2.6cqi, 36px)",
       "line": 0.92,
-      "upper": true,
+      "upper": false,
       "italic": false
     },
     "groupLabel": {
@@ -365,7 +369,7 @@ export const SYSTEM = {
       "weight": 700,
       "size": "21px",
       "line": 1,
-      "upper": true,
+      "upper": false,
       "italic": false
     },
     "item": {

@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 // The hub, where this page can reach one (lib/hub-origin): on the website in a regular browser the
 // drive reads offline from the start and nothing is asked.
 import { HUB_IN_REACH, hubFetch } from "@/lib/hub-origin";
+import { missed } from "@/lib/fetch-missed";
 
 export const POLL_MS = 2500;
 
@@ -114,6 +115,10 @@ export interface RipStatus {
   mediumTitle?: string;
   completedTracks: number;
   tracks?: TrackStatus[];
+  // A computer that sends its rips home (round satellite part 2): how the send ended ("had": the main computer kept
+  // its own copy of every song), and how many songs it kept its own copy of.
+  sendEnd?: "sent" | "had" | "failed" | "unsure";
+  kept?: number;
   // Album-level ownership, computed by the sidecar at detect time. ownedTrackCount
   // is how many of the disc's tracks are already in the local library;
   // alreadyInLibrary means the user already has THIS album (by release MBID or
@@ -195,7 +200,7 @@ export function useRipStatus(pollMs = POLL_MS): {
         const r = await hubFetch(`/api/rip/status.json`, {
           cache: "no-store",
         });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        if (!r.ok) throw missed(r, new Error(`HTTP ${r.status}`));
         const d = (await r.json()) as RipStatus;
         if (!cancelled) {
           setStatus(d);
@@ -247,7 +252,7 @@ export function resolveDiscCover(
     if (q.album) params.set("album", q.album);
     if (q.artist) params.set("artist", q.artist);
     p = fetch(`/api/catalog/disc-cover?${params.toString()}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : { coverUrl: null }))
+      .then((r) => (r.ok ? r.json() : missed(r, { coverUrl: null })))
       .then((d: { coverUrl: string | null }) => d.coverUrl ?? null)
       .catch(() => null);
     discCoverCache.set(key, p);
@@ -263,7 +268,7 @@ export function resolveDiscCover(
 export async function getSidecar<T>(path: string): Promise<T | null> {
   try {
     const r = await hubFetch(`${path}`, { cache: "no-store" });
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     return (await r.json()) as T;
   } catch {
     return null;

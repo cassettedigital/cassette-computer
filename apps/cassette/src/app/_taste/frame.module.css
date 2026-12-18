@@ -20,7 +20,7 @@
   margin: 0;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 /* a link in the eyebrow (the way back up): the full ink, underlined; two classes to outweigh the paper's link rule */
@@ -37,7 +37,7 @@
   margin: 0;
   font: var(--t-display);
   letter-spacing: var(--t-display-track);
-  text-transform: uppercase;
+  text-transform: var(--t-display-case);
   text-wrap: balance;
 }
 .lede {

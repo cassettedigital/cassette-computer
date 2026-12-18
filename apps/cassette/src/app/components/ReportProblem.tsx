@@ -36,7 +36,9 @@
  * SENDING: it waits for the note to be stored before saying thanks, and says so
  * plainly if it didn't get there, keeping what they wrote. Closing without
  * sending keeps the draft too (an Escape or a stray click outside shouldn't throw
- * away a paragraph); only a sent note starts the box over.
+ * away a paragraph); only a sent note starts the box over. The spine answers ok
+ * for any note it kept, whatever happens to its screenshot after, and a Try again
+ * on the same words goes under the same key, so it's never kept twice (BUG-1489).
  *
  * ONE ROW (founder, 2026-11-27: "I've always hated that the buttons are on different rows ... have 'add a
  * screenshot' aligned with 'cancel' and 'send' ... When we need to collapse it, we can always just do '+ image
@@ -49,7 +51,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionRow, Button, Dialog, Glyph, ICON, Note, Say, tokens as kit } from "@discovery/cassette-kit";
-import { submitWebFeedback } from "@/lib/diagnostics/web-report";
+import { newNoteKey, noteAttempt, submitWebFeedback, type NoteAttempt } from "@/lib/diagnostics/web-report";
 import { OPEN_FEEDBACK_EVENT, type FeedbackOpen } from "./feedback-door";
 import styles from "./ReportProblem.module.css";
 
@@ -75,6 +77,8 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
   const closing = useRef<number | null>(null);
   // a sent note starts the box over next time; an unsent draft stays
   const sentRef = useRef(false);
+  // the last try's key: Try again on the same note sends it under the same key, so it's never kept twice (BUG-1489)
+  const attemptRef = useRef<NoteAttempt | null>(null);
 
   const stopClosing = useCallback(() => {
     if (closing.current) window.clearTimeout(closing.current);
@@ -92,6 +96,7 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
 
   function reset() {
     sentRef.current = false;
+    attemptRef.current = null;
     setMessage("");
     setSent(false);
     setError("");
@@ -156,7 +161,9 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
     }
     setSending(true);
     setError("");
-    const stored = await submitWebFeedback(trimmed, { source: "feedback-form", screenshot: shot });
+    const attempt = noteAttempt(attemptRef.current, trimmed, shot, newNoteKey);
+    attemptRef.current = attempt;
+    const stored = await submitWebFeedback(trimmed, { source: "feedback-form", screenshot: shot, idempotencyKey: attempt.key });
     if (!stored) {
       setSending(false);
       setError("That didn’t send. Try again.");

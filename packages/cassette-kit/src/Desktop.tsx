@@ -21,10 +21,7 @@
  *                 pointer. Many at once, to get back into something in one click.
  *   Volume        the player's own loudness, a slim line between a quiet and a loud speaker (a Mac's
  *                 keys move the whole Mac; this moves the music). The phone leaves it to its buttons.
- *   Segmented     the one switch between a few choices: a sort, a view, a side view's tabs, a list's
- *                 filter. A thumb slides to the lit choice. `clearable` lets the lit one be pressed
- *                 again to light none (a filter that can show everything). `fill` stretches it to its
- *                 column; given `narrow` glyphs, it swaps its words for them when the words won't fit.
+ *   (Segmented, the switch between a few choices, is in Segmented.tsx with its own sheet.)
  */
 
 import { Bone } from "./Bone";
@@ -107,6 +104,8 @@ export function SongTable({
   const [dropAt, setDropAt] = useState<number | null>(null);
   const cm = useMenu();
   const body = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const pinned = usePinned(head, look === "table" && !waiting);
   const id = useId();
   const focusRow = (i: number) => body.current?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.focus();
   const onKey = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
@@ -208,7 +207,7 @@ export function SongTable({
       <span id={`${id}-help`} hidden>
         Press a song's number, or Enter, to play it. Shift or Command picks several.
       </span>
-      <div className={tb.tHead} role="row">
+      <div ref={head} className={tb.tHead} role="row" data-pinned={pinned || undefined}>
         <span role="columnheader" className={d.tNum}>
           #
         </span>
@@ -348,6 +347,39 @@ export function SongTable({
 
 /** The tiles in a shelf's view come in one after another (tile.module.css .shelf > li[data-in]): each takes its
  *  place in the order as --in, and the mark is taken off and put back so a second turn plays it again. */
+/**
+ * The song table's column heads are pinned: stopped at their sticky top with songs passing under them, not resting where
+ * they stand in the page. Only then do they wear a fill (rows.module.css): resting, they paint nothing, so the paper and
+ * the cover's shadow above show through (BUG-1474, the founder, 2026-12-16: "a filled box blocking the gradient
+ * underneath the cover on this playlist view"). Read from how far the heads sit below the table's own top, on any scroll
+ * and on a resize, a frame at most.
+ */
+function usePinned(ref: { current: HTMLElement | null }, on: boolean) {
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    const table = el?.parentElement;
+    if (!on || !el || !table) return setPinned(false);
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      setPinned(el.getBoundingClientRect().top - table.getBoundingClientRect().top > 0.5);
+    };
+    const ask = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    document.addEventListener("scroll", ask, { capture: true, passive: true });
+    window.addEventListener("resize", ask);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", ask, { capture: true });
+      window.removeEventListener("resize", ask);
+    };
+  }, [ref, on]);
+  return pinned;
+}
+
 function cascade(el: HTMLElement) {
   const view = el.getBoundingClientRect();
   let i = 0;
@@ -667,86 +699,5 @@ export function Volume({ value, onChange, label = "Volume" }: { value: number; o
       />
       <Glyph name="volumeHigh" size={ICON.small} />
     </span>
-  );
-}
-
-/* ── the segmented switch ── */
-
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-  size = "regular",
-  clearable,
-  fill,
-  narrow,
-}: {
-  value: T | null;
-  /** [value, word] or [value, word, glyph]: with a glyph the word is the spoken name and the tooltip */
-  options: Array<[T, string] | [T, string, ReactNode]>;
-  onChange: (v: T | null) => void;
-  label: string;
-  size?: "regular" | "small";
-  /** pressing the lit choice lights none */
-  clearable?: boolean;
-  /** stretch to the column's width, the choices sharing it */
-  fill?: boolean;
-  /** glyphs to show in place of the words when the column is too narrow for them */
-  narrow?: Partial<Record<T, ReactNode>>;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
-  const keys = options.map((o) => o[0]).join("|");
-  const [tight, setTight] = useState(false);
-  const hasNarrow = !!narrow;
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      // too narrow for the words: each choice's word wider than its share of the switch
-      if (hasNarrow) {
-        const words = Array.from(el.querySelectorAll<HTMLElement>("[data-word]"));
-        const need = words.reduce((n, w) => n + w.scrollWidth + 18, 6);
-        setTight(need > el.clientWidth + 1);
-      }
-      const on = el.querySelector<HTMLElement>('[aria-checked="true"]');
-      const next = on ? { x: on.offsetLeft, w: on.offsetWidth } : null;
-      setThumb((t) => (t?.x === next?.x && t?.w === next?.w ? t : next));
-    };
-    measure();
-    // the switch and each choice: a choice's width settles late (its font arrives, the window was
-    // out of sight while it was laid out), and the thumb follows it
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    el.querySelectorAll("button").forEach((b) => ro.observe(b));
-    document.fonts?.ready.then(measure).catch(() => {});
-    return () => ro.disconnect();
-  }, [value, keys, hasNarrow, tight]);
-  return (
-    <div ref={box} className={d.seg} data-size={size} data-fill={fill || undefined} data-tight={tight || undefined} role="radiogroup" aria-label={label}>
-      {/* drawn once it's measured (no fade in: a window out of sight runs no transitions, and a thumb
-          fading in from nothing stayed invisible until it was looked at) */}
-      {thumb && <i className={d.segThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" />}
-      {options.map(([v, text, glyph]) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={value === v}
-          aria-label={glyph || tight ? text : undefined}
-          title={glyph || tight ? text : undefined}
-          data-glyph={glyph ? "" : undefined}
-          onClick={() => onChange(clearable && value === v ? null : v)}
-        >
-          {glyph ?? (
-            <>
-              <span data-word="">{text}</span>
-              {narrow?.[v] && <span data-narrow="">{narrow[v]}</span>}
-            </>
-          )}
-        </button>
-      ))}
-    </div>
   );
 }

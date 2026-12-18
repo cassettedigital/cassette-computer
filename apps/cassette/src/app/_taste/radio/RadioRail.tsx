@@ -17,7 +17,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { forwardRef, useEffect, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, type AnchorHTMLAttributes, type CSSProperties } from "react";
 import { Glyph, KitProvider, tokens as kit, useMenu, type KitLinkProps, type MenuEntry, Button, PlayKey, ActionRow, SaveKey } from "@discovery/cassette-kit";
 import { useRailWide } from "@/app/_taste/PlayerDock";
 import { usePlayerMaybe } from "@/app/_taste/player";
@@ -28,6 +28,7 @@ import { useRadioNow } from "@/app/components/radio/RadioProvider";
 import { setRadioInRail } from "@/app/components/radio/rail-claim";
 import { StationSide, useStationPage, type SideSong } from "@/app/components/radio/StationSide";
 import { inPanelFrame } from "@/lib/app-surface";
+import { holdInPlace, notePresses, useOnPage } from "@/app/_taste/hold-in-place";
 import r from "./rail.module.css";
 import { giveMenu } from "@/lib/radio/give";
 
@@ -40,7 +41,7 @@ const searchFor = (x: SideSong) => `/search?q=${encodeURIComponent(`${x.artist} 
 
 const outside = (href: string) => window.open(href, "_blank", "noopener");
 
-export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | null> }) {
+export function RadioRail() {
   const radio = useRadioNow();
   const router = useRouter();
   const player = usePlayerMaybe();
@@ -53,20 +54,37 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
   // the station's colour from its mark, as the desk tints its side view (desk/Player useTint)
   const accent = useCoverAccent(on ? station!.image : null);
   const cm = useMenu();
+  const own = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setRadioInRail(on);
     return () => setRadioInRail(false);
   }, [on]);
 
-  // the page steps aside for the rail, as it does for the preview player's
-  useEffect(() => {
-    const root = rootRef.current;
+  // the page steps aside for the rail, as it does for the preview player's, holding what was pressed at its height
+  // (hold-in-place.ts): only for a station tuned or stopped by a press here, never for the rail arriving or leaving
+  // with a page (Back, Forward, a link) or a window crossing the rail's width. Before the first paint, as the
+  // player's is: a preview taking the rail over takes this off and sets its own in the same commit, and a layout
+  // effect's going always comes before the next one's setting.
+  useEffect(() => notePresses(), []);
+  const onPage = useOnPage();
+  //
+  // The frame is the rail's own parent (PageFrame draws it straight inside its root), found from the rail itself, never
+  // through the frame's ref: arriving on a new page with a station on (a link from one station's page to another's),
+  // the rail mounts in the same commit as its frame, and React fills a parent's ref only after its children's layout
+  // effects have run. Read through that ref, the frame was still empty here, so the page never stepped aside, the rail
+  // stood at no width and the corner dock kept out of its way: no radio on screen at all (BUG-1520, card #1742).
+  useLayoutEffect(() => {
+    const root = own.current?.parentElement;
     if (!on || !root) return;
     // "radio": the rail as wide as the Mac app's side column, not the video player's (taste.module.css)
+    if (onPage()) holdInPlace(root, { pressed: true });
     root.setAttribute("data-rail", "radio");
-    return () => root.removeAttribute("data-rail");
-  }, [on, rootRef]);
+    return () => {
+      if (onPage()) holdInPlace(root, { pressed: true });
+      root.removeAttribute("data-rail");
+    };
+  }, [on, onPage]);
 
   if (!on || !station) return null;
 
@@ -92,7 +110,7 @@ export function RadioRail({ rootRef }: { rootRef: RefObject<HTMLDivElement | nul
 
   return (
     <KitProvider link={KitLink}>
-      <aside className={`${kit.kit} ${kit.follow} ${r.aside}`} aria-label="Radio">
+      <aside ref={own} className={`${kit.kit} ${kit.follow} ${r.aside}`} aria-label="Radio">
         <div className={r.head}>
           {/* what the radio is doing, in the Mac app's own "Now" marker (the station's name and what's on take
               the column's top bar once its head scrolls away: components/radio/StationSide) */}

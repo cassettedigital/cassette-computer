@@ -15,7 +15,9 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { uploadLibraryFile, triggerLibraryIngest, fetchIngestStatus, fetchLibraryFolders } from "@/lib/library-remote";
+import { uploadLibraryFile, triggerLibraryIngest, fetchIngestStatus, fetchComputerStatus, fetchLibraryFolders, fetchSendStatus, sendPathsHome } from "@/lib/library-remote";
+import { sendHomeOf } from "@/app/desk/satellite-words";
+import { sendPollEnd } from "@/lib/send-poll";
 import { queueUploads } from "@/lib/library-queue";
 import { HUB_IN_REACH } from "@/lib/hub-origin";
 import type { IngestAlbum } from "@/lib/library-remote";
@@ -45,6 +47,15 @@ export type IngestState = {
   checked?: number;
   /** the records coming in, with a song each for its cover (hubs from 0.5.51) */
   albums?: IngestAlbum[];
+  /** this add is going to the main computer, from a computer that isn't it (round satellite part 2) */
+  sending?: boolean;
+  /** once it is sent: songs that landed there, and songs the main computer kept its own copy of */
+  landed?: number;
+  kept?: number;
+  /** refused at the start for being more than one send takes */
+  tooMuch?: boolean;
+  /** it ended without knowing whether the music reached the main computer (send-poll.ts) */
+  unsure?: boolean;
 };
 
 const IDLE: IngestState = {
@@ -62,6 +73,40 @@ const IDLE: IngestState = {
 };
 
 let state: IngestState = IDLE;
+
+/** What an add says when the hub can't yet say whether this is the main computer: it takes nothing. */
+export const ROLE_UNKNOWN_WORD = "Cassette is still starting. Add your music again in a moment.";
+
+/**
+ * On a computer that isn't the main one, an add goes home or nowhere (round satellite part 2; the founder 2026-12-13:
+ * "We should ONLY offer to send when we're confident we can do it"). The window tells this store what it knows
+ * (desk/ThisComputer.tsx, from the hub's status): null on the main computer, where adds go in as they always have.
+ */
+type SendHome = { main: string; canSend: boolean };
+let sendHome: SendHome | null = null;
+/** Whether sendHome is the hub's word yet. Until the hub's status arrives the window doesn't know it isn't the main
+ *  computer, so an add first asks the hub (knowRole), never takes the main computer's path on a guess (BUG-1384,
+ *  card #1535: a drop in the first seconds moved files into a receiving computer's own music folder). */
+let roleKnown = false;
+export function setSendHome(next: SendHome | null, known = true): void {
+  sendHome = next;
+  if (known) roleKnown = true;
+}
+
+/** The hub's word on what this computer is, asked now if the window hasn't heard it. False: it can't say yet. */
+async function knowRole(): Promise<boolean> {
+  if (roleKnown) return true;
+  const status = await fetchComputerStatus();
+  if (!status) return false;
+  if (!roleKnown) setSendHome(sendHomeOf(status));
+  return true;
+}
+
+/** For tests: forget the hub's word, as a window that has just opened. */
+export function forgetRoleForTest(): void {
+  sendHome = null;
+  roleKnown = false;
+}
 const listeners = new Set<() => void>();
 let busy = false;
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,6 +220,12 @@ async function pollIdentified(): Promise<void> {
  */
 export async function startIngest(files: { relPath: string; file: File }[]): Promise<void> {
   if (busy || files.length === 0) return;
+  if (HUB_IN_REACH && !(await knowRole())) {
+    void tell(ROLE_UNKNOWN_WORD);
+    return;
+  }
+  // a computer that isn't the main one takes no music in this way (its adds go home by their places, below)
+  if (sendHome) return;
   busy = true;
   if (clearTimer) clearTimeout(clearTimer);
 
@@ -187,7 +238,7 @@ export async function startIngest(files: { relPath: string; file: File }[]): Pro
     scheduleClear(9000);
     return;
   }
-  set({ phase: "uploading", album, total: files.length, uploaded: 0, failed: 0, identified: 0, queued: 0, stage: undefined, checked: 0, lookTotal: 0, albums: [] });
+  set({ phase: "uploading", sending: false, album, total: files.length, uploaded: 0, failed: 0, identified: 0, queued: 0, stage: undefined, checked: 0, lookTotal: 0, albums: [] });
 
   let uploaded = 0;
   let failed = 0;
@@ -262,7 +313,7 @@ async function askAddMode(invoke: ShellInvoke): Promise<AddMode | null> {
     const answer = await invoke<string>("plugin:dialog|message", {
       title: "Add music",
       message:
-        "Cassette keeps the music you add in its Cassette folder. Move your files there, or copy them and leave the originals where they are?\n\nCassette remembers your answer. You can change it in Settings. To play a whole library from where it already is, add its folder on your computer's page in Devices.",
+        "Cassette keeps the music you add in its Cassette folder. Move your files there, or copy them and leave the originals where they are?\n\nCassette remembers your answer. You can change it in Account. To play a whole library from where it already is, add its folder on your computer's page in Devices.",
       kind: "info",
       buttons: { YesNoCancelCustom: ["Move", "Copy", "Cancel"] },
     });
@@ -284,6 +335,16 @@ const ADD_PROGRESS_EVENT = "add-music-progress";
 export async function addPathsInApp(paths: string[]): Promise<void> {
   const invoke = shell()?.core?.invoke;
   if (!invoke || busy || paths.length === 0) return;
+  if (!(await knowRole())) {
+    void tell(ROLE_UNKNOWN_WORD);
+    return;
+  }
+  // not the main computer: a copy goes home when the main computer has said it will take it; otherwise nothing is
+  // taken (the drop's veil already said why), and nothing on this computer is ever moved
+  if (sendHome) {
+    if (sendHome.canSend) await sendHomeNow(paths);
+    return;
+  }
   // Where the Cassette folder is now (it can be moved, board #1163), and the folders Cassette reads where they
   // are, which nothing is ever moved out of. A hub too old to say leaves both to the app's own default.
   const folders = await fetchLibraryFolders();
@@ -300,7 +361,7 @@ export async function addPathsInApp(paths: string[]): Promise<void> {
   busy = true;
   if (clearTimer) clearTimeout(clearTimer);
   const album = albumFromPaths(paths);
-  set({ phase: "uploading", album, total: paths.length, uploaded: 0, failed: 0, identified: 0, queued: 0, stage: undefined, checked: 0, lookTotal: 0, albums: [] });
+  set({ phase: "uploading", sending: false, album, total: paths.length, uploaded: 0, failed: 0, identified: 0, queued: 0, stage: undefined, checked: 0, lookTotal: 0, albums: [] });
   // The app says how far it has got after every song, so the card counts up while the music goes in, not only
   // once it has all gone in.
   let stopListening: (() => void) | null = null;
@@ -345,6 +406,36 @@ export async function addPathsInApp(paths: string[]): Promise<void> {
   set({ phase: "done" });
   busy = false;
   scheduleClear();
+}
+
+/** A copy of the dropped or picked music goes to the main computer, read from disk by the hub, and the note counts it
+ *  along. Refused at the start if the main computer won't take it right then; a send cut short keeps nothing. */
+async function sendHomeNow(paths: string[]): Promise<void> {
+  busy = true;
+  if (clearTimer) clearTimeout(clearTimer);
+  set({ phase: "uploading", sending: true, album: albumFromPaths(paths), total: paths.length, uploaded: 0, failed: 0, identified: 0, queued: 0, stage: undefined, checked: 0, lookTotal: 0, albums: [], landed: undefined, kept: undefined, tooMuch: undefined, unsure: undefined });
+  const started = await sendPathsHome(paths);
+  if (!started.ok) {
+    set({ phase: "error", tooMuch: started.tooMuch });
+    busy = false;
+    scheduleClear(9000);
+    return;
+  }
+  set({ total: started.total });
+  let heard = Date.now();
+  for (;;) {
+    await sleep(1000);
+    const s = await fetchSendStatus();
+    if (s) heard = Date.now();
+    if (s?.phase === "sending") set({ uploaded: s.done, total: s.total || started.total });
+    const end = sendPollEnd(s, Date.now() - heard);
+    if (end === "wait") continue;
+    if (end === "done" && s) set({ phase: "done", uploaded: s.total, total: s.total, landed: s.landed, kept: s.kept });
+    else set({ phase: "error", unsure: end === "unsure" });
+    break;
+  }
+  busy = false;
+  scheduleClear(9000);
 }
 
 /** The app's own folder picker. Null outside the app (no picker there) or when the person cancels. */

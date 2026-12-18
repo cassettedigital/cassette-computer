@@ -20,13 +20,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tauri::{Emitter, Manager, RunEvent};
-use tauri_plugin_updater::UpdaterExt;
 
 /// Desktop device-token pairing (keychain + loopback callback catcher). The
 /// commands are invoked from the webview to pair the device and read the stored
 /// token — the client half of dropping the bundled DB credential.
 mod add_music;
 mod pairing;
+mod update_channel;
 /// What the shell needs from Windows itself (the Windows port, 2026-11-07).
 mod win;
 
@@ -1434,10 +1434,10 @@ fn log_update(msg: &str) {
 /// whether to show itself. A dev build (no configured updater) resolves to None.
 #[tauri::command]
 async fn check_for_update(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    let Ok(updater) = app.updater() else {
+    let Ok(updater) = update_channel::updater(&app) else {
         return Ok(None);
     };
-    match updater.check().await {
+    match update_channel::check(&updater).await {
         Ok(Some(update)) => {
             log_update(&format!("update {} available", update.version));
             Ok(Some(update.version))
@@ -1462,10 +1462,10 @@ static UI_READY: AtomicBool = AtomicBool::new(false);
 fn shell_update_check(app: tauri::AppHandle, say_when_nothing: bool) {
     use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
     tauri::async_runtime::spawn(async move {
-        let Ok(updater) = app.updater() else {
+        let Ok(updater) = update_channel::updater(&app) else {
             return;
         };
-        match updater.check().await {
+        match update_channel::check(&updater).await {
             Ok(Some(update)) => {
                 let version = update.version.clone();
                 log_update(&format!("update {version} available (shell check)"));
@@ -1594,9 +1594,8 @@ fn update_allowed(version: (u64, u64, u64)) -> bool {
 /// error string so the pill can surface it.
 #[tauri::command]
 async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
-    let updater = app.updater().map_err(|e| e.to_string())?;
-    let update = updater
-        .check()
+    let updater = update_channel::updater(&app).map_err(|e| e.to_string())?;
+    let update = update_channel::check(&updater)
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "no update available".to_string())?;
@@ -1832,6 +1831,8 @@ pub fn run() {
             check_for_update,
             install_update,
             restart_cassette,
+            update_channel::update_channel,
+            update_channel::set_update_channel,
         ])
         .manage(Hub(Arc::new(Mutex::new(Vec::new()))))
         .menu(menu_bar)
@@ -1883,6 +1884,8 @@ pub fn run() {
             if let Ok(res) = app.path().resource_dir() {
                 let _ = RESOURCE_ROOT.set(std::fs::canonicalize(&res).unwrap_or(res));
             }
+            // A test build's first launch keeps this computer on test builds through releases (update_channel.rs).
+            update_channel::settle_on_launch(app.handle());
             // Closing the window (red button / Cmd+W) hides it and the music keeps
             // playing, the way Music.app does (the founder, 2026-10-28 audit Q4). It
             // used to quit, which stopped the music. The window is never destroyed,

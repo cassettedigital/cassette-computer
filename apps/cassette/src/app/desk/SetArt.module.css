@@ -1,0 +1,162 @@
+/* SetArt's own sheet: the set drawn as records rather than a flat picture (a label's bundle). The flat two by two stays in
+   desk.module.css (.mixQuad), the window's sheet, until the website's set part stands apart from it (board #1637).
+
+   Depth (the founder, 2026-12-15: "restore some fun animation to the bundles on hover ... emphasize some z-depth and
+   parallax", then "even gentler and more subtle. Really nice, subtle touch ... a liiiiittttle bit of steady movement"):
+   pointed at, the set lifts as every record does (the kit tile's one lift, 3px, never one of its own: BUG-1471), leans
+   a little toward the pointer, and its four covers come apart in height, each a record in the cover's own 2px corner
+   and shadow. The higher a cover rides, the further it slides as the pointer moves, so the covers pass each other
+   (parallax), and while the pointer stays they drift slowly, each its own way, the set swaying with them. At rest it is
+   the set as drawn.
+
+   Two numbers wake it, each 0 at rest and eased to 1 on the even curve, so every move comes in and goes out together
+   and settles without a bounce: --set-awake, pointed at or reached with the keyboard, parts the covers; --set-moving,
+   pointed at only, leans, sways and drifts them. So keyboard focus shows the records apart and holds them still: it
+   never tilts or sways (2c92a3c44's promise; BUG-1471, card #1665; SetArt.motion.test.ts holds it). The drift keeps
+   time on half the kit's one long loop (--motion-tutorial). It moves only for a fine pointer with motion allowed (its
+   values are set only there, so a reduced-motion reader and a touch screen see the set as drawn). Its numbers are the
+   set's own motion, set by hand below: how far it leans, how high each cover rides, how far they part, turn and
+   drift. */
+
+@property --set-awake {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --set-moving {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --set-breath {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.depth {
+  --set-tip: 3deg; /* the most it leans toward the pointer */
+  --set-rise: 5px; /* each cover's step of height above the next */
+  --set-part: 2.5%; /* how far the covers come apart */
+  --set-turn: 1deg; /* each cover's lean */
+  --set-drift: 1.5px; /* how far a cover drifts while the pointer stays */
+  --set-sway: 0.6deg; /* how far the set sways with them */
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 900px;
+  /* the eye at the set's foot: a cover that rises grows up and out, never down over the set's name */
+  perspective-origin: 50% 100%;
+}
+
+/* the stage, the two by two: it leans toward the pointer (--px and --py run from -0.5 to 0.5 across the set; SetArt
+   eases them after the pointer) and sways with the drift, both only while pointed at (--set-moving). The tile it sits
+   in lifts it. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-cover);
+  box-shadow: var(--cover-shadow);
+  transform-style: preserve-3d;
+  rotate: y calc(var(--set-breath) * var(--set-moving) * var(--set-sway));
+  transform: rotateX(calc(var(--py, 0) * -2 * var(--set-moving) * var(--set-tip))) rotateY(calc(var(--px, 0) * 2 * var(--set-moving) * var(--set-tip)));
+}
+
+/* each cover: flush at rest, the set's outer corners the cover's; pointed at, a record of its own. --dx, --dy: the way
+   its corner parts (the lower two only sideways, clear of the name); --rank: 0 for the face record, which rides
+   highest; --lean: its turn; --fy, --fz: the way it drifts */
+.cover {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sleeve);
+  transform: translate3d(
+      calc(var(--dx) * var(--set-awake) * var(--set-part)),
+      calc(var(--dy) * var(--set-awake) * var(--set-part)),
+      calc((4 - var(--rank)) * var(--set-awake) * var(--set-rise))
+    )
+    rotate(calc(var(--lean) * var(--set-awake) * var(--set-turn)));
+  translate: 0 calc(var(--set-breath) * var(--set-moving) * var(--fy) * var(--set-drift)) calc(var(--set-breath) * var(--set-moving) * var(--fz) * var(--set-drift));
+}
+.cover:nth-child(1) {
+  --dx: -1;
+  --dy: -1;
+  --lean: -1;
+  --fy: -1;
+  --fz: 1.5;
+  border-top-left-radius: var(--r-cover);
+}
+.cover:nth-child(2) {
+  --dx: 1;
+  --dy: -1;
+  --lean: 0.6;
+  --fy: 0.6;
+  --fz: -0.8;
+  border-top-right-radius: var(--r-cover);
+}
+.cover:nth-child(3) {
+  --dx: -1;
+  --dy: 0;
+  --lean: 0.8;
+  --fy: -0.5;
+  --fz: 0.6;
+  border-bottom-left-radius: var(--r-cover);
+}
+.cover:nth-child(4) {
+  --dx: 1;
+  --dy: 0;
+  --lean: -0.6;
+  --fy: 0.8;
+  --fz: -1.2;
+  border-bottom-right-radius: var(--r-cover);
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- pointed at or reached with the keyboard: it wakes; pointed at only, it leans and drifts while the pointer stays */
+@keyframes setBreath {
+  from {
+    --set-breath: -1;
+  }
+  to {
+    --set-breath: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .depth {
+    transition:
+      --set-awake var(--motion-cover) var(--curve-move),
+      --set-moving var(--motion-cover) var(--curve-move);
+    animation: setBreath calc(var(--motion-tutorial) / 2) var(--curve-glide) infinite alternate paused;
+  }
+  :is(a:hover, a:focus-visible) .depth {
+    --set-awake: 1;
+  }
+  a:hover .depth {
+    --set-moving: 1;
+    animation-play-state: running;
+  }
+  /* apart, each cover its own corner and shadow; the set's one shadow under them goes with them */
+  .stage,
+  .cover {
+    transition:
+      border-radius var(--motion-cover) var(--curve-move),
+      box-shadow var(--motion-cover) var(--curve-move);
+  }
+  :is(a:hover, a:focus-visible) .stage {
+    box-shadow: none;
+  }
+  :is(a:hover, a:focus-visible) .cover {
+    border-radius: var(--r-cover);
+    box-shadow: var(--cover-shadow);
+  }
+}

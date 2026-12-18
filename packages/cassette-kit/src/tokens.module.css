@@ -104,7 +104,8 @@
   --pk-k-kicker: 2px;
   --pk-t-meta: 500 13px/1.3 var(--pk-f-mono);
   --pk-k-meta: 1.7px;
-  --pk-drop: 0.1em;
+  --pk-t-wordmark: 800 17px/1.05 var(--pk-f-display);
+  --pk-k-wordmark: 2.38px;
   --pk-i-small: 13px;
   --pk-i-row: 15px;
   --pk-i-control: 17px;
@@ -340,22 +341,22 @@
 .pageTitle {
   font: var(--pk-t-page-title);
   letter-spacing: var(--pk-k-page-title);
-  text-transform: uppercase;
+  /* as its artist writes */
 }
 .heroName {
   font: var(--pk-t-hero-name);
   letter-spacing: var(--pk-k-hero-name);
-  text-transform: uppercase;
+  /* as its artist writes */
 }
 .playerTitle {
   font: var(--pk-t-player-title);
   letter-spacing: var(--pk-k-player-title);
-  text-transform: uppercase;
+  /* as its artist writes */
 }
 .cardTitle {
   font: var(--pk-t-card-title);
   letter-spacing: var(--pk-k-card-title);
-  text-transform: uppercase;
+  /* as its artist writes */
 }
 .tileLabel {
   font: var(--pk-t-tile-label);

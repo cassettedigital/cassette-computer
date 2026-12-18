@@ -129,12 +129,20 @@ export function Picture({ image, original, frame, fit = "cover", sizes, square, 
     src = original!;
   }
 
+  // A picture that lands (data-lands) is marked landed by the page's early script before React starts, so the server's
+  // <img> and the browser's differ by that mark on purpose; without this, next dev's warning about it hid real
+  // hydration errors (card 1009). Next dev only: production never compares, so its pages carry none of it.
+  if (process.env.NODE_ENV !== "production" && "data-lands" in img) img.suppressHydrationWarning = true;
+
   // src goes last, after the browser has been told how to choose, so it never fetches the plain one first.
   const drawn = (
     <img
       key={source}
       ref={settle}
       {...img}
+      // the root layout's early script marks a picture that lands (data-landed, data-waited) before React is here,
+      // so those attributes differ from the server's on purpose (#1229, #1478)
+      suppressHydrationWarning={"data-lands" in img || undefined}
       loading={loading ?? (priority ? "eager" : "lazy")}
       decoding={decoding ?? "async"}
       fetchPriority={priority ? "high" : img.fetchPriority}

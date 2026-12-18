@@ -11,6 +11,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { Bone } from "./Bone";
 import { Glyph, ICON } from "./Glyph";
 import { useKitLink } from "./KitProvider";
+import { WithNames } from "./AsWritten";
 import { Disc, type TilePlay } from "./Disc";
 import s from "./station.module.css";
 
@@ -89,7 +90,7 @@ export function StationRow({
       <span className={s.stMark} data-station-glass="">{mark ?? <span className={s.stInitials}>{initials}</span>}</span>
       <span className={s.stText}>
         <span className={s.stName}>{name}</span>
-        <span className={s.stKicker}>{kicker}</span>
+        <span className={s.stKicker}><WithNames text={kicker} /></span>
         {description && <span className={s.stDesc}>{description}</span>}
       </span>
     </>

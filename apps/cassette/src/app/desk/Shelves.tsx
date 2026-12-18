@@ -36,6 +36,7 @@ import { mixCoverUrl } from "@/lib/covers/mix";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import { ArtistName } from "@/app/_taste/ArtistPicture";
 import { useSavedSongs } from "./saved-songs";
+import { SAVED_SONGS_PIN_MIN } from "@/lib/saved/shape";
 import { useHome, useOnMac } from "./home";
 import { AllShelvesRow, FeatureCard, ReachRow } from "./Reach";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
@@ -50,10 +51,11 @@ import { collectInputFiles, pickMusicInApp, startIngest, useLibraryIngest } from
 import { useCheckForNewMusic } from "@/lib/check-new-music";
 import { MusicFolders } from "@/app/components/MusicFolders";
 import { ripDoneCount } from "@/lib/rip-status";
-import { EmptyInvite, Glyph, Grid, Hero, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
+import { EmptyInvite, Glyph, Grid, Hero, WithNames, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, PlaylistArt, albumCovers, artistCovers, trackCovers } from "./Art";
 import { MixArt, MixTile } from "./MadeForYou";
+import { QuickGrid } from "./QuickGrid";
 import { deskMix, useMadeForYou } from "./mixes";
 import { useAside, useDesk, type Look } from "./DeskShell";
 import { useSavedStations } from "./saved-stations";
@@ -67,12 +69,15 @@ import { DESK, deskAlbum, deskRecordPage, deskArtist, deskArtistOf, deskPlaylist
 import { PageBar, usePageBar } from "./PageBar";
 import { useAbout } from "./Artist";
 import { DiscArt, reading, useDisc } from "./disc";
-import { useNotMain } from "./ThisComputer";
+import { ThisComputerSettings, useNotMain } from "./ThisComputer";
+import { DeviceMap } from "./device-map";
+import { askAndRemove, deviceMenu } from "./device-remove";
 import { FIRST_ROW, showsFirstRun } from "./first-run";
 import { importStatus } from "@/lib/import-status";
 import { coverArtURL } from "@/lib/playback-remote";
 import { HubPicture } from "@/app/components/HubPicture";
 import d from "./desk.module.css";
+import { named } from "@discovery/cassette-kit/names";
 
 /** The playlist with no cover of its own: the neutral record tint (CoverTint's fallback). */
 const NEUTRAL = "#6B5A44";
@@ -361,10 +366,9 @@ export function AlbumTile({ a, line, onMenu }: { a: DeskAlbum; line?: string | n
   const { track, status } = useOwned();
   return (
     <RecordTile
-      disc="corner"
       art={<Art src={albumCovers(a, 200)} sizes="200px" none={<Sleeve src={null} title={a.title} />} />}
       title={a.title}
-      line={line === undefined ? a.artist : line}
+      line={line === undefined ? named(a.artist) : line}
       href={deskAlbum(a)}
       {...look({ kind: "record", key: a.key })}
       play={disc(a)}
@@ -384,7 +388,7 @@ export function StationTile({ s, foot }: { s: DeskStation; foot?: ReactNode }) {
   const disc = useStationDisc();
   const look = useLook();
   const tune = disc(s);
-  return <Tile shape="app" disc="corner" art={<StationArt s={s} />} title={s.name} line={foot ?? s.kicker} play={tune} {...look({ kind: "station", slug: s.slug })} />;
+  return <Tile shape="app" art={<StationArt s={s} />} title={s.name} line={foot ?? s.kicker} play={tune} {...look({ kind: "station", slug: s.slug })} />;
 }
 
 /**
@@ -418,7 +422,7 @@ function StationFoot({ s, saved, like }: { s: DeskStation; saved: boolean; like:
   }
   return (
     <span className={d.stFoot}>
-      <span className={d.stFootLine}>{s.kicker}</span>
+      <span className={d.stFootLine}><WithNames text={s.kicker} /></span>
     </span>
   );
 }
@@ -445,7 +449,6 @@ export function PlaylistTile({ id, name, cover, count }: { id: string; name: str
   };
   return (
     <Tile
-      disc="corner"
       art={<PlaylistArt id={id} name={name} cover={cover} sizes="200px" mode="hover" />}
       title={name}
       line={songs(count)}
@@ -490,7 +493,7 @@ const MUSIC_FILES = ".flac,.mp3,audio/flac,audio/mpeg";
  * with one key. While something goes in, the add card takes the words' place (as Devices draws it, the
  * disc beside it), and the records land in a row of empty sleeves. The radio is under it, so there's
  * something to play in the first minute. A second computer takes no drop-ins (its music comes from the
- * main one, HereStrip above says so): it gets what has arrived and the radio.
+ * main one, Home's line above says so): it gets what has arrived and the radio.
  */
 function FirstRun() {
   const data = useDesk();
@@ -712,16 +715,16 @@ export function Home() {
       case "records": {
         const albums = onMac.records(row.records);
         if (!albums.length) return null;
-        // On repeat keeps the Mac's quick cards; the rest are shelves
+        // On repeat keeps the Mac's quick cards, in whole rows (QuickGrid); the rest are shelves
         if (row.id === "on-repeat") {
           return (
             <section key={row.id}>
               <SectionHead shout={row.shout} answer={row.answer || undefined} />
-              <ol className={d.quickGrid}>
-                {albums.slice(0, 6).map((a) => (
+              <QuickGrid>
+                {albums.map((a) => (
                   <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={onMenu} />
                 ))}
-              </ol>
+              </QuickGrid>
             </section>
           );
         }
@@ -932,7 +935,7 @@ export function Albums({ q }: { q: string }) {
   }, [list, sort]);
   const lettered = sort === "title" || sort === "artist";
   const onMenu = (e: MouseEvent, a: DeskAlbum) => cm.open(e, menu(a));
-  const tile = (a: DeskAlbum) => <AlbumTile key={a.key} a={a} line={sort === "year" ? `${a.year ?? "–"} · ${a.artist}` : a.artist} onMenu={onMenu} />;
+  const tile = (a: DeskAlbum) => <AlbumTile key={a.key} a={a} line={sort === "year" ? [a.year ?? "–", named(a.artist)].filter(Boolean).join(" · ") : named(a.artist)} onMenu={onMenu} />;
   return (
     <div className={d.page}>
       <PageHead
@@ -1133,6 +1136,7 @@ export function useDeletePlaylist() {
 export function Playlists() {
   const { playlists } = useDesk();
   const savedSongs = useSavedSongCount();
+  const pinSaved = savedSongs >= SAVED_SONGS_PIN_MIN;
   const made = useMadeForYou();
   const router = useRouter();
   const { showToast } = useShell();
@@ -1163,16 +1167,16 @@ export function Playlists() {
       />
       {/* yours first, with no label: playlists here are yours unless said otherwise (the founder,
           2026-11-06); the ones we make for you are the extra, underneath and named */}
-      {playlists.length === 0 && !savedSongs ? (
+      {playlists.length === 0 && !pinSaved ? (
         <ListsEmpty make={make} making={making} />
       ) : (
         <Grid min={168}>
           {/* Saved songs, pinned first (the founder, 12-05): Saved › Yours › Songs, the saved-songs playlist, opened like any playlist */}
-          {savedSongs > 0 && (
+          {pinSaved && (
             <Tile
               art={<WordArt name="Saved songs" accent="var(--pk-tint-neutral)" />}
               title="Saved songs"
-              line={`${savedSongs} ${savedSongs === 1 ? "song" : "songs"}`}
+              line={`${savedSongs} songs`}
               href={`${DESK}/saved-songs`}
             />
           )}
@@ -1492,105 +1496,6 @@ export function Radio() {
 
 const LIGHT_WORD = { live: "Connected", idle: "Seen today", offline: "Away" } as const;
 
-/* The map: rings around the computer (the founder, 2026-11-07, from round 2: "rings around the computer
-   looks awesome"). Every device stays on the map; its ring says when it was last seen (today, this
-   month, longer) and it draws smaller and quieter the further out it sits. No lines: distance is the
-   whole message. Laid out on a fixed 640 x 360 plan that scales with the column. */
-const PLAN = { w: 640, h: 360, x: 96, y: 180 };
-const RINGS = [
-  { r: 165, word: "Today", span: [-55, 39], one: 0 },
-  { r: 320, word: "This month", span: [-25, 14], one: -14 },
-  { r: 470, word: "Longer", span: [-16, 8], one: 4 },
-] as const;
-const DAY = 86_400_000;
-
-/** Which ring a device sits on: 0 seen today (or connected), 1 within a month, 2 longer. */
-function ringOf(dev: DeskDevice): 0 | 1 | 2 {
-  if (dev.light !== "offline") return 0;
-  const at = dev.seenAt ? Date.parse(dev.seenAt) : NaN;
-  if (Number.isNaN(at)) return dev.stale ? 2 : 1;
-  return Date.now() - at <= 31 * DAY ? 1 : 2;
-}
-
-/** When a device was last seen, in a word or two: now, today, yesterday, 10 days, 7 weeks, 3 months. */
-function seenWords(dev: DeskDevice): string {
-  if (dev.light === "live") return "now";
-  const at = dev.seenAt ? Date.parse(dev.seenAt) : NaN;
-  if (Number.isNaN(at)) return dev.light === "idle" ? "today" : "away";
-  const days = Math.floor((Date.now() - at) / DAY);
-  if (days < 1) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days`;
-  if (days < 70) return `${Math.round(days / 7)} weeks`;
-  return `${Math.round(days / 30)} months`;
-}
-
-const onRing = (r: number, deg: number) => ({ x: PLAN.x + r * Math.cos((deg * Math.PI) / 180), y: PLAN.y + r * Math.sin((deg * Math.PI) / 180) });
-const pct = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x / PLAN.w) * 100}%`, top: `${(p.y / PLAN.h) * 100}%` });
-
-function RingNode({ dev, ring, hub, selected, onSelect, onMenu, line }: { dev: DeskDevice; ring: 0 | 1 | 2 | "hub"; hub?: boolean; selected: boolean; onSelect: () => void; onMenu?: (e: MouseEvent) => void; line: string }) {
-  return (
-    <button type="button" className={d.ringNode} data-ring={ring} aria-pressed={selected} onClick={onSelect} onContextMenu={onMenu}>
-      <span className={d.ringTile}>
-        <Glyph name={dev.glyph} size={hub ? 31 : ring === 0 ? 26 : ring === 1 ? 19 : 16} />
-        {(hub || ring === 0) && <i className={d.nodeLight} data-light={dev.light} aria-hidden="true" />}
-      </span>
-      <span className={d.ringName}>{dev.name}</span>
-      <span className={d.ringWhen}>{line}</span>
-    </button>
-  );
-}
-
-function DeviceMap({ devices, selected, onSelect, onHubMenu }: { devices: DeskDevices; selected: string; onSelect: (id: string) => void; onHubMenu?: (e: MouseEvent) => void }) {
-  // each ring's devices, newest seen first (the read already sorts them so), spread over the ring's room
-  const placed = useMemo(() => {
-    const by: DeskDevice[][] = [[], [], []];
-    for (const p of devices.phones) by[ringOf(p)].push(p);
-    return by.flatMap((list, i) => {
-      const { r, span, one } = RINGS[i];
-      return list.map((p, k) => {
-        const deg = list.length === 1 ? one : span[0] + ((span[1] - span[0]) * k) / (list.length - 1);
-        return { p, ring: i as 0 | 1 | 2, pos: onRing(r, deg) };
-      });
-    });
-  }, [devices.phones]);
-  return (
-    <div className={d.rings}>
-      <svg className={d.ringsArt} viewBox={`0 0 ${PLAN.w} ${PLAN.h}`} aria-hidden="true">
-        {RINGS.map(({ r }, i) => {
-          // as much of the ring as stays inside the plan, top to bottom
-          const a = Math.min(70, (Math.asin(Math.min(1, (PLAN.h / 2 - 12) / r)) * 180) / Math.PI);
-          const s0 = onRing(r, -a);
-          const s1 = onRing(r, a);
-          return <path key={r} className={d.ringLine} data-ring={i} d={`M${s0.x} ${s0.y} A${r} ${r} 0 0 1 ${s1.x} ${s1.y}`} />;
-        })}
-      </svg>
-      {RINGS.map(({ r, word }) => {
-        const a = Math.min(70, (Math.asin(Math.min(1, (PLAN.h / 2 - 12) / r)) * 180) / Math.PI);
-        const end = onRing(r, a);
-        return (
-          <span key={word} className={d.ringWord} style={pct({ x: end.x + 8, y: end.y - 6 })} aria-hidden="true">
-            {word}
-          </span>
-        );
-      })}
-      {devices.mac && (
-        <span className={d.ringAt} style={pct(PLAN)}>
-          <RingNode dev={devices.mac} ring="hub" hub selected={selected === "mac"} onSelect={() => onSelect("mac")} onMenu={onHubMenu} line="serving" />
-          <span className={d.ringStat}>
-            {devices.albumTotal} albums · {devices.songs.toLocaleString()} songs
-          </span>
-        </span>
-      )}
-      {placed.map(({ p, ring, pos }) => (
-        <span key={p.id} className={d.ringAt} style={pct(pos)}>
-          <RingNode dev={p} ring={ring} selected={selected === p.id} onSelect={() => onSelect(p.id)} line={seenWords(p)} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /** A phone's choosing (BUG-898): its picture chooses or un-chooses the record for the phone, its name still opens it. */
 type Choosing = { chosen: Set<string>; onPick: (key: string) => void; line: (a: DeskHeld, on: boolean) => ReactNode };
 
@@ -1697,7 +1602,7 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
   const share = dev.albums != null && total ? Math.min(1, dev.albums / total) : 0;
   return (
     <section className={d.detail} aria-label={dev.name}>
-      <SectionHead shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} />
+      <SectionHead name shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} />
       <Stats size="small">
         <Stat label="Albums on it" value={dev.albums != null ? `${dev.albums} of ${total}` : "–"} />
         <Stat label="Status" value={dev.seen === "Active" ? "Connected now" : dev.seen} />
@@ -1796,7 +1701,7 @@ function MacDetail({ devices }: { devices: DeskDevices }) {
       {/* the music folder itself, one click away in the computer's own file window (the founder, 2026-11-20),
           in the app on the computer the music lives on */}
       <div className={d.detailHead}>
-        <SectionHead shout={mac?.name ?? devices.mac.name} answer="this computer" />
+        <SectionHead name shout={mac?.name ?? devices.mac.name} answer={notMain ? "main computer" : "this computer"} />
         {SIDECAR_SAME_ORIGIN && !notMain && (
           <Button look="line" onClick={() => void revealLibrary().then((ok) => !ok && showToast("Couldn't open your music folder.", { variant: "error" }))} title="Your music folder">
             {revealWord()}
@@ -1921,12 +1826,28 @@ function AddMusicRow() {
   );
 }
 
-export function Devices({ devices }: { devices: DeskDevices | null }) {
+export function Devices({ devices: given }: { devices: DeskDevices | null }) {
+  const notMain = useNotMain();
+  const router = useRouter();
   const [selected, setSelected] = useState("mac");
+  // a device removed here leaves the map at once, before the next read confirms it
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const devices = useMemo(() => (given && gone.size ? { ...given, phones: given.phones.filter((p) => !gone.has(p.id)) } : given), [given, gone]);
   const pick = devices?.phones.find((p) => p.id === selected) ?? null;
   const { showToast } = useShell();
   const check = useCheckForNewMusic(showToast);
   const hubMenu = useMenu();
+  // every other device's right-click: Remove device…, behind the computer's own alert (device-remove.ts)
+  const remove = async (dev: Pick<DeskDevice, "id" | "name" | "platform" | "signedIn">) => {
+    const done = await askAndRemove(dev);
+    if (!done) return;
+    if (!done.ok) return showToast(done.message, { variant: "error" });
+    setGone((was) => new Set(was).add(dev.id));
+    setSelected((was) => (was === dev.id ? "mac" : was));
+    showToast(`Removed ${dev.name}`);
+    router.refresh();
+  };
+  const onDeviceMenu = (e: MouseEvent, dev: DeskDevice) => hubMenu.open(e, deviceMenu(dev, (x) => void remove(x)));
   // the computer's right-click (the founder, 2026-11-23): look for new music now, in every folder
   const onHubMenu = (e: MouseEvent) =>
     hubMenu.open(e, [
@@ -1943,12 +1864,13 @@ export function Devices({ devices }: { devices: DeskDevices | null }) {
   return (
     <div className={d.page}>
       <PageHead title="Devices" />
-      <AddMusicRow />
+      {/* a computer that isn't the main one takes no music in (the hub refuses it): its own rows instead (BUG-1369) */}
+      {notMain ? <ThisComputerSettings /> : <AddMusicRow />}
       {!devices ? (
         <p className={d.quiet}>No devices yet.</p>
       ) : (
         <>
-          <DeviceMap devices={devices} selected={selected} onSelect={setSelected} onHubMenu={onHubMenu} />
+          <DeviceMap devices={devices} selected={selected} onSelect={setSelected} onHubMenu={onHubMenu} onDeviceMenu={onDeviceMenu} />
           {hubMenu.menu}
           {pick ? <DeviceDetail dev={pick} devices={devices} /> : <MacDetail devices={devices} />}
         </>

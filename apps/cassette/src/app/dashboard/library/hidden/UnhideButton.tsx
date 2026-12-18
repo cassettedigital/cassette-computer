@@ -10,6 +10,7 @@ import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@discovery/cassette-kit";
+import { missed } from "@/lib/fetch-missed";
 
 export function UnhideButton({ groupKey }: { groupKey: string }) {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function UnhideButton({ groupKey }: { groupKey: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scope: "album", group_key: groupKey }),
       });
-      if (!res.ok) throw new Error("unhide failed");
+      if (!res.ok) throw missed(res, new Error("unhide failed"));
       router.refresh();
     } catch {
       setFailed(true);

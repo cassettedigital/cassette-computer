@@ -16,6 +16,8 @@ fn main() {
                 "install_update",
                 "add_music",
                 "restart_cassette",
+                "update_channel",
+                "set_update_channel",
             ]),
         ),
     )

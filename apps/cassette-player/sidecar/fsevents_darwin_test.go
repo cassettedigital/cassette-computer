@@ -19,6 +19,8 @@ func TestWatchMusicDirSeesANewFile(t *testing.T) {
 	if !watchMusicDir(dir) {
 		t.Fatal("the change watch didn't start")
 	}
+	// ended before the folder goes, so its removal is never a notice a later test hears (the fourth security read)
+	t.Cleanup(stopMusicDirWatches)
 	for len(musicDirEvents) > 0 {
 		<-musicDirEvents
 	}

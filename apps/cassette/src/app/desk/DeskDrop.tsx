@@ -28,6 +28,8 @@ import { DESK } from "./types";
 import { useDesk } from "./DeskShell";
 import { showsFirstRun } from "./first-run";
 import { rereadLibrary } from "./songs";
+import { dropWords, sendFailedWord, sendHomeOf, sendNoteWords, sendUnsureWord } from "./satellite-words";
+import { useThisComputer } from "./ThisComputer";
 import d from "./desk.module.css";
 
 export function DeskDrop({ quietOn }: { quietOn: string }) {
@@ -36,13 +38,19 @@ export function DeskDrop({ quietOn }: { quietOn: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const { shelf } = useDesk();
+  const home = sendHomeOf(useThisComputer()?.status);
   // where the add card itself is on screen (Devices, and Home while the library is empty): it's the focus
-  // there, so the note at the foot of the window steps aside
-  const onCard = (pathname?.startsWith(quietOn) ?? false) || (pathname === DESK && showsFirstRun(shelf.length));
+  // there, so the note at the foot of the window steps aside. A computer sending home has no add card.
+  const onCard = !ingest.sending && ((pathname?.startsWith(quietOn) ?? false) || (pathname === DESK && showsFirstRun(shelf.length)));
 
   // A brief word only for what isn't progress (waiting for the computer, couldn't add). Progress is the
   // steady note below: a toast per song flashed in and out on every one (the founder, 2026-11-20).
-  const note = ingest.phase === "queued" || ingest.phase === "noMac" || ingest.phase === "error" ? dropNote(ingest) : null;
+  const note =
+    ingest.sending && ingest.phase === "error" && home
+      ? { msg: ingest.unsure ? sendUnsureWord(home) : sendFailedWord(home, ingest.tooMuch), error: true }
+      : ingest.phase === "queued" || ingest.phase === "noMac" || ingest.phase === "error"
+        ? dropNote(ingest)
+        : null;
   const msg = note?.msg ?? null;
   const error = note?.error ?? false;
   useEffect(() => {
@@ -59,13 +67,18 @@ export function DeskDrop({ quietOn }: { quietOn: string }) {
     was.current = ingest.phase;
   }, [ingest.phase, router]);
 
-  const status = importStatus(ingest);
+  const own = importStatus(ingest);
+  // a drop going home says so: Sending, then Sent and a copy coming here next
+  const status =
+    own && ingest.sending && home && (ingest.phase === "uploading" || ingest.phase === "done")
+      ? { ...own, ...sendNoteWords(home, ingest.phase === "done" ? "done" : "sending", ingest.uploaded, ingest.total, ingest) }
+      : own;
   const showNote = !!status && (status.busy || ingest.phase === "done") && !tucked && !onCard;
 
   return (
     <>
       {showNote && <ImportNote s={status!} onTuck={() => setTucked(true)} onOpen={() => router.push(quietOn)} />}
-      {dragging && <DropVeil />}
+      {dragging && <DropVeil words={home ? dropWords(home) : null} />}
     </>
   );
 }
@@ -111,11 +124,17 @@ function ImportNote({ s, onTuck, onOpen }: { s: ImportStatus; onTuck: () => void
   );
 }
 
-function DropVeil() {
+function DropVeil({ words }: { words: { title: string; line: string } | null }) {
   return (
     <div className={d.dropOver} aria-hidden="true">
-      {/* the website can't reach the computer, so it says where music goes in before the drop, not after */}
-      {HUB_IN_REACH ? (
+      {/* the website can't reach the computer, so it says where music goes in before the drop, not after; a
+          computer that isn't the main one offers to send only when the main one will take it (satellite-words) */}
+      {words ? (
+        <>
+          <div className={d.dropOverTitle}>{words.title}</div>
+          <div className={d.dropOverSub}>{words.line}</div>
+        </>
+      ) : HUB_IN_REACH ? (
         <>
           <div className={d.dropOverTitle}>Drop to add to your library</div>
           <div className={d.dropOverSub}>Let go anywhere. We&apos;ve got it from here.</div>

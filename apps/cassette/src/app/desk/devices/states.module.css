@@ -1,0 +1,6 @@
+/* The Devices page's states (DeviceStates.tsx): only places the page on the sheet; the paper under it is the site's
+   own, light or dark by the device, as under the window (data-follows, app/layout.tsx). */
+.sheet {
+  min-height: 100vh;
+  padding-block: var(--space-24);
+}

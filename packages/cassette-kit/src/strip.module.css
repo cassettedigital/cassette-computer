@@ -9,7 +9,8 @@
   display: flex;
   gap: var(--pk-strip-gap);
   overflow: hidden;
-  padding: 2px 14px 4px;
+  /* 4 above: room for a pointed-at cover's lift (below), which the strip would cut */
+  padding: var(--space-4) 14px 4px;
   mask-image: linear-gradient(to right, #000 78%, transparent);
 }
 .stripCover {
@@ -19,6 +20,15 @@
   overflow: hidden;
   border-radius: var(--pk-r-small);
   background: var(--pk-surface-elevated);
+}
+/* pointed at, the cover lifts: CoverArt's one hover lift (C-pointer) */
+@media (hover: hover) and (pointer: fine) {
+  .stripCover {
+    transition: translate var(--motion-spring) var(--curve-spring);
+  }
+  .stripCover:is(:hover, :focus-visible) {
+    translate: 0 var(--cover-lift, -3px);
+  }
 }
 .stripCover img {
   width: 100%;

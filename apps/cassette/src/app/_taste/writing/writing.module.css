@@ -34,7 +34,7 @@
 .kind {
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--w-mark, var(--ink-3));
 }
 .byline {
@@ -367,7 +367,7 @@ a.bylineName:hover {
 .credit {
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 
@@ -509,18 +509,13 @@ a.cardTitle:hover {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
+/* the card's keys: the kit's ActionRow (BUG-1185), placed under the words */
 .acts {
-  position: relative; /* Buy's menu hangs from the start of this row */
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
   margin-top: 10px;
+  min-width: 0;
 }
 .card[data-form="panel"] .acts {
   margin-top: 6px;
-}
-.act {
-  flex: 0 0 auto;
 }
 
 /* an artist: their face in a circle */

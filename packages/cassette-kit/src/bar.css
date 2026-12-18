@@ -1,0 +1,297 @@
+/*
+ * The bar, Buy always a menu, and fill (card 1566; C-row-bar, C-buy-menu, C-record-panel-fill): every ActionRow's
+ * looks for the round, read off its data attributes (data-action-row, and the steps row-fit.ts sets). The root layout
+ * loads it once, beside system.css, so the row's own stylesheet (actionrow.module.css) stays the size it was and the
+ * website's shared sheets keep their grouping (pnpm speed; a sheet that grew regrouped them, as play.css's note says).
+ * The windows and panes (data-density="compact") keep the split Buy. Buy's marks (the kit's Marks), its folding store
+ * (MenuFold) and a store copy's picture (MenuLink's picture) are here too, for the same reason (card 1718).
+ */
+
+/* a key's glyph and a split key's lone word (the kit's Brief and Alone), drawn only where these rules show them */
+[data-brief],
+[data-alone] {
+  display: none;
+}
+
+/* The bar (card 1566; C-row-bar, row-fit.ts): on the website a row short of room joins into one capsule and keeps its
+   words; a key down to its glyph names itself under the row while pointed at */
+
+[data-action-row] > [data-bare][data-name] {
+  position: relative;
+}
+@keyframes name-in {
+  0%,
+  99% {
+    visibility: hidden;
+  }
+  100% {
+    visibility: visible;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-action-row] > [data-bare][data-name]:is(:hover, :has(:focus-visible)):not([data-open], :has([data-open]))::after {
+    content: attr(data-name);
+    position: absolute;
+    top: calc(100% + var(--space-12));
+    left: 50%;
+    z-index: var(--layer-raised);
+    translate: -50% 0;
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--r-small, var(--pk-r-small));
+    background: var(--raised, var(--pk-surface-raised));
+    color: var(--ink-e, var(--pk-text-primary));
+    font: var(--t-label);
+    line-height: 1;
+    letter-spacing: var(--t-label-track);
+    white-space: nowrap;
+    box-shadow: 0 0 0 1px var(--track, var(--pk-hairline));
+    pointer-events: none;
+    animation: name-in var(--motion-move) var(--curve-move) both;
+  }
+  [data-action-row][data-bar] > :is([data-give="play"], [data-round]) + [data-bare][data-name]::after {
+    left: calc(50% + var(--key-action) / 4);
+  }
+  [data-action-row][data-bar] > [data-bare][data-name]:has(+ :is([data-give="play"], [data-round]))::after {
+    left: calc(50% - var(--key-action) / 4);
+  }
+}
+
+[data-action-row][data-bar] {
+  gap: 0;
+}
+[data-action-row][data-bar] > [data-give]:not([data-give="play"], [data-round]),
+[data-action-row][data-bar] [data-split],
+[data-action-row][data-bar] [data-split] > *,
+[data-action-row][data-bar] [data-split-more] {
+  border-radius: 0;
+}
+[data-action-row][data-bar] > * + [data-give]:not([data-give="play"], [data-round]),
+[data-action-row][data-bar] > * + * [data-split] {
+  border-left-width: 0;
+}
+[data-action-row][data-bar] > [data-give]:first-child:not([data-give="play"], [data-round]),
+[data-action-row][data-bar] > :first-child [data-split] {
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+}
+[data-action-row][data-bar] > [data-give]:not(:first-child, [data-give="play"], [data-round]):not(:has(~ :not(script))),
+[data-action-row][data-bar] > :not(script, :first-child):not(:has(~ :not(script))) [data-split] {
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+}
+[data-action-row][data-bar] > :not(script, :first-child):not(:has(~ :not(script))) [data-split] > :last-child {
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+}
+/* the play key keeps its shape at the start, the part beside it tucked under its round end, its wash filling the tuck */
+[data-action-row][data-bar] > :is([data-give="play"], [data-round]) {
+  z-index: 1;
+}
+[data-action-row][data-bar] > :is([data-give="play"], [data-round]) + * {
+  margin-left: calc(var(--key-action) / -2);
+}
+[data-action-row][data-bar] > :is([data-give="play"], [data-round]) + [data-give] {
+  padding-left: calc(var(--key-pad) + var(--key-action) / 2);
+}
+[data-action-row][data-bar] > :is([data-give="play"], [data-round]) + [data-give][data-bare] {
+  width: calc(var(--key-action) * 1.5);
+  padding: 0 0 0 calc(var(--key-action) / 2);
+}
+[data-action-row][data-bar] > :is([data-give="play"], [data-round]) + * [data-split] {
+  --tuck: calc(var(--key-action) / 2);
+}
+[data-action-row][data-bar] > :has(+ :is([data-give="play"], [data-round])) {
+  margin-right: calc(var(--key-action) / -2);
+}
+[data-action-row][data-bar] > [data-give]:has(+ :is([data-give="play"], [data-round])) {
+  padding-right: calc(var(--key-pad) + var(--key-action) / 2);
+}
+[data-action-row][data-bar] > [data-give][data-bare]:has(+ :is([data-give="play"], [data-round])) {
+  width: calc(var(--key-action) * 1.5);
+  padding: 0 calc(var(--key-action) / 2) 0 0;
+}
+[data-action-row][data-bar] > :has(+ :is([data-give="play"], [data-round])) [data-split] {
+  --tuck-end: calc(var(--key-action) / 2);
+}
+[data-action-row][data-bar] > [data-give]:not([data-give="play"], [data-round]):is(:hover, [aria-pressed="true"]) {
+  border-color: color-mix(in srgb, var(--k-ink) var(--k-alpha), transparent);
+}
+[data-action-row][data-bar] [data-split]:is(:hover, [data-open]) {
+  border-color: color-mix(in srgb, var(--ink-e) var(--control-line-alpha), transparent);
+}
+
+[data-action-row][data-bar][data-names="glyph"] > [data-give="name"]:has(> [data-brief]) {
+  width: var(--key-action);
+  padding: 0;
+  justify-content: center;
+}
+[data-action-row][data-bar][data-names="glyph"] > [data-give="name"]:has(> [data-brief]) > :not([data-brief]) {
+  display: none;
+}
+[data-action-row][data-bar][data-names="glyph"] > [data-give="name"] > [data-brief] {
+  display: grid;
+  place-items: center;
+}
+
+/* Buy always a menu on the website (C-buy-menu): its menu half says Buy; the windows and panes keep the split */
+[data-action-row]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-give="name"] {
+  display: none;
+}
+[data-action-row]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-split-more] {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--key-gap) - 4px);
+  width: auto;
+  padding: 0 calc(var(--key-pad) + var(--tuck-end, 0px)) 0 calc(var(--key-pad) + var(--tuck, 0px));
+  border-left: 0;
+  border-radius: inherit;
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
+  white-space: nowrap;
+}
+[data-action-row]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-split-more] > [data-alone] {
+  display: inline;
+}
+[data-action-row][data-names="glyph"]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-split-more] {
+  padding: 0 calc(var(--key-gap) + var(--tuck-end, 0px)) 0 calc(var(--key-gap) + var(--tuck, 0px));
+}
+[data-action-row][data-names="glyph"]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-split-more] > [data-alone] {
+  display: none;
+}
+[data-action-row][data-names="glyph"]:not([data-density="compact"] *) [data-split]:has(> [data-buy]) > [data-split-more] > [data-brief] {
+  display: grid;
+  place-items: center;
+}
+
+/* fill (C-record-panel-fill): the row exactly its box's width, keys with words sharing it, a glyph keeping its circle */
+[data-action-row][data-fill]:has(> * + :not(script)) > :not(script) {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+[data-action-row][data-fill] > * > [data-split] {
+  width: 100%;
+}
+[data-action-row][data-fill] [data-split] > :is([data-give="name"], [data-split-more]) {
+  flex-grow: 1;
+  justify-content: center;
+}
+[data-action-row][data-fill][data-play="glyph"] > [data-give="play"],
+[data-action-row][data-fill][data-words="glyph"] > [data-give="word"] {
+  flex-grow: 0;
+}
+
+/* Marks (Marks.tsx; card 1718): a record's formats and a special copy as small marks, each naming itself in the bar's
+   chip above. Words beside them take the store name's mono, quiet, so words and marks are one line ("Every line") */
+[data-marked] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+[data-marked-words] {
+  font: var(--own-menu-name, 500 13px/1.2 var(--f-mono));
+  letter-spacing: 0;
+  color: var(--own-menu-quiet, var(--ink-3));
+}
+[data-marks] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--own-menu-quiet, var(--ink-3));
+}
+[data-mark] {
+  display: inline-flex;
+  transition:
+    color var(--motion-move) var(--curve-move),
+    opacity var(--motion-move) var(--curve-move);
+}
+/* the special mark and the formats it is with, side by side as one group; pointed at, a faint ground under the group,
+   drawn past its edges by a ring of the same tint, so nothing beside it moves */
+[data-marks-linked] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-inline-end: var(--space-4);
+  border-radius: var(--r-small, var(--pk-r-small));
+  transition:
+    background-color var(--motion-move) var(--curve-move),
+    box-shadow var(--motion-move) var(--curve-move);
+}
+[data-marks-linked][data-on] {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: 0 0 0 var(--space-4) color-mix(in srgb, currentColor 12%, transparent);
+}
+[data-mark][data-lit] {
+  color: var(--own-menu-ink, var(--ink-e, var(--pk-text-primary)));
+}
+[data-mark][data-quiet] {
+  opacity: 0.35;
+}
+/* the bar's chip, in the top layer so a scrolling list never cuts it off */
+[data-marks-chip] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  width: max-content;
+  height: auto;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--r-small, var(--pk-r-small));
+  background: var(--raised, var(--pk-surface-raised));
+  color: var(--ink-e, var(--pk-text-primary));
+  font: var(--t-label);
+  line-height: 1;
+  letter-spacing: var(--t-label-track);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--track, var(--pk-hairline));
+  pointer-events: none;
+}
+/* a Tip's legend (MarksLegend): each mark and its word, a line apiece, under the Tip's sentence, above a hairline */
+[data-marks-legend] {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  box-shadow: inset 0 1px 0 var(--track, var(--pk-hairline));
+}
+[data-marks-legend-line] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--own-menu-name, 500 13px/1.2 var(--f-mono));
+  letter-spacing: 0;
+}
+
+/* A store that folds (Menu.tsx MenuFold): its price and chevron at the end; the price stays while it's pointed at, since
+   the row goes nowhere. What it holds sits in from its row */
+[data-fold-end] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--own-menu-quiet, var(--ink-3));
+}
+[data-fold-end] > [data-fold-price] {
+  color: var(--own-menu-accent, var(--ink-e));
+}
+[role="menuitem"][data-fold]:is(:hover, :focus-visible) [data-fold-end] > [data-fold-price] {
+  opacity: 1;
+}
+[data-folded] {
+  display: grid;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-12);
+}
+[data-folded][hidden] {
+  display: none;
+}
+/* a store copy's own picture leading its row (MenuLink's picture): small, whole, no shadow, a cover's corner */
+[data-store-picture] {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  margin-inline-end: var(--space-12);
+  border-radius: var(--r-cover);
+}
+[role="menu"] [role="menuitem"][data-store]:has(> [data-store-picture]) {
+  min-height: 64px;
+}

@@ -20,6 +20,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { SYSTEM } from "@discovery/cassette-kit/scales";
 import { mediaUrl } from "@/lib/image-url";
 import { READ_SIZE, coverAt, hslToHex, pickColour, rgbToHsl } from "./colour-pick";
+import { contrast, hexToHsl, isHex } from "./colour-math";
+
+export { contrast, nowCardColour } from "./colour-math";
 
 export { coverAt };
 
@@ -63,12 +66,6 @@ export function knowColour(url: string | null | undefined, base: string | null |
   cache.set(url, Promise.resolve(base));
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace("#", ""), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const hexToHsl = (hex: string) => rgbToHsl(...hexToRgb(hex));
-const isHex = (hex: string | null | undefined): hex is string => !!hex && /^#[0-9a-f]{6}$/i.test(hex);
 
 /** HSL saturation of a "#rrggbb" colour, 0..1. */
 export function saturation(hex: string): number {
@@ -88,19 +85,7 @@ export function deepen(hex: string, l = 0.2): string {
   return hslToHex(h, Math.min(1, s * 0.8 + 0.05), l);
 }
 
-function luminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex).map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
 
-export function contrast(a: string, b: string): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
 
 /** The record's accent: the cover's colour brightened for the dark paper; the paper's ink when it has none (D12). */
 export function accentOf(hex: string | null | undefined): string {

@@ -17,6 +17,7 @@ import { swrRead } from "@/lib/read-cache";
 import { mixCoverSpec, type MixCoverSpec } from "@/lib/cover-art/mixes/catalog";
 import { useSongs } from "./songs";
 import { DESK, type OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 type Wire = {
   version: number;
@@ -70,7 +71,7 @@ function ask() {
     `desk-made-for-you:${tz}`,
     async () => {
       const r = await fetch(`/api/sync/made-for-you?tz=${encodeURIComponent(tz)}`, { credentials: "include" });
-      if (!r.ok) throw new Error(String(r.status));
+      if (!r.ok) throw missed(r, new Error(String(r.status)));
       return (await r.json()) as Wire;
     },
     (v) => {

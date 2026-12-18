@@ -8,40 +8,69 @@
 /* ── SectionHead ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* the website: one size for every section on a page (the old small head's role, Discover's shelf heads, as the page's
-   frame measures it, so a heading in a narrow box is the size of every other), room under it from the rhythm */
+   frame measures it, so a heading in a narrow box is the size of every other), room under it from the rhythm. Its lines
+   fill, never evened out (glue.ts; C-head-lines-natural); in sentence case (B, 12-17) */
 .head {
   margin: 0 0 var(--rhythm-under-small);
   font: var(--t-head-small-page);
   letter-spacing: var(--t-head-small-track);
-  text-transform: uppercase;
-  text-wrap: balance;
 }
-/* the italic part (lead or answer): the serif, a step larger so it holds its own beside the capitals (as Discover's
-   shelf word does), in the record's colour on a record's page and the accent everywhere else (R-orange-accent) */
+/* the head's name, the italic before or after its capitals: one face, set here for the head's own words (.voice) and for
+   the word in its row that opens a menu (Menu's "word", menu.module.css), so a head's name is one size whether or not it
+   opens a menu; the chevron is the only difference (discover-type, 2026-12-15: in the window "Saint Motel" with its menu
+   drew at 31.7px beside "Rostam" at 25). The website's serif is a step above its capitals, the windows' one under */
+.head,
+.withAfter[data-inline] {
+  --head-voice: italic 500 larger / 0.78 var(--f-serif);
+  --head-voice-track: 0;
+}
+/* in the record's colour on a record's page and the accent everywhere else (R-orange-accent); whole (C-head-fills-its-line) */
 .voice {
-  font-family: var(--f-serif);
-  font-size: larger;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 0.78;
-  letter-spacing: 0;
+  display: inline-block;
+  font: var(--head-voice);
+  letter-spacing: var(--head-voice-track);
   text-transform: none;
   color: var(--accent-ink, var(--accent-c));
 }
+/* a short answer held to the capitals (glue.ts), inline so its no-break space holds */
+.voice[data-held] {
+  display: inline;
+}
+/* a one-word answer too long to hold so on a phone joins its capitals' last words where every line has room for them,
+   from 560 (glue.ts JOIN_FROM; the founder, 12-16: "Join it where it fits"); under it, on a phone, it goes whole onto
+   its own line. Joined, the capitals' last two may let go of each other, so the last line is short of half the heading
+   (C-head-sixty-forty, the founder, 12-17: "~70/30, ~60/40") */
+.joined {
+  display: none;
+}
+@media (width >= 560px) {
+  .joined,
+  .voice[data-join] {
+    display: inline;
+  }
+  .apart {
+    display: none;
+  }
+}
+/* a lead's baseline is its first line (an inline-block's is its last), so a row's paddles stay on the head's first line */
+.voice[data-lead] {
+  display: inline-flex;
+}
 
-/* the panes and the windows: the founder's model, the kit's shout and answer on one line, cut at the end when long */
+/* the panes and the windows: the founder's model in the kit's shout. A long head wraps as the website's does, never
+   cut (C-head-never-cut, the founder, 2026-12-16: "We shouldn't cut discover headings off. That looks so bad.") */
 :global(:where([data-density="compact"])) .head {
   margin: var(--pk-heading-top) 0 var(--pk-heading-bottom);
-  overflow: hidden;
   font: var(--pk-t-shout);
   letter-spacing: var(--pk-k-shout);
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--pk-text-primary);
 }
+:global(:where([data-density="compact"])) .head,
+:global(:where([data-density="compact"])) .withAfter[data-inline] {
+  --head-voice: var(--pk-t-answer);
+  --head-voice-track: var(--pk-k-answer);
+}
 :global(:where([data-density="compact"])) .voice {
-  font: var(--pk-t-answer);
-  letter-spacing: var(--pk-k-answer);
   color: var(--pk-accent-answer);
 }
 
@@ -76,18 +105,23 @@
   column-gap: var(--space-12);
   margin-bottom: var(--rhythm-under-small);
 }
+/* inline: flex rows' items are all blocks */
 .withAfter > .head {
+  display: inline;
   min-width: 0;
   margin-bottom: 0;
 }
-/* inline: the control is the sentence's last word, so the row is a line of the head's own type (its em units are the
-   head's) and the gap is a word space */
+/* inline: the control is the sentence's last word, the row lines of the head's type, the word in them as a name */
 .withAfter[data-inline] {
-  column-gap: 0.26em;
+  display: block;
   font: var(--t-head-small-page);
 }
-/* in the panes and the windows the sentence's last word sizes off the window's heading */
+/* the panes and the windows: the window head's room round the row */
+:global(:where([data-density="compact"])) .withAfter {
+  margin-bottom: var(--pk-heading-bottom);
+}
 :global(:where([data-density="compact"])) .withAfter[data-inline] {
+  margin-top: var(--pk-heading-top);
   font: var(--pk-t-shout);
 }
 /* a control after the head's words (the shelf's own play key, D1). The row's parts meet at their tops, and the trail
@@ -101,11 +135,10 @@
 .withTrail > .head {
   min-width: 0;
 }
-/* the head's own row, with a control after its words or a key after it, is never wider than its box, whatever row
-   holds it (the window's shelf head, a flex row of its own): the head inside is then cut at the end on one line in the
-   windows, as every window head is, rather than running past the edge and pushing the shelf's paddles out. One rule for
-   both rows: with its key a shelf's head is the key's row, which held the words' whole width when only the row with a
-   control after it was let shrink (round discover-window, 2026-12-13) */
+/* the head's own row, with a control or a key after its words, is never wider than its box, whatever row holds it
+   (the window's shelf head): the head inside wraps rather than pushing the shelf's paddles out. One rule for both
+   rows: with its key the head is the key's row, which held the words' whole width when only the row with a control
+   was let shrink (round discover-window, 2026-12-13) */
 .withAfter,
 .withTrail {
   min-width: 0;
@@ -115,11 +148,13 @@
    than one without (the shelves keep their rhythm). Room under it keeps the key clear of what follows where the head's
    own room is less than the key stands past its line (a one-line head on a phone). Discover's shelves seated their key
    on the website's line inside the head's row, so in the windows, where a head has room above it, the key stood a
-   line above its words (the founder, 2026-12-13); the head's part seats it now, in every frame */
+   line above its words (the founder, 2026-12-13); the head's part seats it now, in every frame. Empty, it keeps the
+   key's room */
 .trail {
   flex: none;
   display: flex;
   align-items: center;
+  min-width: var(--key-shelf);
   height: 1lh;
   margin-bottom: calc(var(--key-shelf) / 2 + var(--space-8) - 0.5lh);
   font: var(--t-head-small-page);
@@ -135,8 +170,12 @@
   margin: 0;
   font: var(--t-display);
   letter-spacing: var(--t-display-track);
-  text-transform: uppercase;
+  text-transform: var(--t-display-case);
   text-wrap: balance;
+}
+/* a page title that is a name, drawn as its artist writes it (C-names-as-written) */
+.title[data-name] {
+  text-transform: none;
 }
 /* a place's tile before the name: the tile has no text, so baseline puts its foot on the letters' baseline */
 .title[data-tile],

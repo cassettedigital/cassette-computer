@@ -1,0 +1,7 @@
+/* the brand word beside the mark: the wordmark's letters (tokens.json type.wordmark), its own sheet so no other kit
+   file imports the tokens' sheet (that regroups every page's sheets) */
+.wordmark {
+  font: var(--pk-t-wordmark);
+  letter-spacing: var(--pk-k-wordmark);
+  text-transform: uppercase;
+}

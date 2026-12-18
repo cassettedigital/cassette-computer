@@ -4,15 +4,17 @@
  * "one dropdown that gets better as we offer more and more experiences ... surface prices when we can,
  * pick optimally on behalf of our users, but also follow their buying habits ... physical and digital".
  *
- *   - Physical: Barnes & Noble (new, studio albums and compilations only: a webcast or a B-side single is
- *     not on a bookshop's shelf), eBay (used, anything a person can own), Amazon when its program is on.
- *     None of them has a price we can read, so the row says where you will see one.
+ *   - Physical: Barnes & Noble and Rough Trade (new, studio albums and compilations only: a webcast or a
+ *     B-side single is not on a shop's shelf), eBay (used, anything a person can own), Amazon when its
+ *     program is on. None of them has a price we can read, so the row says where you will see one.
  *   - Digital: Cassette Direct when the artist sells it here (its own price); the artist's own Bandcamp
  *     page when they have one that still opens (founder, 2026-11-12: "if they have an active bandcamp, let's
  *     post that under the buy dropdown"), a link to their page, not to this record, so no price; and Apple's download when
  *     Apple's public lookup finds this exact record (its price, asked for when a person points at Buy,
  *     never while the page renders: api/album/[slug]/apple). Apple's lookup is the one the providers layer
- *     already names as a digital buy option (lib/providers/itunes.ts).
+ *     already names as a digital buy option (lib/providers/itunes.ts). Qobuz's lossless downloads, by its
+ *     own search, for the same records (lib/affiliates/digital-stores.ts). Books-A-Million only when its own
+ *     catalogue sells the record new, with its price, asked for with Apple's when Buy opens (api/album/[slug]/bam).
  *
  * The pick, before a person has bought anything: Cassette Direct (the artist's own store), else Barnes &
  * Noble (the founder's store to lead with, 2026-09-16), else Apple when it has a price, else eBay. Once
@@ -21,8 +23,10 @@
  */
 
 import type { RecordKind } from "@/app/(taste)/_kit/types";
+import { buildDigitalStoreOptions } from "@/lib/affiliates/digital-stores";
 import { buyPick, storesFor } from "./shape";
 import type { BuyOption } from "./types";
+import { storeRow } from "@/lib/buy/stores";
 
 type StoreLink = { key: string; label: string; href: string; earns?: boolean };
 
@@ -49,6 +53,8 @@ export function buyOptions(opts: {
   slug: string;
   kind: RecordKind;
   title: string;
+  /** The artist's name, for the download stores' own searches (Qobuz). */
+  artist: string;
   physical: StoreLink[];
   direct: { productId: string; minimumPrice: number; currency: string | null } | null;
   hideAmazon: boolean;
@@ -62,9 +68,7 @@ export function buyOptions(opts: {
 
   if (opts.direct) {
     options.push({
-      key: "direct",
-      group: "Digital",
-      store: "Cassette Direct",
+      ...storeRow("direct"),
       what: "Download, from the artist",
       price: money(opts.direct.minimumPrice / 100, opts.direct.currency ?? "USD"),
       href: `/sign-in?callbackUrl=${encodeURIComponent(`/album/${opts.slug}`)}`,
@@ -75,15 +79,25 @@ export function buyOptions(opts: {
   }
   // their Bandcamp page is the artist's own shop for anything a person can own here; never the pick (B&N leads)
   if (opts.bandcamp) {
-    options.push({ key: "bandcamp", group: "Digital", store: "Bandcamp", what: "From the artist", price: null, href: opts.bandcamp, external: true, sponsored: false });
+    options.push({ ...storeRow("bandcamp"), what: "From the artist", price: null, href: opts.bandcamp, external: true, sponsored: false });
   }
   const bn = can.newCopies ? link("bn") : null;
-  if (bn) options.push({ key: "bn", group: "Physical", store: "Barnes & Noble", what: "New CD or vinyl", price: null, href: bn.href, external: true, sponsored: true, earns: bn.earns });
+  if (bn) options.push({ ...storeRow("bn"), what: "New", formats: ["cd", "vinyl"], price: null, href: bn.href, external: true, sponsored: true, earns: bn.earns });
+  // a record shop that stocks the majors too (2026-12-17); after Barnes & Noble, never the pick
+  const rt = can.newCopies ? link("roughtrade") : null;
+  if (rt) options.push({ ...storeRow("roughtrade"), what: "New", formats: ["cd", "vinyl"], price: null, href: rt.href, external: true, sponsored: true, earns: rt.earns });
   // an artist can ask that their record never point at Amazon (studio setting, hideAmazon)
   const amazon = can.newCopies && !opts.hideAmazon ? link("amazon") : null;
-  if (amazon) options.push({ key: "amazon", group: "Physical", store: "Amazon", what: "New CD or vinyl", price: null, href: amazon.href, external: true, sponsored: true, earns: amazon.earns });
+  if (amazon) options.push({ ...storeRow("amazon"), what: "New", formats: ["cd", "vinyl"], price: null, href: amazon.href, external: true, sponsored: true, earns: amazon.earns });
   const ebay = can.used ? link("ebay") : null;
-  if (ebay) options.push({ key: "ebay", group: "Physical", store: "eBay", what: "Used CD or vinyl", price: null, href: ebay.href, external: true, sponsored: true, earns: ebay.earns });
+  if (ebay) options.push({ ...storeRow("ebay"), what: "Used", formats: ["cd", "vinyl"], price: null, href: ebay.href, external: true, sponsored: true, earns: ebay.earns });
+
+  // lossless downloads, by search, for the records Apple sells as downloads too (2026-12-17); never the pick
+  if (can.apple) {
+    for (const d of buildDigitalStoreOptions(opts.artist, opts.title)) {
+      options.push({ ...storeRow(d.key), what: "Lossless download", price: null, href: d.href, external: true, sponsored: true, earns: d.earns });
+    }
+  }
 
   const pick = buyPick(options.map((o) => o.key));
   // physical first in the menu, then digital

@@ -84,6 +84,9 @@ type librarySyncPayload struct {
 	// On the final page of a paged full sync: every track's id, so the cloud can
 	// tell what is gone without one request carrying the whole library.
 	AllTrackIDs []string `json:"allTrackIds,omitempty"`
+	// LeftOnPurpose, with a full sync (its final page): songs of folders the person stopped reading this week, which
+	// the cloud's floor guard leaves out of its line (board #1165).
+	LeftOnPurpose []string `json:"leftOnPurpose,omitempty"`
 	// This hub's computer id, on every request: the cloud refuses another
 	// computer's library (BUG-862). Set in postLibrarySyncRequest.
 	ComputerID string `json:"computerId,omitempty"`
@@ -381,6 +384,9 @@ func syncLibraryInventory(token string, syncMode string, state *SidecarState) (t
 		SyncMode:       syncMode,
 		DiscIdentities: gatherPoolDiscIdentities(),
 	}
+	if syncMode == "full" {
+		payload.LeftOnPurpose = leftOnPurpose(state, time.Now())
+	}
 	if err := postLibrarySync(token, payload); err != nil {
 		return 0, 0, err
 	}
@@ -604,6 +610,7 @@ func postLibrarySync(token string, payload librarySyncPayload) error {
 		SyncMode:       payload.SyncMode,
 		DiscIdentities: payload.DiscIdentities,
 		Page:           &librarySyncPage{Index: len(pages), Final: true},
+		LeftOnPurpose:  payload.LeftOnPurpose,
 	}
 	if payload.SyncMode == "full" {
 		final.AllTrackIDs = make([]string, 0, len(payload.Tracks))

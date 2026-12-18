@@ -70,11 +70,11 @@
 }
 .title {
   margin: 0;
-  /* as big as its longest word allows, the cap for its length, and small enough to sit in about two
-     lines of the lockup (the letters run about half their size wide, with room for the breaks) */
-  font: 800 clamp(36px, min(calc(100cqi / (var(--word) * 0.5)), calc(100cqi * 3.6 / var(--len, 12))), var(--max)) / 0.86 var(--f-display);
+  /* as big as its longest word allows, the cap for its length, in about two lines of the lockup; --fit reads the kit's name fit, set for each name as its own artist wrote it */
+  --fit: min(calc(100cqi / (var(--word) * var(--hold-name-letter))), calc(100cqi * var(--hold-name-lines) / (var(--len, 12) * var(--hold-name-letter))));
+  font: 800 clamp(36px, var(--fit), var(--max)) / 0.86 var(--f-display);
   letter-spacing: -0.012em;
-  text-transform: uppercase;
+  /* as its artist writes */
   text-wrap: balance;
   overflow-wrap: break-word;
   color: var(--ink-e);
@@ -138,7 +138,7 @@
 .stripName {
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
 }
 
@@ -157,12 +157,22 @@
    one for the meter, More by and Further listening */
 
 /* ═══ 2. the tracklist and "Preview the album" (September HobbyBackCover.tsx + hobby.module.css:231-500) ═══ */
+/* the list's least width while the rail has the previews (.tl[data-lent]); Tracklist.tsx useListFloor slides it */
+@property --list-floor {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 /* The grid row is sized by the list alone: the pane's content is positioned inside its column, which
    stretches to the row, so the two columns are one height and the pane scrolls within it. */
 .tl {
+  /* the list's width alone, and the gap */
+  --list-alone: 640px;
+  --tl-gap: 48px;
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  column-gap: 48px;
+  /* 7:5 as lengths, so the list's column can slide */
+  grid-template-columns: calc((100% - var(--tl-gap)) * 7 / 12) calc((100% - var(--tl-gap)) * 5 / 12);
+  column-gap: var(--tl-gap);
 }
 .tl[data-solo] {
   grid-template-columns: minmax(0, 1fr);
@@ -171,12 +181,17 @@
   min-width: 0;
 }
 .tl[data-solo] .list:not([data-cols]) {
-  max-width: 640px;
+  max-width: var(--list-alone);
 }
 /* in two columns with nothing beside it the list takes the whole frame, as the artist's best-known songs
    do. From 760 a dotted leader runs from each title to its length (.tLine), so a row reads as one line
    across its column however wide the window (the founder, 2026-11-18) */
 @container taste (width >= 760px) {
+  /* the rail has the previews (Tracklist.tsx useListFloor): the list never narrower than its floor; the previews'
+     column keeps its share, so the page's copy fades where it stands (C-rail-list-fade) */
+  .tl[data-lent] {
+    grid-template-columns: max(var(--list-floor), calc((100% - var(--tl-gap)) * 7 / 12)) calc((100% - var(--tl-gap)) * 5 / 12);
+  }
   .tLine {
     display: flex;
     align-items: baseline;
@@ -202,7 +217,7 @@
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--accent-ink, var(--accent-c));
   transition: color 0.2s;
 }
@@ -294,7 +309,7 @@ button.row:focus-visible .n > b,
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--ink-3);
 }
 .len {
@@ -318,6 +333,14 @@ button.row:focus-visible .n > b,
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
 }
+/* the page's copy of the previews as the rail takes or gives them back: a fade, the founder's ask (C-rail-list-fade;
+   Tracklist.tsx PaneFade) */
+.paneFade {
+  transition: opacity var(--motion-move) var(--curve-fade);
+}
+.paneFade[data-out] {
+  opacity: 0;
+}
 /* the previews as the player's panel (Tracklist.tsx, portalled under the video): the rest of the panel's
    height, the list scrolling in itself */
 .railPane {
@@ -331,7 +354,7 @@ button.row:focus-visible .n > b,
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 .pane {
@@ -470,6 +493,26 @@ button.row:focus-visible .n > b,
   outline: 2px solid var(--ink-3);
   outline-offset: 2px;
 }
+/* a preview as a tile (a row of tiles, or the pane's scroller in a narrow column) has no row to wash: pointed at, its
+   still lifts, CoverArt's one hover lift (C-pointer); the narrow pane keeps the room above it (below) */
+@media (hover: hover) and (pointer: fine) {
+  .tiles .pv .thumb {
+    transition: translate var(--motion-spring) var(--curve-spring);
+  }
+  .tiles .pv:is(:hover, :focus-visible) .thumb {
+    translate: 0 var(--cover-lift, -3px);
+  }
+}
+@container taste (width < 760px) {
+  @media (hover: hover) and (pointer: fine) {
+    .pane .pv .thumb {
+      transition: translate var(--motion-spring) var(--curve-spring);
+    }
+    .pane .pv:is(:hover, :focus-visible) .thumb {
+      translate: 0 var(--cover-lift, -3px);
+    }
+  }
+}
 .tiles .pv[data-status="playing"] .thumb {
   outline-color: var(--cs-orange);
 }
@@ -594,7 +637,7 @@ button.row:focus-visible .n > b,
   margin: 14px 0 0;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 /* a song's own words, under its title in the tracklist */
@@ -622,7 +665,7 @@ button.row:focus-visible .n > b,
   font: var(--t-label);
   line-height: 1.2;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3);
 }
 .mTag {
@@ -743,7 +786,7 @@ button.row:focus-visible .n > b,
   font: var(--t-label);
   line-height: 1;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   cursor: pointer;
   transition:
     background-color 0.2s,
@@ -821,7 +864,7 @@ button.row:focus-visible .n > b,
     justify-self: center;
   }
   .title {
-    font-size: clamp(36px, min(calc(100cqi / (var(--word) * 0.5)), calc(100cqi * 3.6 / var(--len, 12))), min(calc(var(--max) * 0.6), 76px));
+    font-size: clamp(36px, var(--fit), min(calc(var(--max) * 0.6), 76px));
     text-align: center;
   }
   .artist,
@@ -849,6 +892,10 @@ button.row:focus-visible .n > b,
   .tl {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* one column: the list keeps its width alone while the rail has the previews */
+  .tl[data-lent] .list:not([data-cols]) {
+    max-width: var(--list-alone);
+  }
   /* listening first: the previews come before the list */
   .paneCol {
     order: -1;
@@ -875,8 +922,10 @@ button.row:focus-visible .n > b,
     /* sideways here: hold a sideways swipe in the row, but let an up-and-down scroll over it move the page */
     overscroll-behavior: auto;
     overscroll-behavior-x: contain;
-    padding: 0 var(--gutter) 6px;
-    margin: 0 calc(-1 * var(--gutter));
+    /* 8 above, taken back by the margin: room for a lifted still's 3 and a picked one's ring (4), which the scroller
+       would cut, as it cuts anything past its box */
+    padding: 8px var(--gutter) 6px;
+    margin: -8px calc(-1 * var(--gutter)) 0;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--gutter);
     scrollbar-width: none;
@@ -1002,7 +1051,7 @@ button.row:focus-visible .n > b,
   font: var(--t-label);
   line-height: 1.2;
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
 }
 @container taste (width < 760px) {

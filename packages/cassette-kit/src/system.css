@@ -47,12 +47,13 @@
   --key-masthead: 50px;
   --key-shelf: 26px;
   --key-letters: 700 16px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
-  --key-track: 0.08125em;
+  --key-track: 0.01em;
+  --key-caps-track: 0.08125em;
   --key-pad: 20px;
   --key-gap: 12px;
   /* a record head's row: the same letters in every frame (ActionRow's head form) */
   --key-head-letters: 700 16px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
-  --key-head-track: 0.08125em;
+  --key-head-track: 0.01em;
   --key-head-pad: 20px;
   --key-head-gap: 12px;
   /* motion */
@@ -75,14 +76,18 @@
   --corner-card: 5px;
   --corner-picture: 18px;
   --corner-panel: 14px;
-  /* the rooms held still (round 2's Holding still): a passing line's room, a name's, a caption's lines, the rails */
+  /* rooms held still: a line, a name's fit, captions, rails */
   --hold-line: 17px;
   --hold-stacked-lines: 3;
+  --hold-name-letter: 0.45;
+  --hold-name-lines: 1.8;
   --hold-grow-by: 24px;
   --hold-caption-shelf: 1;
   --hold-caption-grid: 2;
   --hold-rail: clamp(400px, 34vw, 480px);
   --hold-aside: clamp(300px, 26vw, 380px);
+  /* room for the tails: a name held to its lines keeps this much under its last one and takes it back from its margin */
+  --pk-drop: 0.13em;
   /* layers */
   --layer-raised: 10;
   --layer-sticky: 30;
@@ -152,10 +157,16 @@
   --key-action: 34px;
   --key-chip: 34px;
   --key-letters: 700 13px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;
-  --key-track: 0.06em;
+  --key-track: 0.01em;
+  --key-caps-track: 0.06em;
   --key-pad: 16px;
   --key-gap: 8px;
   --corner-card: 14px;
+}
+
+/* a name among our capitals, as its artist writes it (C-names-as-written): the kit's AsWritten, on every page */
+[data-as-written] {
+  text-transform: none;
 }
 
 /* every animation's reduced-motion path: nothing travels */

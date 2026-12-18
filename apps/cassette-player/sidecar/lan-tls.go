@@ -174,6 +174,11 @@ func lanHandler(navidrome *url.URL) http.Handler {
 			lanConvergeDoor(navidrome, w, r)
 			return
 		}
+		// A receiving computer sending this one music (send-home.go): guarded more than the rescan door.
+		if strings.HasPrefix(r.URL.Path, sendDoorPrefix) {
+			lanSendDoor(navidrome, w, r)
+			return
+		}
 		if !lanPassesThrough(r.URL.Path) {
 			http.NotFound(w, r)
 			return

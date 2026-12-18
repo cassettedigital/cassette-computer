@@ -166,3 +166,32 @@ export type ReadingKind = { kind: string; slots: string; limits: string };
 
 /** One of the reading pages' gaps, by what it separates. */
 export type ReadingGap = { gap: string; computer: number; phone: number; for: string };
+
+/**
+ * A design principle (the founder's yes, 2026-12-17): the layer above the rules. A new case is judged by its principle
+ * first; every rule in force names the principle it serves by sitting in one principle's `gathers`.
+ */
+export type Principle = {
+  n: number;
+  id: string;
+  name: string;
+  /** the one line to remember */
+  line: string;
+  /** what it asks of a screen */
+  asks: string[];
+  /** the founder's words behind it, exactly as said; relayed: passed on by the design navigator, in their words */
+  words: { said: string; date: string; relayed?: true }[];
+  /** the rules in force it gathers, by id */
+  gathers: string[];
+  /** lines it asks for that rest on the founder's words in a memory note but are no rule yet: a board card makes one */
+  notYet?: string[];
+};
+
+/** Where two principles pull against each other, and what settles it: a rule, or the founder's call still to make. */
+export type Pull = {
+  between: string;
+  shows: string;
+  resolves: string;
+  /** the rule that settles it; absent while the reading is the founder's to make */
+  settledBy?: string[];
+};

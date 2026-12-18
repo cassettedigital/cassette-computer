@@ -113,7 +113,7 @@
 .wornName {
   font: var(--t-head-small);
   letter-spacing: var(--t-head-small-track);
-  text-transform: uppercase;
+  text-transform: var(--t-head-small-case);
   color: var(--pk-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -144,7 +144,7 @@
 .groupLabel {
   font: var(--t-label);
   letter-spacing: var(--t-label-track, 0.08em);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--pk-text-secondary);
   white-space: nowrap;
 }
@@ -172,7 +172,7 @@
 .moreName {
   font: var(--t-label);
   letter-spacing: var(--t-label-track, 0.08em);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--pk-text-secondary);
   text-align: center;
   min-height: 2lh;

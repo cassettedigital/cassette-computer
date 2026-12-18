@@ -76,6 +76,18 @@ bucket cannot push code without the private key.
 3. Done. Installed apps pick it up on their next launch. (Your own machine is already
    on the new build from the local install.)
 
+4. **The test build, if the publish asks.** When the release lacks the open test build's work, the publish says
+   so and prints `build-dev.sh build --branch <branch> --onto-release`. Run it in the same release run, then
+   `build-dev.sh publish <version>`. The founder's computers stay on their test build until it lands, so they never
+   lose a test feature or miss the release's work (`docs/DESKTOP_DEV_CHANNEL.md`, "Staying on test builds").
+
+## Dev builds
+
+A build for the founder's own computers, before a change goes out to everyone, goes through the dev channel:
+`docs/DESKTOP_DEV_CHANNEL.md`. Its number is `x.y.z-dev.N`, it lives in its own folder in the bucket, and the
+feed offers it only to an install on test builds (the app's Test builds switch, or a dev number). One command
+makes one: `scripts/build-dev.sh build --branch <branch>`, then `scripts/build-dev.sh publish <version>`.
+
 ## Notes & limits
 
 - **Pulling a bad release.** From `apps/cassette`:

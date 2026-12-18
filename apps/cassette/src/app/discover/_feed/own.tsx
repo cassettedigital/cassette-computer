@@ -18,7 +18,7 @@ import { HearIt } from "@/app/_taste/HearIt";
 import { albumHref } from "@/app/_taste/links";
 import { PlayKey, type Playing as PlayState } from "@discovery/cassette-kit/play-key";
 import { BuyMenu, BuyWaiting } from "@/app/(taste)/album/[slug]/BuyMenu";
-import { Button } from "@discovery/cassette-kit";
+import { Button, Glyph, ICON, Say } from "@discovery/cassette-kit";
 import type { Surface } from "@/lib/app-surface";
 import type { DiscoverHero } from "./view";
 
@@ -48,7 +48,7 @@ const none = () => null;
 
 /**
  * A top pick's keys, the album page's own on the shared one-line row: Preview album (the record from its first song we
- * can play), then See the record, then Buy, drawn with the person's own store when they have one. A record the person
+ * can play), then See the record (the record's disc alone, short of room), then Buy, drawn with the person's own store when they have one. A record the person
  * owns, in the app, plays their own copy instead ("Play"), and its page is their copy.
  */
 export function PickKeys({ p, signedIn, surface }: { p: DiscoverHero; signedIn: boolean; surface: Surface }) {
@@ -61,8 +61,17 @@ export function PickKeys({ p, signedIn, surface }: { p: DiscoverHero; signedIn: 
   return (
     <>
       {play}
-      <Link className={buttonClass(play ? "line" : "fill")} href={albumHref(p.slug)} data-give="keep">
-        See the record
+      {/* beside a play key it's a word beside the record's glyph, so short of room it's the disc alone, a circle like
+          Save's bookmark, and its words are never cut (BUG-1087: "Rec…" on a 320 phone); as the row's first key, its one
+          thing to do, it keeps a word, "Record" short of room */}
+      <Link
+        className={buttonClass(play ? "line" : "fill")}
+        href={albumHref(p.slug)}
+        data-give={play ? "word" : "name"}
+        aria-label={play ? "See the record" : undefined}
+      >
+        {play && <Glyph name="album" size={ICON.small} />}
+        <Say whole="See the record" short={play ? undefined : "Record"} />
       </Link>
       {p.buy.options.length > 0 && <BuyMenu slug={p.slug} options={p.buy.options} pick={p.buy.pick} apple={p.buy.apple} signedIn={signedIn} surface={surface} />}
     </>
@@ -77,8 +86,8 @@ export function PickKeysWaiting() {
   return (
     <>
       {play}
-      <Button look="line" give="keep">
-        See the record
+      <Button look="line" give="word" icon={<Glyph name="album" size={ICON.small} />}>
+        <Say whole="See the record" />
       </Button>
       <BuyWaiting />
     </>

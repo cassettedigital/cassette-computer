@@ -18,6 +18,7 @@ import { DesktopNotice } from "@/app/dashboard/components/DesktopNotice";
 import { UnhideButton } from "@/app/dashboard/library/hidden/UnhideButton";
 import { Thumb } from "@/app/studio/_kit/parts";
 import { Setting, SettingList, SettingsEmpty, SettingsPage } from "../_parts/parts";
+import { named } from "@discovery/cassette-kit/names";
 
 export async function HiddenBody({ here }: { here: string }) {
   const session = await getDashboardSession();
@@ -63,7 +64,7 @@ export function HiddenView({ cards }: { cards: HiddenAlbumCard[] }) {
                 </Thumb>
               }
               name={c.albumName}
-              value={`${c.artistName} · ${c.trackCount} ${c.trackCount === 1 ? "track" : "tracks"}`}
+              value={`${named(c.artistName)} · ${c.trackCount} ${c.trackCount === 1 ? "track" : "tracks"}`}
               end={<UnhideButton groupKey={c.groupKey} />}
             />
           ))}

@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -35,8 +36,8 @@ import (
 )
 
 const (
-	maxUploadBytesPerFile = 400 << 20  // 400 MB — generous for hi-res FLAC, bounds abuse
-	uploadSniffLen        = 12         // bytes peeked for magic detection (MP4 brand ends at 12)
+	maxUploadBytesPerFile = 400 << 20 // 400 MB — generous for hi-res FLAC, bounds abuse
+	uploadSniffLen        = 12        // bytes peeked for magic detection (MP4 brand ends at 12)
 )
 
 // sniffMP4Audio reports whether head is an MP4 audio file ("ftyp" box) whose
@@ -122,7 +123,12 @@ func sanitizeRelPath(rel string) (string, error) {
 // under the music dir, and once the destination directory exists, re-checks that
 // directory through EvalSymlinks so a symlinked subdir cannot escape.
 func safeUploadDest(relPath string) (dest string, err error) {
-	musicDir, err := filepath.Abs(sidecarMusicDir)
+	return safeDestUnder(sidecarMusicDir, relPath)
+}
+
+// safeDestUnder is safeUploadDest for any root: the music dir, or a send's staging folder (send-home.go).
+func safeDestUnder(root, relPath string) (dest string, err error) {
+	musicDir, err := filepath.Abs(root)
 	if err != nil {
 		return "", fmt.Errorf("resolve musicDir: %w", err)
 	}
@@ -137,12 +143,31 @@ func safeUploadDest(relPath string) (dest string, err error) {
 
 // ensureDirUnderMusic makes the destination's parent dir and verifies (through
 // symlinks) it is still inside the music dir.
-func ensureDirUnderMusic(dest string) error {
+func ensureDirUnderMusic(dest string) error { return ensureDirUnder(sidecarMusicDir, dest) }
+
+// ensureDirUnder is ensureDirUnderMusic for any root. Nothing is made until the folder is known to stay inside root
+// (dirStaysUnder): a link inside the music folder that points out of it used to get an empty folder made where it
+// points before the check refused it (the security read, 2026-12-13). The root itself is never made: it must be
+// there, and only the folders below it are made, one level at a time (the third security read: a Cassette folder
+// moved or unplugged a moment before was made again at its old place, and songs landed in it).
+func ensureDirUnder(root, dest string) error {
 	dir := filepath.Dir(dest)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("mkdir: %w", err)
+	if err := dirStaysUnder(root, dir); err != nil {
+		return err
 	}
-	musicDir, _ := filepath.Abs(sidecarMusicDir)
+	if info, err := os.Stat(root); err != nil || !info.IsDir() {
+		return fmt.Errorf("the folder %q isn't here", root)
+	}
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	for _, d := range missingDirs(absRoot, dir) {
+		if err := os.Mkdir(d, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("mkdir: %w", err)
+		}
+	}
+	musicDir, _ := filepath.Abs(root)
 	// Resolve symlinks on BOTH sides so the comparison is canonical (e.g. macOS
 	// symlinks /var → /private/var; a music dir under such a path must still match
 	// its own resolved subdirs). This is stricter than safeResolvePath, which
@@ -158,6 +183,16 @@ func ensureDirUnderMusic(dest string) error {
 	real = filepath.Clean(real)
 	if real != musicDir && !strings.HasPrefix(real, musicDir+string(filepath.Separator)) {
 		return fmt.Errorf("destination dir %q escapes music dir", real)
+	}
+	return nil
+}
+
+// dirStaysUnder: dir, read through every link on the way that exists already (realPath), is root or inside it. What
+// doesn't exist yet can't be a link, so where it will be made is where it is written.
+func dirStaysUnder(root, dir string) error {
+	r, d := realPath(root), realPath(dir)
+	if d != r && !strings.HasPrefix(d, strings.TrimSuffix(r, string(filepath.Separator))+string(filepath.Separator)) {
+		return fmt.Errorf("destination dir %q escapes music dir", d)
 	}
 	return nil
 }
@@ -198,6 +233,12 @@ func handleLibraryUpload(w http.ResponseWriter, r *http.Request) {
 // "" on success, or a human reason on rejection. Never partially lands a file
 // (temp + atomic rename); never overwrites an existing track.
 func landUpload(rel string, body io.Reader) (reason string) {
+	return landUploadUnder(sidecarMusicDir, rel, body)
+}
+
+// landUploadUnder is landUpload into any root: the music dir, or a send's staging folder (send-home.go), with every
+// check the same.
+func landUploadUnder(root, rel string, body io.Reader) (reason string) {
 	ext := strings.ToLower(filepath.Ext(rel))
 	if !isLibraryAudio(rel) {
 		if ext == ".m4p" {
@@ -205,7 +246,7 @@ func landUpload(rel string, body io.Reader) (reason string) {
 		}
 		return fmt.Sprintf("unsupported type %q — FLAC, MP3, M4A or AAC only", ext)
 	}
-	dest, err := safeUploadDest(rel)
+	dest, err := safeDestUnder(root, rel)
 	if err != nil {
 		return "rejected destination: " + err.Error()
 	}
@@ -218,7 +259,7 @@ func landUpload(rel string, body io.Reader) (reason string) {
 		return fmt.Sprintf("not a valid %s file (failed magic-byte check)", strings.TrimPrefix(ext, "."))
 	}
 
-	if err := ensureDirUnderMusic(dest); err != nil {
+	if err := ensureDirUnder(root, dest); err != nil {
 		return "could not prepare destination: " + err.Error()
 	}
 
@@ -248,15 +289,18 @@ func landUpload(rel string, body io.Reader) (reason string) {
 		return "empty file"
 	}
 	// Atomic move into place. Never overwrite an existing file (avoid clobbering
-	// an owned track); if it exists, treat as already-present success.
-	if _, statErr := os.Stat(dest); statErr == nil {
+	// an owned track); if it exists, treat as already-present success. One step the
+	// file system decides (moveNoReplace), not a look and then a rename, which
+	// replaces on macOS and Windows.
+	existed, err := moveNoReplace(tmpName, dest)
+	if err != nil {
+		_ = os.Remove(tmpName)
+		return "could not finalize: " + err.Error()
+	}
+	if existed {
 		_ = os.Remove(tmpName)
 		log.Printf("upload: %q already exists — skipped", rel)
 		return ""
-	}
-	if err := os.Rename(tmpName, dest); err != nil {
-		_ = os.Remove(tmpName)
-		return "could not finalize: " + err.Error()
 	}
 	log.Printf("upload: landed %q (%d bytes)", rel, n)
 	return ""

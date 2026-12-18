@@ -1,0 +1,560 @@
+/* the dense table: the song table's head and rows (.tHead, .tRow) as a real table, for many columns */
+.dataWrap {
+  container: datatable / inline-size;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-hairline) transparent;
+}
+/* when it still scrolls sideways (a row the stacked form can't read, before its first reading), its edges say so */
+.dataWrap[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-48)), transparent);
+}
+.dataWrap[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--space-48)), transparent);
+}
+.dataWrap[data-more-start][data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--space-48), #000 calc(100% - var(--space-48)), transparent);
+}
+.data {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--pk-t-metadata);
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-text-secondary);
+}
+.data th {
+  height: 34px;
+  padding: 0 12px;
+  font: var(--pk-t-section-label);
+  letter-spacing: var(--pk-k-section-label);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--pk-text-tertiary);
+}
+.data td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* rows of long words (a pitch, a letter): each cell starts at the row's top */
+.data[data-align="top"] td {
+  vertical-align: top;
+}
+.data tbody tr:not(.dataEmpty):hover td {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+}
+.data tbody td:first-child {
+  border-start-start-radius: var(--pk-r-control);
+  border-end-start-radius: var(--pk-r-control);
+}
+.data tbody td:last-child {
+  border-start-end-radius: var(--pk-r-control);
+  border-end-end-radius: var(--pk-r-control);
+}
+.data [data-end] {
+  text-align: right;
+}
+.data td[data-lead] {
+  color: var(--pk-text-primary);
+}
+/* the row's title gives way first when the columns are tight: a long address wraps inside it rather than pushing the
+   action past the edge */
+.data td[data-part="title"] {
+  min-width: 10rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.data td[data-wrap] {
+  min-width: 200px;
+  max-width: 440px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.data td[data-quiet] {
+  color: var(--pk-text-tertiary);
+}
+/* a link in a cell reads as its words, underlined under the pointer; any class of the page's own wins */
+:where(.data a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.data a:hover) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.data a:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+  border-radius: var(--pk-r-small);
+}
+.dataEmpty td {
+  padding: 16px 12px;
+  white-space: normal;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-tertiary);
+}
+
+/* ── the Table shape's stacked rows (Pages.tsx DataTable, board #1757): where its columns can't sit side by side, each
+      row is its title, its action at the title's end, then every other cell a line with its column's label beside it.
+      Nothing is hidden. Stacked by the page (data-form, read where it stands) or, from the first paint, by its box's
+      width against the minWidth it was given (data-below: a container query can't read a number from the page, so
+      each step of the minWidths, rounded down, has its own copy of the rules) ── */
+.dataWrap[data-form="stack"] {
+  overflow-x: visible;
+}
+
+.dataWrap[data-form="stack"] > .data {
+  display: block;
+}
+.dataWrap[data-form="stack"] > .data > thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dataWrap[data-form="stack"] > .data > tbody {
+  display: grid;
+  gap: var(--space-4);
+}
+/* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+:where(.dataWrap[data-form="stack"] > .data > tbody > tr) {
+  display: grid;
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-12);
+  border-radius: var(--pk-r-control);
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr:not(.dataEmpty):hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: baseline;
+  justify-items: start;
+  gap: var(--space-12);
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* a stacked line's label, in the section label's letters: drawn only where a stacked form below gives it words */
+.data > tbody > tr > td::before {
+  font: var(--pk-t-section-label);
+  letter-spacing: var(--pk-k-section-label);
+  text-transform: uppercase;
+  color: var(--pk-text-tertiary);
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td::before {
+  content: attr(data-label);
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+  content: none;
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+  display: block;
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td[data-part="title"] {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--pk-text-primary);
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+  grid-column: 1 / -1;
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td[data-part="action"] {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+.dataWrap[data-form="stack"] > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+  display: none;
+}
+
+@container datatable (max-width: 479px) {
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data {
+    display: block;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+  :where(.dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr) {
+    display: grid;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-16);
+    padding: var(--space-12);
+    border-radius: var(--pk-r-control);
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(.dataEmpty):hover {
+    background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    gap: var(--space-12);
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td::before {
+    content: attr(data-label);
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+    content: none;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+    display: block;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="title"] {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--pk-text-primary);
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+    grid-column: 1 / -1;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="action"] {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .dataWrap:is([data-below="480"], [data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+    display: none;
+  }
+}
+
+@container datatable (min-width: 480px) and (max-width: 639px) {
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data {
+    display: block;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+  :where(.dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr) {
+    display: grid;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-16);
+    padding: var(--space-12);
+    border-radius: var(--pk-r-control);
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(.dataEmpty):hover {
+    background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    gap: var(--space-12);
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td::before {
+    content: attr(data-label);
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+    content: none;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+    display: block;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="title"] {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--pk-text-primary);
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+    grid-column: 1 / -1;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="action"] {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .dataWrap:is([data-below="640"], [data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+    display: none;
+  }
+}
+
+@container datatable (min-width: 640px) and (max-width: 799px) {
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data {
+    display: block;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+  :where(.dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr) {
+    display: grid;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-16);
+    padding: var(--space-12);
+    border-radius: var(--pk-r-control);
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(.dataEmpty):hover {
+    background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    gap: var(--space-12);
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td::before {
+    content: attr(data-label);
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+    content: none;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+    display: block;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="title"] {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--pk-text-primary);
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+    grid-column: 1 / -1;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="action"] {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .dataWrap:is([data-below="800"], [data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+    display: none;
+  }
+}
+
+@container datatable (min-width: 800px) and (max-width: 959px) {
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data {
+    display: block;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+  :where(.dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr) {
+    display: grid;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-16);
+    padding: var(--space-12);
+    border-radius: var(--pk-r-control);
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(.dataEmpty):hover {
+    background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    gap: var(--space-12);
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td::before {
+    content: attr(data-label);
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+    content: none;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+    display: block;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="title"] {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--pk-text-primary);
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+    grid-column: 1 / -1;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td[data-part="action"] {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .dataWrap:is([data-below="960"], [data-below="1120"]) > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+    display: none;
+  }
+}
+
+@container datatable (min-width: 960px) and (max-width: 1119px) {
+  .dataWrap:is([data-below="1120"]) > .data {
+    display: block;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* weightless, so a row the page hides until asked (Waitlist's note under a picked person) stays hidden */
+  :where(.dataWrap:is([data-below="1120"]) > .data > tbody > tr) {
+    display: grid;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-16);
+    padding: var(--space-12);
+    border-radius: var(--pk-r-control);
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr:not(.dataEmpty):hover {
+    background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
+    gap: var(--space-12);
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td::before {
+    content: attr(data-label);
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label]))::before {
+    content: none;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td:is([data-part], :not([data-label])) {
+    display: block;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td[data-part="title"] {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--pk-text-primary);
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr:not(:has(> [data-part="action"])) > td[data-part="title"] {
+    grid-column: 1 / -1;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td[data-part="action"] {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .dataWrap:is([data-below="1120"]) > .data > tbody > tr > td:is(:empty, :has(> :only-child:empty)) {
+    display: none;
+  }
+}
+
+/* a narrow box: the action leaves the title's line for the row's foot, so the title keeps the width */
+@container datatable (max-width: 479px) {
+  .dataWrap > .data > tbody > tr > td[data-part="action"] {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

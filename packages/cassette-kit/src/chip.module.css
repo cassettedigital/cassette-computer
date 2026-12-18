@@ -76,7 +76,7 @@
   margin: 0;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-3, var(--pk-text-secondary));
 }
 :global([data-density="compact"]) .label {

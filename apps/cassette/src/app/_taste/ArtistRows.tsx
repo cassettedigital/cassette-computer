@@ -17,7 +17,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Bone } from "@discovery/cassette-kit";
+import { Bone, WithNames } from "@discovery/cassette-kit";
 import { ArtistPicture } from "./ArtistPicture";
 import { artistHref } from "./links";
 import { fullRows } from "./rows";
@@ -67,7 +67,7 @@ export function ArtistRows({
                 <Face r={r} big={big} />
                 <span className={a.text}>
                   <span className={a.name}>{r.name}</span>
-                  {r.line ? <span className={a.line} data-two={twoLines || undefined}>{r.line}</span> : null}
+                  {r.line ? <span className={a.line} data-two={twoLines || undefined}><WithNames text={r.line} /></span> : null}
                 </span>
               </Link>
               {r.end ? <span className={a.end}>{r.end}</span> : null}

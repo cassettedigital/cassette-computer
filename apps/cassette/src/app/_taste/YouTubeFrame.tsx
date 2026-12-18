@@ -12,7 +12,7 @@
  * NOT hide it, size it to 0, or keep audio going with the video removed: that
  * is the background-player pattern YouTube's policies forbid (and what got Musi
  * pulled). Playback starts from the user's click (a gesture), so audio is
- * allowed to autoplay.
+ * allowed to play.
  *
  * One player instance is created and reused: changing the `videoId` prop calls
  * loadVideoById() rather than remounting the iframe (which would reload the
@@ -28,9 +28,22 @@
  * What this copy drops: the shared component's header, footer and its own fixed card (the dock draws
  * those).
  * What it adds: a paused report, an "every id refused" report, and the current time for the progress line.
+ *
+ * And the record's cover until YouTube's page is there (the founder, 2026-12-14, of the rail sliding in: "how smooth
+ * do you think we could possibly make that transition?"). YouTube's own page paints black for a moment before its
+ * player draws, so the frame is kept out of sight, with the record's cover showing in its place behind it (the
+ * dock's frame), until YouTube's page has loaded or it says anything at all, whichever is first, and at most
+ * SHOWN_BY_MS; then it shows in one cut and is never hidden again. Nothing is laid over it: the cover is behind it.
+ * Nothing plays until it shows (YouTube's required minimum functionality: automatic playback only once more than half
+ * the player is visible): YouTube isn't asked to start on its own (no autoplay in its address), and every play, new
+ * song and pause waits, in order, until the frame is in sight (whenShown), then goes. YouTube can say it is ready
+ * before its page has finished loading, so nothing is timed off the page's load.
  */
 
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+
+/** The longest the record's cover stands in for YouTube's frame, however slow YouTube is to load. */
+export const SHOWN_BY_MS = 1500;
 import { YouTubeEmbed } from "@/lib/youtube-embed";
 
 /** Open the connection to YouTube ahead of the first click. No player, no audio, none of YouTube's script on our
@@ -88,6 +101,21 @@ export function YouTubeFrame({
   useEffect(() => {
     cbs.current = { onPlaying, onPaused, onEnded, onUnplayable };
   });
+  // out of sight until YouTube's page is there (above); once shown, never hidden again
+  const [shown, setShown] = useState(false);
+  // what YouTube is told to do (play, a new song, pause) waits, in order, until the frame is in sight: drawn shown, and
+  // the frame after (an effect runs once the shown frame is committed)
+  const inSight = useRef(false);
+  const held = useRef<Array<() => void>>([]);
+  const whenShown = useCallback((f: () => void) => {
+    if (inSight.current) f();
+    else held.current.push(f);
+  }, []);
+  useEffect(() => {
+    if (!shown) return;
+    inSight.current = true;
+    for (const f of held.current.splice(0)) f();
+  }, [shown]);
 
   // Create the player once, on a throwaway child node that holds YouTube's frame, so React never loses its own
   // node (copied from YouTubeFullSongPlayer.tsx:159-229).
@@ -99,25 +127,33 @@ export function YouTubeFrame({
     mountRef.current.appendChild(host);
     const startId = wantedId.current;
     const startAt = wantedStart.current;
+    const show = () => setShown(true);
+    const latest = window.setTimeout(show, SHOWN_BY_MS);
     playerRef.current = new YouTubeEmbed(host, {
       videoId: startId,
-      // fs: YouTube's own fullscreen key (the frame carries allowfullscreen)
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, autoplay: 1, fs: 1, ...(startAt > 0 ? { start: startAt } : {}) },
+      // fs: YouTube's own fullscreen key (the frame carries allowfullscreen). No autoplay: YouTube would start the
+      // moment it is ready, in sight or not; it is told to play once the frame shows (onReady)
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, autoplay: 0, fs: 1, ...(startAt > 0 ? { start: startAt } : {}) },
       events: {
         onReady: (e) => {
+          show();
           ready.current = true;
-          // the song may have changed while the player was getting ready: start the one wanted now
-          if (wantedId.current !== loadedId.current) {
-            loadedId.current = wantedId.current;
-            e.target.loadVideoById(wantedId.current, wantedStart.current || undefined);
-          } else e.target.playVideo();
+          // once in sight: the song may have changed while the player was getting ready, so start the one wanted then
+          whenShown(() => {
+            if (wantedId.current !== loadedId.current) {
+              loadedId.current = wantedId.current;
+              e.target.loadVideoById(wantedId.current, wantedStart.current || undefined);
+            } else e.target.playVideo();
+          });
         },
         onStateChange: (e) => {
+          show();
           if (e.data === 0) cbs.current.onEnded();
           else if (e.data === 1) cbs.current.onPlaying();
           else if (e.data === 2) cbs.current.onPaused();
         },
         onError: (e) => {
+          show();
           // Step to the next upload for this track; with none left, say so, and what YouTube said.
           refusals.current.push(e.data);
           const next = remaining.current.shift();
@@ -126,11 +162,13 @@ export function YouTubeFrame({
             return;
           }
           loadedId.current = next;
-          e.target.loadVideoById(next, wantedStart.current || undefined);
+          whenShown(() => e.target.loadVideoById(next, wantedStart.current || undefined));
         },
       },
     });
     loadedId.current = startId;
+    // YouTube's page has loaded (or said it is ready, above): show it
+    host.querySelector("iframe")?.addEventListener("load", show, { once: true });
     const safe = <T,>(f: () => T, fallback: T): T => {
       try {
         return f();
@@ -139,8 +177,8 @@ export function YouTubeFrame({
       }
     };
     apiRef.current = {
-      play: () => safe(() => playerRef.current?.playVideo(), undefined),
-      pause: () => safe(() => playerRef.current?.pauseVideo(), undefined),
+      play: () => whenShown(() => safe(() => playerRef.current?.playVideo(), undefined)),
+      pause: () => whenShown(() => safe(() => playerRef.current?.pauseVideo(), undefined)),
       time: () => {
         const elapsed = safe(() => playerRef.current?.getCurrentTime(), undefined);
         const duration = safe(() => playerRef.current?.getDuration(), undefined);
@@ -151,6 +189,7 @@ export function YouTubeFrame({
       },
     };
     return () => {
+      window.clearTimeout(latest);
       apiRef.current = null;
       try {
         playerRef.current?.destroy();
@@ -164,6 +203,8 @@ export function YouTubeFrame({
       playerRef.current = null;
       ready.current = false;
       loadedId.current = null;
+      // what this player was told to do goes with it
+      held.current = [];
     };
     // Intentionally create-once; swaps and the latest-id ref are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,10 +217,12 @@ export function YouTubeFrame({
     remaining.current = [...fallbackVideoIds];
     refusals.current = [];
     if (playerRef.current && ready.current && loadedId.current !== videoId) {
-      playerRef.current.loadVideoById(videoId, wantedStart.current || undefined);
+      const player = playerRef.current;
+      const at = wantedStart.current || undefined;
       loadedId.current = videoId;
+      whenShown(() => player.loadVideoById(videoId, at));
     }
-  }, [videoId, fallbackVideoIds, startSeconds]);
+  }, [videoId, fallbackVideoIds, startSeconds, whenShown]);
 
-  return <div ref={mountRef} className={className} style={{ position: "absolute", inset: 0 }} />;
+  return <div ref={mountRef} className={className} style={{ position: "absolute", inset: 0, visibility: shown ? undefined : "hidden" }} data-shown={shown || undefined} />;
 }

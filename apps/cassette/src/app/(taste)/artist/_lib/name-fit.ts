@@ -25,9 +25,10 @@ export type NameFit = {
 /** The name as the page draws it: spaces collapse (the heading doesn't wrap, so runs of space draw as one), none at the ends. */
 export const nameText = (name: string) => name.trim().replace(/\s+/g, " ");
 
-/** A text's width at 100px in the display face, set in capitals as the name is; null when the face hasn't a character of it. */
+/** A text's width at 100px in the display face, in its own spelling as the name is drawn (C-names-as-written); null when
+ *  the face hasn't a character of it. */
 export function displayWidth(text: string): number | null {
-  const chars = Array.from(text.toUpperCase());
+  const chars = Array.from(text);
   let w = 0;
   for (let i = 0; i < chars.length; i++) {
     const a = ADVANCE[chars[i]];

@@ -30,6 +30,7 @@ import { notOnItYet } from "./playlist-adds";
 import type { QueueFrom, QueueStart, Unnamed } from "./queue-source";
 import { deskVerbs, playRecordsWith, toShell, type StartOpts } from "./starts";
 import type { DeskAlbum, OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 export type Owned = {
   track: OwnedTrack | null;
@@ -177,7 +178,7 @@ export function OwnedProvider({ shelf, children }: { shelf: DeskAlbum[]; childre
           `lib-album:${toBase64Url(key)}`,
           async () => {
             const res = await fetch(`/api/sync/library/album/${toBase64Url(key)}/tracks`, { credentials: "include" });
-            if (!res.ok) throw new Error(String(res.status));
+            if (!res.ok) throw missed(res, new Error(String(res.status)));
             return (await res.json()) as { tracks: ShellTrack[] };
           },
           (v) => {

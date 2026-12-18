@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import c from "./cover.module.css";
+import { WithNames } from "@discovery/cassette-kit";
 
 /** The cover's box: the art goes inside. Its hover answers to the nearest link or button around it. */
 export function CoverArt({ className, children }: { className?: string; children: ReactNode }) {
@@ -24,7 +25,7 @@ export function CoverCaption({ title, meta, shelf }: { title: ReactNode; meta?: 
   return (
     <>
       <span className={c.title} data-shelf={shelf || undefined}>{title}</span>
-      {meta ? <span className={c.meta}>{meta}</span> : null}
+      {meta ? <span className={c.meta}>{typeof meta === "string" ? <WithNames text={meta} /> : meta}</span> : null}
     </>
   );
 }

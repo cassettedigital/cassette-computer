@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
+import { missed } from "@/lib/fetch-missed";
 
 let unfollowed = new Set<string>();
 let asked = false;
@@ -58,7 +59,7 @@ export function useArtistFollow(): { follows: (slug: string) => boolean; set: (s
           body: JSON.stringify(follow ? { type: "artist", id: slug, level: "following", source: "desk" } : { type: "artist", id: slug, action: "unfollow" }),
         })
           .then((r) => {
-            if (!r.ok) throw new Error(String(r.status));
+            if (!r.ok) throw missed(r, new Error(String(r.status)));
           })
           .catch(() => {
             unfollowed = was;

@@ -14,7 +14,9 @@ export function Say({ whole, short }: { whole: ReactNode; short?: ReactNode }) {
         whole
       ) : (
         <>
-          <span className={r.whole}>{whole}</span>
+          <span className={r.whole} data-whole="">
+            {whole}
+          </span>
           <span className={r.short}>{short}</span>
         </>
       )}

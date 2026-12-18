@@ -5,9 +5,21 @@
  * (Places becomes PaneFrame; Panel becomes Setting rows in PanePage). Every Account place on the website, and the Mac and
  * Windows window's Account, lays itself out in these and nothing else, so a change here is a change in every pane.
  *
+ *   PaneWindow   the window: the rail on the left, the pane beside it, both Account's and Admin's (round panes
+ *                frame, 2026-12-17: one window drawn once). The rail is 220 to 248 wide (tokens.json layout.rail,
+ *                railMax); at 760 and under (the layout's first break) it becomes a strip along the top, its places
+ *                swiped sideways. It stamps the compact density; `scope` is the website's paper around it and the
+ *                kit's follow scope (tokens.kit, tokens.follow), which the window passes in: a kit file importing the
+ *                tokens' sheet regroups every page's sheets (the speed check, 2026-12-17). A third column
+ *                (Account's side panel) is the window's own.
+ *   PaneRail     the rail: the mark and the window's word going home, a row of keys under it (Account's search and
+ *                face), the places, and a foot. The places scroll on their own, the current one brought into view,
+ *                and an edge fades where there is more to scroll to, down the rail or across the strip.
+ *   FaceKey      the account's face at the rail, opening its menu.
  *   PaneFrame    the pane beside the rail: it scrolls on its own and holds its page one gutter from the rail and one
  *                from the top (the frame's edge: 32, 20 on a phone). The window around it stamps the compact density
  *                (tokens.json's frames). `fill` is the box a window already frames, which keeps its own room.
+ *                `pending` steps the page back while the next one is on its way (a click answers at once, BUG-995).
  *   PanePage     a place's page: its PageTitle, its tools at the column's end, a line under it only where the title
  *                can't say it, then its sections, in one column at one measure from the pane's left edge, never
  *                centred. `wide` is a place of records (shelves, a grid, a table), which runs to the frame's width from
@@ -23,16 +35,135 @@
  * row 24 from the next, the name 4 over its value.
  */
 
-import type { ReactNode, Ref } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Bone, useWaiting } from "./Bone";
 import { useKitLink } from "./KitProvider";
 import { PageTitle } from "./PageTitle";
 import { SectionHead } from "./SectionHead";
 import s from "./pane.module.css";
+import { Wordmark } from "./Wordmark";
 
-export function PaneFrame({ children, fill, ref }: { children: ReactNode; fill?: boolean; ref?: Ref<HTMLElement> }) {
+/** The width the rail gives way at (tokens.json layout.breaks' first; the stylesheet holds the same number). */
+const STRIP_AT = 760;
+
+export function PaneWindow({
+  scope: paper,
+  rail,
+  children,
+  ref,
+  style,
+  ...data
+}: {
+  /** the website's paper around the window (taste's root and follows) and the kit's scope (tokens.kit, tokens.follow), never a layout */
+  scope?: string;
+  rail: ReactNode;
+  /** the PaneFrame, and a third column of the window's own after it */
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+  style?: CSSProperties;
+} & { [data: `data-${string}`]: string | boolean | undefined }) {
   return (
-    <main ref={ref} className={s.frame} data-fill={fill || undefined}>
+    <div ref={ref} className={[paper, s.window].filter(Boolean).join(" ")} data-follows="" data-density="compact" style={style} {...data}>
+      {rail}
+      {children}
+    </div>
+  );
+}
+
+export function PaneRail({
+  home = "/",
+  homeTitle = "Back to Cassette",
+  mark,
+  word,
+  keys,
+  label,
+  children,
+  foot,
+}: {
+  /** where the mark goes, and what it says it does */
+  home?: string;
+  homeTitle?: string;
+  /** the logo, drawn at the mark's size */
+  mark: ReactNode;
+  /** the window's word beside it (Cassette, Admin); the strip shows the mark alone */
+  word: string;
+  /** a row under the mark: Account's search key and face */
+  keys?: ReactNode;
+  /** the places' name for a screen reader */
+  label: string;
+  /** the places: Places, each a group */
+  children: ReactNode;
+  /** the rail's foot: a face, an update key, a computer's row (which a window may leave off its strip) */
+  foot?: ReactNode;
+}) {
+  const Link = useKitLink();
+  const nav = useRef<HTMLElement>(null);
+  const shown = useRef<Element | null>(null);
+  // where there's more to scroll to, down the rail or across the strip, its edge fades
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const strip = window.matchMedia(`(max-width: ${STRIP_AT}px)`);
+    const edges = () => {
+      const at = strip.matches ? el.scrollLeft : el.scrollTop;
+      const room = strip.matches ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+      el.toggleAttribute("data-more-start", at > 1);
+      el.toggleAttribute("data-more-end", room - at > 1);
+    };
+    const watch = new ResizeObserver(edges);
+    watch.observe(el);
+    el.addEventListener("scroll", edges, { passive: true });
+    strip.addEventListener("change", edges);
+    edges();
+    return () => {
+      watch.disconnect();
+      el.removeEventListener("scroll", edges);
+      strip.removeEventListener("change", edges);
+    };
+  });
+  // the place you're on is in view: on arriving, and when it changes (only the places scroll, never the page)
+  useEffect(() => {
+    const el = nav.current;
+    const here = el?.querySelector('[aria-current="page"]') ?? null;
+    if (!el || !here || here === shown.current) return;
+    shown.current = here;
+    const box = el.getBoundingClientRect();
+    const it = here.getBoundingClientRect();
+    const pad = 32;
+    if (window.matchMedia(`(max-width: ${STRIP_AT}px)`).matches) {
+      if (it.left < box.left + pad || it.right > box.right - pad) el.scrollLeft += it.left - box.left - (box.width - it.width) / 2;
+    } else if (it.top < box.top + pad || it.bottom > box.bottom - pad) el.scrollTop += it.top - box.top - (box.height - it.height) / 2;
+  });
+  return (
+    <aside className={s.rail}>
+      <div className={s.railHead}>
+        <Link href={home} className={s.brand} title={homeTitle}>
+          <span className={s.brandMark}>{mark}</span>
+          <span className={s.brandWord}>
+            <Wordmark>{word}</Wordmark>
+          </span>
+        </Link>
+      </div>
+      {keys && <div className={s.railKeys}>{keys}</div>}
+      <nav ref={nav} className={s.railNav} aria-label={label}>
+        {children}
+      </nav>
+      {foot && <div className={s.railFoot}>{foot}</div>}
+    </aside>
+  );
+}
+
+export function FaceKey({ name, onClick, children }: { /** whose account it is */ name: string; onClick: (e: MouseEvent<HTMLButtonElement>) => void; /** the face: the account's avatar at 30 */ children: ReactNode }) {
+  return (
+    <button type="button" className={s.faceKey} aria-label={`Account menu for ${name}`} title={name} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+export function PaneFrame({ children, fill, pending, ref }: { children: ReactNode; fill?: boolean; /** the next page is on its way */ pending?: boolean; ref?: Ref<HTMLElement> }) {
+  return (
+    <main ref={ref} className={s.frame} data-fill={fill || undefined} data-pending={pending || undefined} aria-busy={pending || undefined}>
       {children}
     </main>
   );

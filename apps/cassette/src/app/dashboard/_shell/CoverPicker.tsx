@@ -19,6 +19,7 @@ import { toBase64Url } from "@/lib/dashboard/library-group-keys";
 import { useShell } from "./shell-context";
 import { Picture } from "@discovery/cassette-kit/picture";
 import { picture } from "@/lib/images/picture";
+import { letGo } from "@/lib/fetch-missed";
 
 type Candidate = {
   candidateId: string;
@@ -139,6 +140,7 @@ export function CoverPicker({
         `/api/sync/library/album/${encoded}/cover-candidates${qs.size ? `?${qs}` : ""}`
       );
       if (!r.ok) {
+        letGo(r);
         showToast("Couldn't search covers.", { variant: "error" });
         return;
       }
@@ -184,6 +186,7 @@ export function CoverPicker({
         `/api/sync/library/cover-bytes?url=${encodeURIComponent(selected.previewUrl)}`
       );
       if (!bytesRes.ok) {
+        letGo(bytesRes);
         showToast("Couldn't load that cover.", { variant: "error" });
         return;
       }

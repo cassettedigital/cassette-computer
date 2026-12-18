@@ -4,7 +4,10 @@
  * number job) shares the box; its triangle, and the glass, live in play.css (round play).
  */
 /* one cell the size of the art: the key's drawing has no size of its own (it fills its face), so an auto cell would
-   take the drawing's default 300 x 150 and centre the key in a row taller than the art */
+   take the drawing's default 300 x 150 and centre the key in a row taller than the art. Pointed at, the art dims and
+   the disc grows in whole, as every key over a picture does: the cell never fades, or a picture outside the fade would
+   show sharp through the disc's glass until it ended, then blur all at once (tile.module.css, the founder, 2026-12-15).
+   A track's number place has no glass and keeps its quick fade */
 .over {
   position: absolute;
   inset: 0;
@@ -12,10 +15,12 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  background: rgba(10, 8, 6, 0.2);
-  opacity: 0;
   pointer-events: none;
-  transition: opacity var(--motion-quick) var(--curve-move);
+  transition: background-color var(--motion-quick) var(--curve-move);
+}
+.over[data-play-number] {
+  opacity: 0;
+  transition-property: opacity;
 }
 /* the disc over the art: three quarters of it, at most the over-a-cover step (tokens.json control.overCover) */
 .face {
@@ -25,18 +30,25 @@
   aspect-ratio: 1;
   border-radius: 50%;
   scale: var(--motion-spring-from);
-  transition: scale var(--motion-spring) var(--curve-spring);
+  transform: scale(0);
+  transition:
+    scale var(--motion-spring) var(--curve-spring),
+    transform var(--motion-quick) var(--curve-move);
 }
 .face svg {
   width: 100%;
   height: 100%;
   fill: currentColor;
 }
-:is(a, button, [data-play-host]):is(:hover, :focus-visible) .over {
+:is(a, button, [data-play-host]):is(:hover, :focus-visible) .over:not([data-play-number], [data-always]) {
+  background-color: rgba(10, 8, 6, 0.2);
+}
+:is(a, button, [data-play-host]):is(:hover, :focus-visible) .over[data-play-number] {
   opacity: 1;
 }
 :is(a, button, [data-play-host]):is(:hover, :focus-visible) .face {
   scale: 1;
+  transform: none;
 }
 /* a touch screen has no pointing: a tap plays, and a disc left showing after it would only be in the way */
 @media (hover: none) {

@@ -120,6 +120,9 @@ type SidecarState struct {
 	// board #1163). MovingTo is a move of the Cassette folder under way (a retry picks it up); MovedFrom is
 	// the old folder a finished move left in place, for the person to put away themselves.
 	LinkedFolders []linkedFolder `json:"linkedFolders,omitempty"`
+	// LeftFolders are folders the person stopped reading in the last week, with their songs' ids, which full
+	// syncs name as gone on purpose so the cloud's floor guard doesn't hold them (library-folders.go, board #1165).
+	LeftFolders []leftFolder `json:"leftFolders,omitempty"`
 	MovingTo      string         `json:"movingTo,omitempty"`
 	MovedFrom     string         `json:"movedFrom,omitempty"`
 	// LibraryDrive / LibraryOnDrive name a moved Cassette folder by its drive's serial and its place on it
@@ -954,6 +957,9 @@ func main() {
 
 	log.Printf("Starting Cassette Player sidecar… (build %s)", buildVersion)
 
+	// Sends a stopped hub left go before the Wi-Fi gateway can take a new one (send-home.go).
+	sweepStagingAtStart()
+
 	// .app mode: become the in-process supervisor (spawn Navidrome, wait for
 	// health, open the UI). No-op for Docker / run-native.sh.
 	resolveNavidromeAdminPassword()
@@ -1004,6 +1010,7 @@ func main() {
 		}
 	}
 	sweepStaleRipTemp()
+	startSendSweeps(sendSweepEvery) // sends nobody committed go on a timer too (send-home.go)
 	detectInterruptedRip() // a leftover rip marker means the last rip was killed mid-flight
 	detectSeatedDisc()     // BUG-199: an app restart must not forget a seated disc
 

@@ -11,7 +11,7 @@
 .label {
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
 }
 .hidden {
@@ -80,7 +80,7 @@
   background: transparent;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   color: var(--ink-2);
   cursor: pointer;
   transition: color 0.2s, background-color 0.2s;

@@ -21,7 +21,7 @@
   padding: 9%;
   font: 800 clamp(11px, 14cqi, 34px) / 0.92 var(--f-display); /* floor: art, the title typeset on a drawn sleeve, scaled with it */
   letter-spacing: 0.01em;
-  text-transform: uppercase;
+  /* as its artist writes */
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }

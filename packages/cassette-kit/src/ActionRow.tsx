@@ -12,6 +12,13 @@
  * put in place after it is read); once the page's code runs, it fits again whenever it or one of its keys changes
  * size. A menu in the row (Buy) hangs from the row.
  *
+ * The bar (card 1566, the founder's pick of 2026-12-17): on the website a row whose keys can all lose their words
+ * joins into one capsule split by hairlines at its first give-way, the play key's filled circle at its start, and keeps
+ * its words, each part giving way in the house's order down to its glyph, a named key to its Brief glyph (Brief.tsx)
+ * (row-fit.ts, bar.css). Buy is a menu at every width there: its menu's half says Buy (Alone) and a press
+ * opens every store. What a row looks like with room for its words never changes. The windows and panes keep the
+ * ladder above.
+ *
  * Every key says how it gives way (the Button's `give`): "play", "name", "word", or "keep" for one that never changes.
  * One "keep" per row, except in `halves`. The row says so in development when a key doesn't; the design check's `rows`
  * section holds the same rule in the code and refuses a row of keys built anywhere else.
@@ -30,8 +37,13 @@
  * a record head's Play and Shuffle). `apart`: the first key at the row's start and the rest at its end (the note box's
  * Add a screenshot, then Cancel and Send: the founder, 2026-11-27, "'add a screenshot' aligned with 'cancel' and
  * 'send'"). `more`: the ··· key, drawn last and kept. `centred`: under a page top that is
- * centred on a phone (the album's, the artist's), the keys keep their own widths in the middle. A lone key always takes
- * its own width (BUG-1147). Where the row sits is its parent's business: it takes no class and no style.
+ * centred on a phone (the album's, the artist's), the keys keep their own widths in the middle. `middle`: the same at every
+ * width, under words centred at every width (a second computer's whole-window greeting; an account card's form key,
+ * under its fields and its "or": the founder's A, 2026-12-16). `stacked`: one key to a line, each the row's whole
+ * width, nothing giving way, their glyphs and words starting on one line (an account card's other ways in, Apple's and
+ * Google's keys as wide as the fields under them: the founder's A, 2026-12-16). A lone key always takes its own width
+ * (BUG-1147), but in a stack, whose job is the column's width. Where the row sits is its parent's business: it takes
+ * no class and no style.
  */
 
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
@@ -49,16 +61,21 @@ export function ActionRow({
   children,
   form = "keys",
   centred,
+  middle,
   end,
   nameLast,
   halves,
+  stacked,
   apart,
+  fill,
   more,
   label,
 }: {
   children: ReactNode;
   form?: RowForm;
   centred?: boolean;
+  /** The keys keep their own widths in the middle at every width, not only a phone's: under words centred everywhere. */
+  middle?: boolean;
   /** The keys sit at the row's end (the radio night's corner), by an auto margin, so a row too long for a phone still
       runs out at its end, where the fit sees it. */
   end?: boolean;
@@ -66,21 +83,34 @@ export function ActionRow({
       before it shortens, and stay circles (D17: a station's Support, Tune in and Save). */
   nameLast?: boolean;
   halves?: boolean;
+  /** One key to a line, each the row's whole width (a lone one too), nothing giving way; keys that hold one another's
+      words (Button `states`) start their glyphs and words on one line. */
+  stacked?: boolean;
   /** The first key at the row's start, the rest at its end; the fit still sees the row run out at its end. */
   apart?: boolean;
+  /** The row is exactly as wide as the box its page gives it, its keys sharing the room it leaves (the artist page's
+      record panel, under its cover: the founder, 2026-12-17, "It gets wider than the album, sometimes", picked
+      "A: fill the cover"). */
+  fill?: boolean;
   /** The ··· key (a menu of the rest), drawn last; it never gives way. */
   more?: ReactNode;
   /** The row's name for a screen reader, for a toolbar or a set of chips. */
   label?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const fits = form === "keys" || form === "head";
+  // nothing in a stack gives way (every key has the row's whole width), so it is never fitted; its keys still say how
+  const keyed = form === "keys" || form === "head";
+  const fits = keyed && !stacked;
   // the script only while the server's page is being read and taken over: a row drawn later fits in its effect
   const read = useSyncExternalStore(never, () => false, () => true);
   // every render: the row's keys may have changed
   useLayoutEffect(() => {
     const row = ref.current as Watched | null;
-    if (!row || !fits) return;
+    if (!row || !keyed) return;
+    if (process.env.NODE_ENV !== "production") {
+      for (const problem of rowGiveProblems(row, !!halves || !!stacked)) console.error(`ActionRow: ${problem}.`);
+    }
+    if (!fits) return;
     // the first-frame script's watcher (row-fit.ts) hands over to this one
     const first = row[ROW_WATCH];
     if (first) {
@@ -88,11 +118,14 @@ export function ActionRow({
       delete row[ROW_WATCH];
     }
     fitRow(row);
-    if (process.env.NODE_ENV !== "production") {
-      for (const problem of rowGiveProblems(row, !!halves)) console.error(`ActionRow: ${problem}.`);
-    }
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => fitRow(row));
+    let width = row.clientWidth;
+    const ro = new ResizeObserver(() => {
+      // a key growing under the pointer changes its size, not the row's: hold the step (card 1038, row-fit.ts)
+      if (row.clientWidth === width && row.querySelector(":hover")) return;
+      width = row.clientWidth;
+      fitRow(row);
+    });
     ro.observe(row);
     for (const kid of Array.from(row.children)) ro.observe(kid);
     return () => ro.disconnect();
@@ -102,11 +135,15 @@ export function ActionRow({
     <div
       ref={ref}
       className={r.row}
+      data-action-row=""
       data-form={form}
-      data-centred={centred || undefined}
+      data-centred={centred || middle || undefined}
+      data-middle={middle || undefined}
       data-end={end || undefined}
       data-name-last={nameLast || undefined}
+      data-fill={fill || undefined}
       data-halves={halves || undefined}
+      data-stacked={stacked || undefined}
       data-apart={apart || undefined}
       role={form === "toolbar" ? "toolbar" : label ? "group" : undefined}
       aria-label={label}

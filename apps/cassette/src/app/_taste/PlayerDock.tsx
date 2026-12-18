@@ -8,8 +8,10 @@
  * none, what plays next. Narrower, it is pinned along the top, the video the full width, and the page
  * starts below it (its measured height written to the root as --top-dock-h, with [data-topdock]). It
  * mounts on the first play and stays mounted while anything is docked, so the iframe lives across songs
- * and across pages. Between songs on a shared song's visit it names the next song beside the video, with a
- * countdown (DockUpNext). On a wide window a shared song arrives here before anything plays (the Cue,
+ * and across pages; when the player stops it slides back out before it goes. Both ways the page holds what
+ * was pressed at its height while it steps aside (hold-in-place.ts: the founder, 2026-12-14, "Do you think it's
+ * possible the song they had highlighted could stay at the exact same vertical positioning the entire time?").
+ * Between songs on a shared song's visit it names the next song beside the video, with a countdown (DockUpNext). On a wide window a shared song arrives here before anything plays (the Cue,
  * set by the album page's Arrival): the rail opens on it, and its Play turns it into the player in place.
  *
  * The playing song carries the same Buy and Save as a song row, in sight before its share key, in the rail and along
@@ -19,12 +21,13 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 import { Dock, DockCue, DockExpand, DockKey, DockUpNext } from "./Dock";
 import { albumHref, artistHref } from "./links";
 import { Bars } from "./Bars";
 import { accentVars } from "./colour";
-import { usePlayer, useCue, useFrameHooks, useRailHost } from "./player";
+import { usePlayer, useCue, useFrameHooks, useRailHost, type PlayerState } from "./player";
+import { holdInPlace, notePresses, stepMs, useOnPage } from "./hold-in-place";
 import type { Playable } from "./play";
 import { ShareSong } from "./ShareSong";
 import { CoverActions } from "./CoverActions";
@@ -99,10 +102,11 @@ function QueueSong({ x, n, play, live }: { x: Playable; n: number; play: boolean
 /**
  * The rail's list on a page that brings none of its own: what came before (the founder, 2026-11-06: "a way to
  * get back to past songs"), the song playing, and what plays next, each one a press away. The song playing
- * stays in view as it changes; the earlier ones are a scroll up.
+ * stays in view as it changes; the earlier ones are a scroll up. It draws the player as handed to it, so the rail
+ * keeps its list while it slides out after the player stops.
  */
-function Queue() {
-  const { track, queue, history, skipTo, skipBack, lane, status } = usePlayer();
+function Queue({ p }: { p: PlayerState }) {
+  const { track, queue, history, skipTo, skipBack, lane, status } = p;
   const listRef = useRef<HTMLUListElement>(null);
   const nowRef = useRef<HTMLLIElement>(null);
   const placed = useRef(false);
@@ -162,16 +166,17 @@ const ON_YOUTUBE_AHEAD = YOUTUBE_TEMP_PLAYLIST_MAX - 1;
  * A Discover lane on YouTube, from the player's footer (never the page: founder, 2026-09-27): the song
  * playing and up to 49 next in the lane, as YouTube's temporary playlist (no sign-in, none of our daily
  * allowance). The tab opens on the press, so the browser lets it, and fills in once the lane has fetched far
- * enough; the song here pauses, so the two don't play over each other.
+ * enough; the song here pauses (or never starts, if it was still loading), so the two don't play over each other.
  */
 function OpenLaneOnYouTube() {
-  const { track, status, toggle, fillLane } = usePlayer();
+  const { track, hold, fillLane } = usePlayer();
   const [busy, setBusy] = useState(false);
   const open = async () => {
     if (!track || busy) return;
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
-    if (status === "playing") toggle();
+    // loading or playing: it goes quiet here, since it is about to play on YouTube
+    hold();
     setBusy(true);
     try {
       const ahead = await fillLane(ON_YOUTUBE_AHEAD);
@@ -190,8 +195,12 @@ function OpenLaneOnYouTube() {
   );
 }
 
+/** The dock as drawn: kept as it was last drawn, for its slide out once the player stops. */
+type DockView = ReactElement<Parameters<typeof Dock>[0]>;
+
 export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | null> }) {
-  const { track, queue, history, status, unplayable, toggle, next, previous, stop, bigAsk, waiting, setAutoplay, lane } = usePlayer();
+  const player = usePlayer();
+  const { track, queue, history, status, unplayable, toggle, next, previous, stop, bigAsk, waiting, setAutoplay, lane } = player;
   const hooks = useFrameHooks();
   const rail = useRailHost();
   const { cue } = useCue();
@@ -209,6 +218,11 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
     askedBig.current = bigAsk;
   }, [bigAsk]);
 
+  // what was pressed is noted at the press, so the page can hold it still as it steps aside (hold-in-place.ts)
+  useEffect(() => notePresses(), []);
+  // whether a step is the player opening or closing on the page, not the page arriving or leaving with it on
+  const onPage = useOnPage();
+
   // In the account window's side panel, the window uncovers the player's strip while anything is docked.
   useEffect(() => {
     if (!inPanelFrame()) return;
@@ -219,9 +233,24 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
     };
   }, [open]);
 
-  // The page steps aside: for the rail, by its width (CSS, from [data-rail]); pinned along the top, by its
-  // measured height, which the masthead also sits below.
-  useEffect(() => {
+  // The page holds what was pressed at its height while it steps aside (hold-in-place.ts; along the top, never under
+  // the bar), both ways: only for the player opening or closing here, never for a page arriving or leaving with it on
+  // (where the router's own scroll stands) or for the window crossing between the rail and the bar. Before the page
+  // steps aside (below): this effect is declared first, so it starts first and, closing, goes first.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const bar = barRef.current;
+    if (!open || !root || !bar) return;
+    if (onPage()) holdInPlace(root, bar.dataset.mode === "top" ? { floor: () => bar.getBoundingClientRect().bottom } : {});
+    return () => {
+      if (onPage()) holdInPlace(root);
+    };
+  }, [open, rootRef, onPage]);
+
+  // The page steps aside: for the rail, by its width (CSS, from [data-rail]); pinned along the top, by its measured
+  // height, which the masthead also sits below. Set before the first paint, so the page and the player start on the
+  // same frame.
+  useLayoutEffect(() => {
     const root = rootRef.current;
     const bar = barRef.current;
     if (!open || !root || !bar) return;
@@ -241,78 +270,123 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
     };
   }, [open, rootRef, mode]);
 
-  if (cued) {
+  // When the player stops, the dock stays as it was last drawn while it slides out (the page widens or rises beside
+  // it on the same motion), then goes. Its video goes at once: nothing plays while it leaves. The account window's
+  // side panel hides its strip itself, so there it goes at once.
+  const view: DockView | null = cued ? (
+    <Dock
+      ref={barRef}
+      mode={mode}
+      cover={cued.track.cover}
+      lead={cued.lead}
+      frame={<DockCue videoId={cued.track.videoId} title={cued.track.title} onPlay={cued.start} />}
+      title={cued.track.title}
+      by={byLine(cued.track)}
+      keys={<PlayKey job="card" state="idle" label={`Play ${cued.track.title}`} onPress={cued.start} />}
+      dismiss={<DockKey glyph="close" label="Close" onClick={cued.dismiss} />}
+      listRef={rail.setSlot}
+    />
+  ) : track ? (
+    playingView()
+  ) : null;
+  const lastView = useRef<DockView | null>(null);
+  useLayoutEffect(() => {
+    if (view) lastView.current = view;
+  });
+  const [wasOpen, setWasOpen] = useState(open);
+  const [leaving, setLeaving] = useState<DockView | null>(null);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setLeaving(open || inPanelFrame() ? null : lastView.current);
+  }
+  // the page's own list (Tracklist's previews) goes back into the page at the press of Close, fading in where it belongs
+  // while the rail's copy fades out as the rail slides away (the founder, 2026-12-15), so it lands inside Close's own hold
+  // and nothing changes in the page when the rail has gone. Before the paint, so its first frame is already the page's
+  const { setGoing } = rail;
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    setGoing(true);
+    return () => setGoing(false);
+  }, [leaving, setGoing]);
+  useLayoutEffect(() => {
+    const dock = barRef.current;
+    if (!leaving) return;
+    let here = true;
+    const go = () => {
+      if (here) setLeaving(null);
+    };
+    // gone once its slide out has run (none for someone who asks for less motion: gone on the next frame); a few
+    // seconds at most, if the browser never says it ran
+    const out = dock ? dock.getAnimations().filter((a) => a instanceof CSSTransition) : [];
+    if (out.length) void Promise.all(out.map((a) => a.finished)).then(go, go);
+    else requestAnimationFrame(go);
+    const latest = window.setTimeout(go, Math.max(3000, (dock ? stepMs(dock) : 0) * 4));
+    return () => {
+      here = false;
+      window.clearTimeout(latest);
+    };
+  }, [leaving]);
+
+  function playingView(): DockView | null {
+    if (!track) return null;
+    const upNext = waiting ? (queue[0] ?? null) : null;
+    // the sender's line stays above the video while their song is the one playing
+    const lead = cue && mode === "rail" && cue.track.trackId === track.trackId ? cue.lead : null;
+    // only a refusal is said: the play key shows playing or paused, and YouTube's own frame says it is YouTube
+    const note = unplayable ? "Can't play here" : null;
     return (
       <Dock
         ref={barRef}
         mode={mode}
-        cover={cued.track.cover}
-        lead={cued.lead}
-        frame={<DockCue videoId={cued.track.videoId} title={cued.track.title} onPlay={cued.start} />}
-        title={cued.track.title}
-        by={byLine(cued.track)}
-        keys={<PlayKey job="card" state="idle" label={`Play ${cued.track.title}`} onPress={cued.start} />}
-        dismiss={<DockKey glyph="close" label="Close" onClick={cued.dismiss} />}
+        bigAsk={freshAsk}
+        cover={track.cover}
+        frame={
+          <YouTubeFrame
+            videoId={track.videoId}
+            fallbackVideoIds={track.fallbackVideoIds}
+            startSeconds={track.startSeconds}
+            onPlaying={hooks.onPlaying}
+            onPaused={hooks.onPaused}
+            onEnded={hooks.onEnded}
+            onUnplayable={hooks.onUnplayable}
+            apiRef={hooks.apiRef}
+          />
+        }
+        title={track.title}
+        upNext={
+          upNext && waiting ? (
+            <DockUpNext title={upNext.title} album={upNext.album ?? null} at={waiting.at} onPlay={next} onStop={stop} onAutoplay={setAutoplay} />
+          ) : undefined
+        }
+        by={byLine(track)}
+        lead={lead}
+        note={note}
+        keys={
+          upNext ? undefined : (
+            <>
+              <DockKey glyph="previous" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
+              <PlayKey job="card" state={status} label={status === "playing" ? "Pause" : "Play"} onPress={toggle} />
+              {queue.length > 0 && <DockKey glyph="next" label={`Next: ${queue[0].title}`} onClick={next} />}
+            </>
+          )
+        }
+        actions={
+          <>
+            {/* the song's link needs its record; a song found by its title alone may not have one */}
+            {!upNext && <SongOwn key={track.trackId} track={track} />}
+            {!upNext && track.albumSlug && <ShareSong albumSlug={track.albumSlug} trackId={track.trackId} title={track.title} hasVideo />}
+            <DockExpand />
+          </>
+        }
+        dismiss={upNext ? undefined : <DockKey glyph="close" label="Close the player" onClick={stop} />}
         listRef={rail.setSlot}
+        listStyle={rail.accent ? accentVars(rail.accent) : undefined}
+        list={rail.claimed ? null : <Queue p={player} />}
+        foot={lane ? <OpenLaneOnYouTube /> : undefined}
       />
     );
   }
-  if (!track) return null;
-  const upNext = waiting ? (queue[0] ?? null) : null;
-  // the sender's line stays above the video while their song is the one playing
-  const lead = cue && mode === "rail" && cue.track.trackId === track.trackId ? cue.lead : null;
-  // only a refusal is said: the play key shows playing or paused, and YouTube's own frame says it is YouTube
-  const note = unplayable ? "Can't play here" : null;
 
-  return (
-    <Dock
-      ref={barRef}
-      mode={mode}
-      bigAsk={freshAsk}
-      cover={track.cover}
-      frame={
-        <YouTubeFrame
-          videoId={track.videoId}
-          fallbackVideoIds={track.fallbackVideoIds}
-          startSeconds={track.startSeconds}
-          onPlaying={hooks.onPlaying}
-          onPaused={hooks.onPaused}
-          onEnded={hooks.onEnded}
-          onUnplayable={hooks.onUnplayable}
-          apiRef={hooks.apiRef}
-        />
-      }
-      title={track.title}
-      upNext={
-        upNext && waiting ? (
-          <DockUpNext title={upNext.title} album={upNext.album ?? null} at={waiting.at} onPlay={next} onStop={stop} onAutoplay={setAutoplay} />
-        ) : undefined
-      }
-      by={byLine(track)}
-      lead={lead}
-      note={note}
-      keys={
-        upNext ? undefined : (
-          <>
-            <DockKey glyph="previous" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
-            <PlayKey job="card" state={status} label={status === "playing" ? "Pause" : "Play"} onPress={toggle} />
-            {queue.length > 0 && <DockKey glyph="next" label={`Next: ${queue[0].title}`} onClick={next} />}
-          </>
-        )
-      }
-      actions={
-        <>
-          {/* the song's link needs its record; a song found by its title alone may not have one */}
-          {!upNext && <SongOwn key={track.trackId} track={track} />}
-          {!upNext && track.albumSlug && <ShareSong albumSlug={track.albumSlug} trackId={track.trackId} title={track.title} hasVideo />}
-          <DockExpand />
-        </>
-      }
-      dismiss={upNext ? undefined : <DockKey glyph="close" label="Close the player" onClick={stop} />}
-      listRef={rail.setSlot}
-      listStyle={rail.accent ? accentVars(rail.accent) : undefined}
-      list={rail.claimed ? null : <Queue />}
-      foot={lane ? <OpenLaneOnYouTube /> : undefined}
-    />
-  );
+  // leaving: the dock as last drawn, its video gone at once (nothing plays while it slides out)
+  return view ?? (leaving && cloneElement(leaving, { frame: null, leaving: true }));
 }

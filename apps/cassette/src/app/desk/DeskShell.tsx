@@ -54,7 +54,7 @@ import { Booth, PlayerBar, Preview } from "./Player";
 import { Rail } from "./Rail";
 import { EditorsProvider } from "./Editors";
 import { Away } from "./Away";
-import { Greeting, HereStrip, SwitchScreen, ThisComputerProvider, useNotMain, useThisComputer } from "./ThisComputer";
+import { Greeting, SatelliteLine, Starting, SwitchDialog, ThisComputerProvider, useThisComputer } from "./ThisComputer";
 import { MusicServerWatch } from "./MusicServer";
 import { HUB_IN_REACH, SIDECAR_SAME_ORIGIN } from "@/lib/playback-remote";
 import { nativeMenu } from "@/lib/native-menu";
@@ -375,8 +375,6 @@ function Window({ children }: { children: ReactNode }) {
   }, [previewStatus, togglePreview]);
   const router = useRouter();
   const pathname = usePathname();
-  // a satellite or a spare takes no drop-ins: music is added on the main computer (ThisComputer)
-  const notMain = useNotMain();
   // The library the window opened with stays until something reads it again (BUG-760): coming back to
   // the window (from another app, the Dock, a closed window) reads it again once what it holds is a few
   // minutes old, so a record that arrived meanwhile (a rip, a drop, a phone's change) is on the shelf.
@@ -729,8 +727,8 @@ function Window({ children }: { children: ReactNode }) {
         <main ref={paneRef} className={`${t.body} ${d.pane}`}>
           {/* the music server keeps stopping: the one thing to do, atop every page; came back: a word at the foot */}
           <MusicServerWatch />
-          {/* not the main computer: Home says where the music comes from, Devices keeps the switch (ThisComputer) */}
-          {(pathname === DESK || pathname === `${DESK}/devices`) && <HereStrip always={pathname !== DESK} />}
+          {/* not the main computer: Home's one line says what this computer is doing; Devices keeps the switch (ThisComputer) */}
+          {pathname === DESK && <SatelliteLine />}
           {children}
         </main>
         {!room && <Toolbar pane={paneRef} pathname={pathname} nav={nav} update={update} />}
@@ -741,8 +739,11 @@ function Window({ children }: { children: ReactNode }) {
         {!room && <PlayerBar />}
         <PreviewHost slot={slot} />
         {/* drop an album folder anywhere in the window to add it to the Mac; files dropped while the
-            Mac can't be reached wait in the outbox and go when it's back (the dashboard's own) */}
-        {!notMain && <DeskDrop quietOn={`${DESK}/devices`} />}
+            Mac can't be reached wait in the outbox and go when it's back (the dashboard's own). On a computer
+            that isn't the main one, a copy goes home only when the main one will take it (ThisComputer) */}
+        <DeskDrop quietOn={`${DESK}/devices`} />
+        {/* the switch to the main computer, asked over the page you were on (ThisComputer) */}
+        <SwitchDialog />
         {/* music being dragged onto a playlist, beside the pointer */}
         <DragChip />
         {/* File > Add to Library… (the menu bar) */}
@@ -784,9 +785,9 @@ function Where({ desktop, children }: { desktop: boolean; children: ReactNode })
   const seen = useRef(false);
   if (reachable === true) seen.current = true;
   if (!desktop && !HUB_IN_REACH) return <Away mac={mac} />;
-  // a second computer: greeted first, and the switch screen fills the window when asked for (ThisComputer)
+  // a second computer: greeted first; the whole window is taken only while its hub starts again (ThisComputer)
   if (here?.status?.role === "spare" && !here.status.declined) return <Greeting />;
-  if (here?.switchOpen || here?.restarting) return <SwitchScreen />;
+  if (here?.restarting) return <Starting />;
   // still asking (the shell's probe waits while the window is out of sight, so this can last): the
   // window as it is, rather than a blank one; Away only once the Mac has really not answered
   if (desktop || SIDECAR_SAME_ORIGIN || seen.current || reachable === null) return children;
@@ -801,13 +802,14 @@ export function DeskShell({ data, account, desktop, children }: { data: DeskData
         <OwnedProvider shelf={data.shelf}>
           <KeepPlayingProvider>
           <EditorsProvider>
-          <DiscProvider>
-            <ThisComputerProvider>
+          {/* this computer's part first: the disc's words say where a rip goes (ThisComputer, round satellite) */}
+          <ThisComputerProvider>
+            <DiscProvider>
               <Where desktop={desktop}>
                 <Window>{children}</Window>
               </Where>
-            </ThisComputerProvider>
-          </DiscProvider>
+            </DiscProvider>
+          </ThisComputerProvider>
           </EditorsProvider>
           </KeepPlayingProvider>
         </OwnedProvider>

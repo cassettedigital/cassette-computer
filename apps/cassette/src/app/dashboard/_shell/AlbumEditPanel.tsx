@@ -32,6 +32,7 @@ import { Field } from "@/app/components/Field";
 import { useShell } from "./shell-context";
 import { CoverEditor, type PendingCover } from "./CoverEditor";
 import { AlbumFinder, type AlbumChoice } from "./AlbumFinder";
+import { letGo, missed } from "@/lib/fetch-missed";
 
 const previewCoverCache = new Map<string, Promise<string | null>>();
 
@@ -41,7 +42,7 @@ function fetchPreviewCover(ref: string): Promise<string | null> {
     p = fetch(`/api/catalog/albums/cover?ref=${encodeURIComponent(ref)}`, {
       credentials: "include",
     })
-      .then((r) => (r.ok ? r.json() : { coverUrl: null }))
+      .then((r) => (r.ok ? r.json() : missed(r, { coverUrl: null })))
       .then((d: { coverUrl: string | null }) => d.coverUrl ?? null)
       .catch(() => null);
     previewCoverCache.set(ref, p);
@@ -174,7 +175,7 @@ export function AlbumEditPanel({
             displayGenre: fGenre.trim(),
           }),
         });
-        if (!res.ok) throw new Error("fields_failed");
+        if (!res.ok) throw missed(res, new Error("fields_failed"));
         setSnap({
           title: nextTitle,
           artist: nextArtist,
@@ -226,6 +227,7 @@ export function AlbumEditPanel({
           body: JSON.stringify({ candidateRef: pickedAlbum.candidateRef }),
         });
         if (!res.ok) {
+          letGo(res);
           setFieldsError("Couldn't switch the album. Try again.");
           return;
         }
@@ -315,7 +317,7 @@ export function AlbumEditPanel({
         credentials: "include",
         body: JSON.stringify({ overrides: changed }),
       });
-      if (!res.ok) throw new Error("save_failed");
+      if (!res.ok) throw missed(res, new Error("save_failed"));
       const data = (await res.json()) as { results: Array<{ cassetteLocalId: string; title: string }> };
       // Repaint each saved row with the resulting effective title (a cleared row
       // reverts to its raw file tag) and advance the snapshot.
@@ -364,7 +366,7 @@ export function AlbumEditPanel({
       }
       try {
         const r = await fetch(`/api/sync/library/cover-bytes?url=${encodeURIComponent(url)}`);
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) throw missed(r, new Error(String(r.status)));
         const blob = await r.blob();
         if (mine !== pickSeq.current) return;
         setPendingCoverSafe({ kind: "image", blob, previewUrl: URL.createObjectURL(blob), source: "caa" });

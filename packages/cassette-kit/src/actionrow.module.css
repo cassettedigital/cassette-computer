@@ -7,17 +7,19 @@
  *   data-words  whole | glyph           a word beside a glyph (data-give="word"): "+ Follow", the plus
  *   data-squeeze                        nothing fits: the named buttons shrink, their words cut short
  *   data-halves                         an equal pair (an account card's Cancel and Sign in): each half the row
+ *   data-stacked                        one key to a line, each the row's width (an account card's Apple and Google)
+ *   data-middle                         the keys at their own widths in the middle at every width (an account card's form key)
  * A key that never gives way says data-give="keep"; no rule here reads it. data-form names the row's form (D44: keys,
  * transport, chips, toolbar); the frame's data-density its numbers. A lone key always takes its own width (BUG-1147:
- * a one-key account card stretched its key across the card), so every rule that grows a key asks for a second one.
+ * a one-key account card stretched its key across the card), so every rule that grows a key asks for a second one,
+ * but a stack's, whose job is the column's width.
  */
 
 .row {
   position: relative; /* a menu in the row (Buy) hangs from the row */
   /* 2px of room above and below the buttons, the row drawn 2px higher and that height given back underneath, so
      nothing on the page moves (a page's own margin-top on the row stays its own). Safari on a Retina screen cut the
-     pills' bottom edge off flat without it; the founder confirmed this was the fix on 2026-11-19. The cause, somewhere
-     in WebKit's compositor, was never pinned down: neither Chrome nor this Mac's WebKit drew the cut. */
+     pills' bottom edge flat without it; the founder confirmed it 2026-11-19. */
   top: -2px;
   padding-block: 2px;
   margin-bottom: -4px;
@@ -39,6 +41,12 @@
   min-width: 0;
 }
 
+/* a row under words centred at every width (middle): its keys keep their widths, in the middle (a phone's centred row
+   is the container query's, below) */
+.row[data-middle] {
+  justify-content: center;
+}
+
 /* the compact density: the panes' and windows' 34 keys, closer together */
 :global([data-density="compact"]) .row {
   gap: var(--space-8);
@@ -56,6 +64,20 @@
 }
 /* a key in a wrapper of its own (a server action's form, a menu) fills its half */
 .row[data-halves]:has(> * + :not(script)) > :not([data-give]) > [data-give] {
+  width: 100%;
+}
+
+/* a stack: one key to a line, each the row's whole width, nothing giving way (an account card's other ways in, Apple's
+   and Google's keys as wide as the fields under them: the founder's A, 2026-12-16). Its keys stand as far apart as the
+   column it sits in stands its parts (its gap is its parent's), so they keep the fields' rhythm under them. A lone key
+   in a stack is the row's width too: what it lines up with is the column, not a card's one key (BUG-1147). Keys that
+   hold one another's words (Button `states`) start their glyphs on one line (button.module.css) */
+.row[data-stacked] {
+  flex-direction: column;
+  gap: inherit;
+}
+.row[data-stacked] > [data-give],
+.row[data-stacked] > :not([data-give]) > [data-give] {
   width: 100%;
 }
 
@@ -153,20 +175,20 @@
    button down to its glyph (a glyph keeps its circle). A centred row (data-centred, under a page top that is
    centred there) keeps every button at its own width and sits in the middle instead */
 @container taste (width < 760px) {
-  .row:has(> * + :not(script)):not([data-centred]) > :first-child:not([data-give="play"], [data-give="word"]),
-  .row:has(> * + :not(script)):not([data-centred], [data-play="glyph"]) > [data-give="play"]:first-child,
-  .row:has(> * + :not(script)):not([data-centred], [data-words="glyph"]) > [data-give="word"]:first-child,
-  .row[data-play="glyph"]:not([data-centred]) > [data-give="play"]:first-child + :has([data-give="name"]),
+  .row:has(> * + :not(script)):not([data-centred], [data-all], [data-bar]) > :first-child:not([data-give="play"], [data-give="word"]),
+  .row:has(> * + :not(script)):not([data-centred], [data-bar], [data-play="glyph"]) > [data-give="play"]:first-child,
+  .row:has(> * + :not(script)):not([data-centred], [data-bar], [data-words="glyph"]) > [data-give="word"]:first-child,
+  .row[data-play="glyph"]:not([data-centred], [data-all], [data-bar]) > [data-give="play"]:first-child + :has([data-give="name"]),
   /* the play glyph, then a word down to its glyph (Save's bookmark, Follow's plus): the named button after them is
      the first with words, so it takes the room (the radio station header, 2026-11-19) */
-  .row[data-play="glyph"][data-words="glyph"]:not([data-centred]) > [data-give="play"]:first-child + [data-give="word"] + :has([data-give="name"]) {
+  .row[data-play="glyph"][data-words="glyph"]:not([data-centred], [data-all], [data-bar]) > [data-give="play"]:first-child + [data-give="word"] + :has([data-give="name"]) {
     flex-grow: 1;
   }
   /* Buy taking the room: its split button fills its box and the main half takes the room, its words centred */
-  .row:has(> * + :not(script)):not([data-centred]) > * > :has(> [data-give="name"]) {
+  .row:has(> * + :not(script)):not([data-centred], [data-all], [data-bar]) > * > :has(> [data-give="name"]) {
     width: 100%;
   }
-  .row:has(> * + :not(script)):not([data-centred]) [data-give="name"] {
+  .row:has(> * + :not(script)):not([data-centred], [data-all], [data-bar]) [data-give="name"] {
     flex-grow: 1;
     justify-content: center;
   }

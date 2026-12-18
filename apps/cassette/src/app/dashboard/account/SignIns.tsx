@@ -17,6 +17,7 @@ import { askToConfirm } from "@/lib/ask";
 import { browserName, lastUsed, thisComputerLine } from "@/lib/account/sign-in-names";
 import { Setting, SettingList } from "@/app/settings/_parts/parts";
 import type { SignIn } from "@/lib/player-answers";
+import { missed } from "@/lib/fetch-missed";
 
 export function SignIns({ initial, here, app = false }: { initial?: SignIn[]; here?: string | null; app?: boolean } = {}) {
   const [list, setList] = useState<SignIn[] | null>(initial ?? null);
@@ -31,7 +32,7 @@ export function SignIns({ initial, here, app = false }: { initial?: SignIn[]; he
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/account/sign-ins", { credentials: "include", cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw missed(res, new Error(String(res.status)));
       setList(((await res.json()) as { signIns: SignIn[] }).signIns);
       setFailed(false);
     } catch {

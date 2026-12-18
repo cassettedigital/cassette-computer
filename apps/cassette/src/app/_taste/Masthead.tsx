@@ -44,6 +44,7 @@ import { forgetFace, initialOf, rememberFace, type SeenFace } from "@/lib/who-fa
 import { openFeedback } from "@/app/components/feedback-door";
 import { useTypeahead } from "@/lib/search/use-typeahead";
 import { LogoMark } from "./Brand";
+import { heldScroll } from "./hold-in-place";
 import { siteMenu, sitePlaceOf, type SitePlace } from "./site-menu";
 import { SearchPanel, toHits, useSearchPreview } from "./SearchPanel";
 import t from "./taste.module.css";
@@ -348,6 +349,12 @@ export function Masthead({
         }
         const y = window.scrollY;
         if (y < 120) return flip(false, y);
+        // the page holding a pressed song still while it steps aside for the player (hold-in-place.ts) is not a scroll:
+        // the masthead stays as it is, and the next real scroll counts from here
+        if (heldScroll()) {
+          turn = y;
+          return;
+        }
         if (!awayNow.current) {
           if (y < turn) turn = y;
           else if (y - turn >= GO) flip(true, y);

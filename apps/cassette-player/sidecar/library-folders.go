@@ -541,6 +541,9 @@ func handleLibraryFoldersRemove(w http.ResponseWriter, r *http.Request) {
 		writePlaybackJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "Cassette isn't reading that folder."})
 		return
 	}
+	// the songs that leave with it, while the music server still lists them, so full syncs can say they went on
+	// purpose (board #1165). A list that can't be read leaves the cloud's guard as it was: never a reason to refuse.
+	leftIDs := songsUnder(gone.Path)
 	if gone.LibraryID > 1 { // never library 1, the Cassette folder
 		if err := navidromeAdminDo(http.MethodDelete, "/api/library/"+strconv.Itoa(gone.LibraryID), nil, nil); err != nil {
 			log.Printf("folders: remove library %d: %v", gone.LibraryID, err)
@@ -556,6 +559,9 @@ func handleLibraryFoldersRemove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	state.LinkedFolders = kept
+	if len(leftIDs) > 0 {
+		state.LeftFolders = append(state.LeftFolders, leftFolder{Path: gone.Path, At: time.Now(), IDs: leftIDs})
+	}
 	stateMu.Unlock()
 	publishLinkedRoots(state)
 	if err := saveState(state); err != nil {
@@ -567,6 +573,62 @@ func handleLibraryFoldersRemove(w http.ResponseWriter, r *http.Request) {
 		signalIngest()
 	}()
 	writePlaybackJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// ─── Folders the person stopped reading (board #1165) ───────────────────────────
+
+// leftFolder is a folder the person stopped reading, and the ids of the songs that went with it.
+type leftFolder struct {
+	Path string    `json:"path"`
+	At   time.Time `json:"at"`
+	IDs  []string  `json:"ids"`
+}
+
+// leftFolderFor is how long full syncs name a stopped folder's songs: the cloud counts a week of removals against its
+// line (lib/library-sync-floor.ts REMOVAL_WINDOW_DAYS), and a day more covers the first sync after the stop.
+const leftFolderFor = 8 * 24 * time.Hour
+
+// leftCap is the most ids full syncs carry as gone on purpose (the cloud takes 500,000).
+const leftCap = 400_000
+
+// songsUnder lists the music server's songs inside folder (their real paths: librarySyncClientName). A variable so a
+// test can stand in for the music server.
+var songsUnder = func(folder string) []string {
+	tracks, err := fetchAllSubsonicSongs()
+	if err != nil {
+		log.Printf("folders: couldn't list the songs of %s before it goes: %v", folder, err)
+		return nil
+	}
+	var ids []string
+	for _, t := range tracks {
+		if t.Path != "" && filepath.IsAbs(t.Path) && pathWithin(folder, t.Path) {
+			ids = append(ids, t.SubsonicTrackID)
+		}
+	}
+	return ids
+}
+
+// leftOnPurpose is the ids of every folder stopped in the last leftFolderFor, for a full sync; older ones are let go.
+func leftOnPurpose(state *SidecarState, now time.Time) []string {
+	if state == nil {
+		return nil
+	}
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	kept := state.LeftFolders[:0]
+	var ids []string
+	for _, f := range state.LeftFolders {
+		if now.Sub(f.At) > leftFolderFor {
+			continue
+		}
+		kept = append(kept, f)
+		ids = append(ids, f.IDs...)
+	}
+	state.LeftFolders = kept
+	if len(ids) > leftCap {
+		ids = ids[len(ids)-leftCap:] // the latest stops first
+	}
+	return ids
 }
 
 // ─── The list ─────────────────────────────────────────────────────────────────
@@ -805,6 +867,15 @@ func moveDestination(chosen, resuming string) (string, error) {
 	return "", errors.New("There's already a Cassette folder there with things in it. Choose another place.")
 }
 
+// overlapsDataDir: p is inside the hub's own data folder, or holds it (through links).
+func overlapsDataDir(p string) bool {
+	if sidecarDataDir == "" {
+		return false
+	}
+	data, at := realPath(sidecarDataDir), realPath(p)
+	return pathWithin(data, at) || pathWithin(at, data)
+}
+
 // handleLibraryFoldersMove is POST /api/library/folders/move {path}: move the Cassette folder. Returns at
 // once; GET /api/library/folders carries the progress. On another disk it copies, checks, switches and
 // leaves the old folder where it was; on the same disk it's one rename.
@@ -858,6 +929,18 @@ func handleLibraryFoldersMove(w http.ResponseWriter, r *http.Request) {
 		foldersMu.Unlock()
 		fail(http.StatusBadRequest, "That's inside a folder Cassette only reads, and Cassette never writes there.")
 		return
+	case overlapsDataDir(dest):
+		// the hub's own folder holds what it clears on its own (sends waiting, copies under way): music never goes
+		// there, and the music folder never holds it (the fourth security read, 2026-12-13)
+		foldersMu.Unlock()
+		fail(http.StatusBadRequest, "That's where Cassette keeps its own files. Choose another place.")
+		return
+	case overlapsSendStaging(dest):
+		// music sent from another computer waits there, and is cleared from there: the music folder never holds it
+		// (the navigator's short check, 2026-12-13)
+		foldersMu.Unlock()
+		fail(http.StatusBadRequest, "That's where music from your other computers waits. Choose another place.")
+		return
 	}
 	if info, err := os.Stat(filepath.Dir(dest)); err != nil || !info.IsDir() {
 		foldersMu.Unlock()
@@ -865,10 +948,18 @@ func handleLibraryFoldersMove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// never under a commit of music sent from another computer, and every commit after this hears the folder is moving
+	// (musicGate, send-home.go)
+	if !musicGate.TryLock() {
+		foldersMu.Unlock()
+		fail(http.StatusConflict, "Music is still arriving. Move the folder when it's in.")
+		return
+	}
+	moveBusy.Store(true)
+	musicGate.Unlock()
 	moveMu.Lock()
 	moveNow = &moveProgress{From: from, To: dest, Phase: "copying"}
 	moveMu.Unlock()
-	moveBusy.Store(true)
 	stateMu.Lock()
 	state.MovingTo = dest
 	stateMu.Unlock()
@@ -1090,9 +1181,13 @@ func humanBytes(n int64) string {
 
 // musicFolderReady is for a door that writes into the Cassette folder (a rip, an upload, a cover): it
 // waits while the folder is being moved, and refuses while its drive is away, so nothing lands on this
-// computer's own disk under the drive's name.
+// computer's own disk under the drive's name. It holds musicGate shared while its door runs, as a send's
+// commit does: a move never starts under a song still coming in, which would land in the old folder after
+// the copy had read it (BUG-1402, card #1562), and a door that starts after a move began hears it.
 func musicFolderReady(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		musicGate.RLock()
+		defer musicGate.RUnlock()
 		if folderMoveActive() {
 			writePlaybackJSON(w, http.StatusConflict, map[string]any{
 				"ok": false, "error": "MOVING", "message": "The Cassette folder is moving. Try again when it's done.",

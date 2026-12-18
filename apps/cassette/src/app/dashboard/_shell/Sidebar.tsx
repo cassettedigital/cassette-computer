@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Bookmark, ChevronDown, Compass, Disc3, EyeOff, House, ListMusic, Save, Users } from "lucide-react";
+import { ChevronDown, Compass, Disc3, EyeOff, House, ListMusic, Save, Users } from "lucide-react";
 import { useDroppable } from "@dnd-kit/core";
 import { NavRailItem } from "@/app/components/NavRailItem";
 import { StatusDot } from "@/app/components/StatusDot";
@@ -121,7 +121,6 @@ export function Sidebar({
   devices = [],
   user = {},
   hasHidden = false,
-  wishlistCount = 0,
   isCreator = false,
   studioLabel,
   isAdmin = false,
@@ -133,8 +132,6 @@ export function Sidebar({
   devices?: SidebarDevice[];
   user?: SidebarUser;
   hasHidden?: boolean;
-  /** Wishlist line count. The row (the whole Shop zone) shows only when > 0. */
-  wishlistCount?: number;
   /** Anyone with a Studio room → the account pane offers Studio. */
   isCreator?: boolean;
   /** What it's called there ("Studio" for everyone). */
@@ -229,21 +226,6 @@ export function Sidebar({
           current={current("/discover")}
         />
 
-        {/* Shop zone (store, not library) — progressive disclosure: the Wishlist
-            appears only once it holds something. Cart joins it under a "Shop"
-            header in the checkout pass. */}
-        {wishlistCount > 0 ? (
-          <NavRailItem
-            treatment="destination"
-            href="/dashboard/shop/wishlist"
-            label="Wishlist"
-            icon={<Bookmark strokeWidth={1.75} />}
-            count={wishlistCount}
-            selected={selected("/dashboard/shop/wishlist")}
-            current={current("/dashboard/shop/wishlist")}
-          />
-        ) : null}
-
         <div className={styles.section}>
           <NavRailItem
             treatment="destination"
@@ -291,11 +273,11 @@ export function Sidebar({
           />
           <NavRailItem
             treatment="entry"
-            href="/dashboard/library/favorites"
+            href="/saved"
             label="Saved"
             icon={<Save size={12} strokeWidth={1.75} />}
-            selected={childSelected("/dashboard/library/favorites")}
-            current={childCurrent("/dashboard/library/favorites")}
+            selected={childSelected("/saved")}
+            current={childCurrent("/saved")}
           />
           {shownPlaylists.map((p) => {
             const href = `/dashboard/library/playlists/${p.id}`;

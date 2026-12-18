@@ -17,7 +17,6 @@ export type DashboardRailData = {
   playlistTotal: number;
   devices: SidebarDevice[];
   hasHidden: boolean;
-  wishlistCount: number;
   isCreator: boolean;
   isAdmin: boolean;
 };
@@ -33,7 +32,12 @@ export type AccountPlayerData = {
   serverMode: boolean;
   diagnosticsConsent: boolean;
   hasPassword: boolean;
+  /** the service this account signs in with besides a password (Google or Apple), for the Password row's words;
+   *  absent from an older answer, which meant Google */
+  oauth?: "google" | "apple" | null;
   isBetaTester: boolean;
+  /** an admin account, which alone sees the desktop app's Test builds row; absent from an older answer, which meant no */
+  isAdmin?: boolean;
 };
 
 export type HiddenAlbumCard = {

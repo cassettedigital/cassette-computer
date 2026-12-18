@@ -38,15 +38,24 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.18em;
   text-decoration-color: var(--ink-4);
-  font: var(--t-head-small, 700 22px/1.05 var(--font-display, sans-serif));
-  letter-spacing: normal;
-  text-transform: uppercase;
+  /* the small head's face as the kit's SectionHead draws it in this frame (heads.module.css .head): the page-measured
+     head on the website, the window's own heading in the Mac and Windows window (below), so it is the size of every
+     shelf head under it (discover-type, 2026-12-15: it still read the old box-measured head, 36px over 31.2px heads at
+     1440, 24px over 26px heads in the window) */
+  font: var(--t-head-small-page);
+  letter-spacing: var(--t-head-small-track);
+  text-transform: var(--t-head-small-case);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
     color 0.2s,
     text-decoration-color 0.2s;
+}
+/* the Mac and Windows window: the window's heading, as SectionHead's there */
+:global(:where([data-density="compact"])) .switch {
+  font: var(--pk-t-shout);
+  letter-spacing: var(--pk-k-shout);
 }
 .switch:hover {
   color: var(--ink-e);

@@ -135,6 +135,10 @@ export type DeskDevice = {
   keptOff: DeskHeld[];
   /** phones: the library's records chosen for it, by key (what it gets when the account sends only chosen ones, BUG-898) */
   chosen?: string[];
+  /** phones: what it is registered as ("ios", "android", "usb", "computer"); a corded player is forgotten by the hub too */
+  platform?: string | null;
+  /** phones: a live sign-in answers for it, so removing it signs it out */
+  signedIn?: boolean;
 };
 
 export type DeskDevices = {

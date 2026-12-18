@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { swrRead } from "@/lib/read-cache";
 import type { OwnedTrack } from "./types";
+import { missed } from "@/lib/fetch-missed";
 
 let songsOnce: Promise<OwnedTrack[]> | null = null;
 /** The last list this window has, by record: what the side view reads a record's songs from at once. */
@@ -54,7 +55,7 @@ export function loadSongs(opts?: { fresh?: boolean }): Promise<OwnedTrack[]> {
       "desk-songs",
       async () => {
         const r = await fetch("/api/player/desk/songs", { credentials: "include" });
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) throw missed(r, new Error(String(r.status)));
         return (await r.json()) as OwnedTrack[];
       },
       (v) => {

@@ -12,6 +12,8 @@
 // The hub, where this page can reach one (lib/hub-origin); on the website in a regular browser every
 // call below fails soft without a request.
 import { hubFetch } from "@/lib/hub-origin";
+import type { ComputerStatus } from "@/app/desk/satellite-words";
+import { letGo, missed } from "@/lib/fetch-missed";
 
 /**
  * A track whose file the sidecar should move to the Trash. `subsonicTrackId` is
@@ -52,6 +54,7 @@ export async function trashLibraryFiles(
       body: JSON.stringify({ tracks }),
     });
     if (!r.ok) {
+      letGo(r);
       console.debug("[library-trash] →", r.status);
       return null;
     }
@@ -166,6 +169,45 @@ export async function replaceArtistPhoto(
   }
 }
 
+/**
+ * A computer that isn't the main one sends music home (sidecar send-home.go): the hub reads the files from disk by
+ * their places and sends a copy to the main computer. Refused (`sure: false`) unless the main computer says, right then,
+ * that it will take it. Never throws.
+ */
+export async function sendPathsHome(paths: string[]): Promise<{ ok: boolean; sure: boolean; tooMuch: boolean; total: number }> {
+  try {
+    const r = await hubFetch(`/api/send/paths`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths }) });
+    const data = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; total?: number };
+    return { ok: r.ok && data.ok === true, sure: data.error !== "NOT_SURE", tooMuch: data.error === "TOO_MUCH", total: data.total ?? paths.length };
+  } catch {
+    return { ok: false, sure: false, tooMuch: false, total: paths.length };
+  }
+}
+
+/** How far the send home has got (sidecar send-home.go /api/send/status). Null if the hub can't be asked. Once done:
+ *  songs that landed, songs the main computer already had (the same file), and songs it kept its own copy of. */
+export type SendStatus = {
+  phase: "idle" | "sending" | "done" | "error";
+  done: number;
+  total: number;
+  landed?: number;
+  already?: number;
+  kept?: number;
+  album?: string;
+  at?: string;
+  /** on an error: "unsure" when the main computer's answer never came, so it may have the music */
+  error?: string;
+};
+export async function fetchSendStatus(): Promise<SendStatus | null> {
+  try {
+    const r = await hubFetch(`/api/send/status`, { cache: "no-store" });
+    if (!r.ok) return missed(r, null);
+    return (await r.json().catch(() => null)) as SendStatus | null;
+  } catch {
+    return null;
+  }
+}
+
 /** Ask the local Player to ingest now (after a batch of uploads). Best-effort. */
 export async function triggerLibraryIngest(): Promise<boolean> {
   try {
@@ -201,7 +243,7 @@ export type IngestAlbum = { album: string; artist: string; trackId: string; foun
 export async function fetchIngestStatus(): Promise<SidecarIngest | null> {
   try {
     const r = await hubFetch(`/api/rip/status.json`);
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     const data = (await r.json().catch(() => null)) as { ingest?: SidecarIngest } | null;
     return data?.ingest ?? null;
   } catch {
@@ -222,7 +264,7 @@ export type LibraryInfo = {
 export async function fetchLibraryInfo(): Promise<LibraryInfo | null> {
   try {
     const r = await hubFetch(`/api/library/info`);
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     const d = (await r.json().catch(() => null)) as Partial<LibraryInfo> | null;
     if (!d || typeof d.musicDir !== "string") return null;
     return { musicDir: d.musicDir, storageBytes: d.storageBytes ?? 0, version: d.version ?? "" };
@@ -284,10 +326,25 @@ export type LibraryFolders = {
 };
 
 /** The library's folders from the hub. Null when the hub isn't reachable, or is older than this feature. */
+/** What the hub says this computer is (sidecar satellite.go, GET /api/satellite/status); null when it can't say. */
+export async function fetchComputerStatus(): Promise<ComputerStatus | null> {
+  try {
+    const r = await hubFetch(`/api/satellite/status`);
+    // a hub from before 2026-11-07 has no such door, and no computer but the main one
+    if (r.status === 404) return missed(r, { role: "main", main: "" });
+    if (!r.ok) return missed(r, null);
+    const d = (await r.json().catch(() => null)) as (ComputerStatus & { ok?: boolean }) | null;
+    if (!d || (d.role !== "main" && d.role !== "satellite" && d.role !== "spare")) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchLibraryFolders(): Promise<LibraryFolders | null> {
   try {
     const r = await hubFetch(`/api/library/folders`);
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     const d = (await r.json().catch(() => null)) as (Partial<LibraryFolders> & { ok?: boolean }) | null;
     if (!d?.cassette || typeof d.cassette.path !== "string") return null;
     return { cassette: d.cassette, linked: d.linked ?? [], move: d.move, movedFrom: d.movedFrom };

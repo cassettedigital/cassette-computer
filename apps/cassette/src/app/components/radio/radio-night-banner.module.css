@@ -1,0 +1,497 @@
+/*
+ * The radio night's banner (RadioNightBanner.tsx): the event page's flyer, taped on the page. An ink panel set down
+ * a little crooked with a margin of paper round it, a hard shadow and two strips of tape across its top (the player's
+ * record's tape, app/radio/tonight), the test card's colours for its words, the
+ * test card's teletext for its clock (before the show only), and a paper strip to join. Once a show is on, the
+ * on-air light comes on, the strip turns red, what's next up takes the clock's place and the hour fills along the
+ * foot. The flyer is one link but for its Schedule key, which tapes the lineup on beside it. Square on purpose: a cut-out, like the event page's own (corner: art).
+ */
+
+/* doubled, so a page's own link colour (the radio dial's kit) can't win over the banner's */
+.banner.banner {
+  color: #fff;
+}
+.banner {
+  position: relative;
+  display: block;
+  max-width: 760px;
+  min-width: 0;
+  /* room for the shadow and the tilt, so neither is cut off by the page's edge */
+  padding: 0 10px 10px 0;
+}
+/* at the foot of the window, over the page (the homepage and the radio page), risen into place when it first appears */
+.float {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 60;
+  width: min(800px, calc(100vw - 32px));
+  max-width: none;
+  translate: -50% 0;
+  animation: rise 0.6s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+/* the radio playing in its dock (bottom right, 320 wide): the banner keeps to the left of it, or above it on a phone,
+   where the dock spans the width */
+:global(html[data-radio="open"]) .float {
+  left: 20px;
+  width: min(800px, calc(100vw - 380px));
+  translate: 0 0;
+}
+@keyframes rise {
+  from {
+    translate: var(--from-x, -50%) calc(100% + 24px);
+  }
+}
+:global(html[data-radio="open"]) .float {
+  --from-x: 0;
+}
+
+.flyer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 28px;
+  padding: 20px 20px 20px 26px;
+  /* the copier's toner: a few white specks in the black, as on the event page's prints */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #0e0c0b;
+  box-shadow:
+    0 0 0 3px #fffaf0,
+    var(--flyer-drop, 8px 9px) 0 3px #0e0c0b;
+  rotate: -0.6deg;
+  /* slapped down, keyed by what's on: when it first shows, when the night opens, and on every hour */
+  animation: slap 0.5s cubic-bezier(0.2, 1.3, 0.35, 1) both;
+}
+@keyframes slap {
+  from {
+    transform: scale(1.05) rotate(-1.6deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* the link over the whole flyer; only the Schedule key sits above it */
+.whole {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.whole:focus-visible {
+  outline: none;
+}
+
+/* two strips of tape across opposite corners, top left and bottom right, torn at both ends */
+.tape,
+.pin {
+  position: absolute;
+  z-index: 3;
+  top: -14px;
+  filter: drop-shadow(0 1px 1.5px rgb(14 12 11 / 0.28));
+}
+.tape {
+  width: 92px;
+  height: 28px;
+  pointer-events: none;
+}
+.tape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* clear tape gone a little yellow, the paper under it showing through */
+  background: linear-gradient(100deg, rgb(244 236 206 / 0.86), rgb(232 222 186 / 0.8) 60%, rgb(244 236 206 / 0.86));
+  clip-path: polygon(0 0, 100% 0, 97% 20%, 100% 40%, 97% 60%, 100% 80%, 97% 100%, 0 100%, 3% 80%, 0 60%, 3% 40%, 0 20%);
+}
+.tapeL {
+  left: -22px;
+  rotate: -14deg;
+}
+/* corner tape goes on opposite corners, one top and one bottom (founder, 2026-11-20) */
+.tapeR {
+  top: auto;
+  bottom: -12px;
+  right: -20px;
+  rotate: -12deg;
+}
+
+/* the close key, a red tack in the corner the tape leaves free (top right), over the flyer's edge (founder,
+   2026-12-18: "sits on the top right corner, the way tape does ... like it's a pin or something tacked on"): the
+   tape's place and shadow, the on-air light's red and round, the Schedule key's motion */
+.pin {
+  right: calc(var(--space-12) * -1);
+  display: grid;
+  place-items: center;
+  padding: var(--space-8);
+  border: 0;
+  color: inherit;
+  rotate: -14deg;
+  cursor: pointer;
+}
+
+.info {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 500 12px/1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #55ffff;
+  white-space: nowrap;
+}
+.light,
+.pin {
+  border-radius: 50%; /* corner: art */
+  background: #ff3b30;
+}
+.light {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  animation: onair 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes onair {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 59 48 / 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgb(255 59 48 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 59 48 / 0);
+  }
+}
+.title {
+  min-width: 0;
+  overflow: hidden;
+  font: 800 var(--flyer-title, clamp(24px, 2.8vw, 36px)) / 0.95 var(--font-display), sans-serif;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the clock: what it counts toward, over the figures */
+.count {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  min-width: 0;
+}
+.toward {
+  max-width: 220px;
+  overflow: hidden;
+  font: 500 11px/1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.clock {
+  display: inline-flex;
+  font-size: 50px;
+  line-height: 1;
+  color: #ffff55;
+  font-variant-numeric: tabular-nums;
+}
+/* each figure in a window one figure tall; a change rolls the old one up and out as the new one comes in */
+.cell {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+.roll {
+  display: flex;
+  flex-direction: column;
+}
+.roll[data-rolls] {
+  animation: turn 0.42s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+@keyframes turn {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -1em;
+  }
+}
+.fig {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+.colon {
+  display: inline-block;
+  height: 1em;
+  margin: 0 -0.04em;
+}
+
+/* once it's on: what's next up, where the clock was */
+.next {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 240px;
+}
+.nextWhat {
+  max-width: 100%;
+  overflow: hidden;
+  font: 500 var(--flyer-next, 14px) / 1.1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffff55;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* the hour, a line filling along the foot of the flyer, moving on smoothly between the seconds */
+.hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgb(255 255 255 / 0.14);
+  overflow: hidden;
+}
+.done {
+  display: block;
+  height: 100%;
+  background: #ffff55;
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+/* the Schedule key and the strip to join, side by side */
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.lineup {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px 8px 11px;
+  border: 2px solid #fffaf0;
+  background: transparent;
+  color: #fffaf0;
+  font: 500 13px/1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  rotate: -1.6deg;
+}
+.lineup,
+.pin {
+  transition:
+    rotate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    translate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.lineup:hover,
+.banner[data-open] .lineup {
+  background: #fffaf0;
+  color: #0e0c0b;
+}
+.lineup:hover,
+.pin:hover {
+  rotate: 0.6deg;
+  translate: 0 -2px;
+}
+.lineup:focus-visible,
+.pin:focus-visible {
+  outline: 2px solid #55ffff;
+  outline-offset: 3px;
+}
+.lineup svg,
+.pin svg {
+  flex: none;
+}
+
+/* the lineup, taped on beside the flyer: under it in the page, over it at the foot of the window */
+.sheet {
+  z-index: 4;
+  margin: 22px 0 0 14px;
+  animation: slap 0.4s cubic-bezier(0.2, 1.3, 0.35, 1) both;
+}
+.float .sheet {
+  position: absolute;
+  right: 22px;
+  bottom: calc(100% + 18px);
+  margin: 0;
+}
+
+/* the strip to join: paper before the night, red once it's on */
+.join {
+  padding: 11px 14px 10px;
+  background: #fffaf0;
+  color: #0e0c0b;
+  font: 500 var(--flyer-join, 13px) / 1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: 2.4deg;
+  transition:
+    rotate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    translate 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* the flyer's ink on the on-air light's red: white on it read faint (3.55:1, BUG-1150), ink holds 5.5:1 */
+.banner[data-live] .join {
+  background: #ff3b30;
+  color: #0e0c0b;
+}
+.flyer:has(.whole:hover) .join,
+.whole:focus-visible ~ .keys .join {
+  rotate: -1.2deg;
+  translate: 0 -2px;
+}
+.flyer:has(.whole:focus-visible) {
+  box-shadow:
+    0 0 0 3px #fffaf0,
+    0 0 0 6px #55ffff,
+    var(--flyer-drop, 8px 9px) 0 3px #0e0c0b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float,
+  .flyer,
+  .sheet,
+  .light,
+  .roll[data-rolls] {
+    animation: none;
+  }
+  .roll[data-rolls] {
+    translate: 0 -1em;
+  }
+  .done {
+    transition: none;
+  }
+}
+
+/* a phone: the show over the clock, the strip beside it */
+@media (width < 560px) {
+  .flyer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "info info"
+      "count keys";
+    gap: 14px 14px;
+    padding: 16px 16px 16px 18px;
+  }
+  :global(html[data-radio="open"]) .float {
+    left: 16px;
+    width: calc(100vw - 32px);
+    bottom: calc(236px + env(safe-area-inset-bottom, 0px));
+  }
+  .info {
+    grid-area: info;
+  }
+  .count,
+  .next {
+    grid-area: count;
+    justify-items: start;
+  }
+  .toward {
+    max-width: 100%;
+  }
+  .keys {
+    grid-area: keys;
+    align-self: end;
+    gap: 10px;
+  }
+  .float .sheet {
+    right: 0;
+  }
+  /* a phone: the Schedule key is its glyph alone, so the clock keeps its line */
+  .lineup {
+    padding: 9px 10px 8px;
+  }
+  .lineupWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .clock {
+    font-size: 42px;
+  }
+}
+
+/* the night's card in On now (RadioNightCard, founder 2026-12-18): the same flyer at a station card's size and in its
+   slot. The card's height, the show and its station on the left, what's next under them, the strip to join on the
+   right, the hour along its foot; tape and tilt kept, a little smaller, so it's the one crooked thing in the row */
+.banner[data-size="card"] {
+  --flyer-drop: 5px 6px;
+  /* the show's name at the banner's smallest; what's next and the strip to join at the kicker's own 12 */
+  --flyer-title: 24px;
+  --flyer-next: 12px;
+  --flyer-join: 12px;
+  max-width: none;
+  block-size: 100%;
+  padding: 0 var(--space-8) var(--space-8) 0;
+}
+.banner[data-size="card"] .flyer {
+  block-size: 100%;
+  min-block-size: 112px;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "info keys"
+    "next keys";
+  align-content: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  rotate: -0.8deg;
+}
+.banner[data-size="card"] .info {
+  grid-area: info;
+  gap: var(--space-8);
+}
+/* the show's name at the card's size: the banner's own line, at its smallest, and never cut (a show's name carries
+   its host, "The Continent w/ Lace Cadence"): it takes a second line, and the card grows if it must */
+.banner[data-size="card"] .title {
+  white-space: normal;
+  text-wrap: balance;
+}
+.banner[data-size="card"] .next {
+  grid-area: next;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 100%;
+}
+.banner[data-size="card"] .toward {
+  flex: none;
+  max-width: none;
+}
+.banner[data-size="card"] .nextWhat {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.banner[data-size="card"] .keys {
+  grid-area: keys;
+}
+.banner[data-size="card"] .tape {
+  width: 64px;
+  height: 22px;
+}
+.banner[data-size="card"] .join {
+  padding: var(--space-8) var(--space-12);
+}

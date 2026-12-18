@@ -13,7 +13,9 @@
  * moving the tile; a touch screen opens the record's page for them instead. The host only places it, as a direct
  * child of a positioned box whose top square is the cover; a host whose card is bigger than its cover (a partner's
  * playlist card) marks the card `data-cover-host` so pointing anywhere on it raises them. `shown` raises them for
- * good, pointer or not (the one a pitch shows as if pointed at).
+ * good, pointer or not (the one a pitch shows as if pointed at). Save's wrap is marked `data-save`: on a kit tile
+ * whose play key shares the cover (a station's song on now), Save sits in the cover's top-right corner, so play keeps
+ * the bottom right and Buy the bottom left (the founder, 2026-12-16, card 1648: "B, top right"; tile.module.css).
  *
  * Every cover offers the same two keys (the founder, 2026-11-25, "A: same keys"), so a hover never has to be read
  * afresh. `song` is a song the radio played whose record we can't name yet: Buy opens the same menu with each store
@@ -163,11 +165,11 @@ export function CoverActions({
       {!save ? null : track ? (
         <SaveRecord track={track.id} title={track.title} signedIn={signedIn} initial={saved} round={bare ? "word" : "line"} />
       ) : record ? (
-        <span className={c.save}>
-          <SaveRecord albumId={record.id} slug={record.slug} title={record.title} signedIn={signedIn} initial={saved} round={look} />
+        <span className={c.save} data-save="">
+          <SaveRecord albumId={record.id} title={record.title} signedIn={signedIn} initial={saved} round={look} />
         </span>
       ) : song ? (
-        <span className={c.save}>
+        <span className={c.save} data-save="">
           <SaveRecord song={{ id: song.id, station: song.station }} title={song.title} signedIn={signedIn} initial={saved} round={row ? "line" : look} />
         </span>
       ) : null}

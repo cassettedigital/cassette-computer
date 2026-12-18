@@ -9,10 +9,8 @@
  *                  under the name when something's going on there (a waveform and what's on). The page
  *                  you're on is a lit row with its glyph in the accent; a place with nowhere to go yet is
  *                  dimmed. Folded (a rail down to its icons), the glyphs alone, centred, names as tooltips.
- *   DataTable      a dense table: no lines between rows, a wash under the pointer, figures in even widths,
- *                  sideways scroll when the window is narrow. A cell says what it is with a data attribute:
- *                  data-end (right-aligned, for figures), data-lead (the row's name, in the first ink),
- *                  data-wrap (words that wrap, keeping their line breaks), data-quiet (the least ink).
+ *   DataTable      in its own file and sheet (DataTable.tsx, table.module.css): only a page with a table waits
+ *                  for its stacked form's rules.
  *   Stats, Stat    figures in a row: a label in caps over the number, a line under it when it needs one.
  *                  Small: each as wide as its words, the figure a size down (a device's particulars).
  *   Facts, Fact    label and value pairs, one a line (a report's particulars)
@@ -30,10 +28,10 @@
  *                  there or couldn't load: one big line, a quiet line, its keys
  */
 
-import { Bone } from "./Bone";
-import { isValidElement, useEffect, useId, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { Glyph } from "./Glyph";
 import { useKitLink } from "./KitProvider";
+import { showCurrentPlace } from "./places-scroll";
 import wv from "./wave.module.css";
 import pg from "./pages.module.css";
 
@@ -43,8 +41,19 @@ export type Tone = "plain" | "quiet" | "fill" | "success" | "warning" | "danger"
 /* ── the rail's places ── */
 
 export function Places({ label, folded, children }: { label?: string; folded?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef<string | null>(null);
+  // on a phone a rail is a strip you scroll sideways (studio.module.css): the place you're on is scrolled into it, so
+  // it never sits cut at the strip's edge or past it (BUG-1135: Account's Radio, Studio's Writing and Payouts)
+  // only when the place changes, so a strip someone scrolled stays where they left it
+  useLayoutEffect(() => {
+    const here = ref.current?.querySelector('[aria-current="page"]')?.getAttribute("href") ?? null;
+    if (here === shown.current) return;
+    shown.current = here;
+    showCurrentPlace(ref.current);
+  });
   return (
-    <div className={pg.places} data-folded={folded || undefined}>
+    <div ref={ref} className={pg.places} data-folded={folded || undefined}>
       {label && <p className={pg.placesLabel}>{label}</p>}
       <ul className={pg.placeList}>{children}</ul>
     </div>
@@ -100,72 +109,6 @@ export function Place({
 }
 
 /* ── the table ── */
-
-export type Column = string | { label: string; end?: boolean };
-
-// a waiting cell's widths, so the rows read as a table of things and not a ruled pad
-const CELLS = [64, 42, 78, 50, 36, 70, 56];
-
-export function DataTable({
-  label,
-  columns,
-  minWidth,
-  align,
-  empty,
-  waiting,
-  children,
-}: {
-  label: string;
-  columns: Column[];
-  /** the least width before it scrolls sideways */
-  minWidth?: number;
-  /** "top" for rows of long words, each cell starting at the row's top; else the row's middle */
-  align?: "middle" | "top";
-  /** said in place of the rows when there are none */
-  empty?: ReactNode;
-  /** Its waiting form (inside Bone.tsx's Waiting, round skeletons): this many of its own rows, each cell a bone, under
-      its own heads (a waiting page that doesn't know its columns yet passes blank ones). */
-  waiting?: number;
-  children?: ReactNode;
-}) {
-  return (
-    <div className={pg.dataWrap}>
-      <table className={pg.data} aria-label={label} data-align={align === "top" ? "top" : undefined} style={minWidth ? { minWidth } : undefined}>
-        <thead>
-          <tr>
-            {columns.map((c, i) => {
-              const col = typeof c === "string" ? { label: c } : c;
-              return (
-                <th key={col.label || i} scope="col" data-end={col.end || undefined}>
-                  {col.label || (waiting ? <Bone shape="text" w="5em" /> : null)}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {waiting ? (
-            Array.from({ length: waiting }, (_, r) => (
-              <tr key={r}>
-                {columns.map((_, i) => (
-                  <td key={i}>
-                    <Bone shape="text" w={`${CELLS[(r + i) % CELLS.length]}%`} />
-                  </td>
-                ))}
-              </tr>
-            ))
-          ) : empty ? (
-            <tr className={pg.dataEmpty}>
-              <td colSpan={columns.length}>{empty}</td>
-            </tr>
-          ) : (
-            children
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 /* ── figures and particulars ── */
 
@@ -262,14 +205,58 @@ export function Select({ tone, size = "regular", children, ...rest }: { tone?: T
 }
 
 export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" className={pg.toggle} aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
+  // just clicked: the knob stands fully at its new side, not leaning back toward the pointer, until the pointer leaves
+  const [held, setHeld] = useState(false);
+  return (
+    <button
+      type="button"
+      role="switch"
+      className={pg.toggle}
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      data-held={held || undefined}
+      onClick={(e) => {
+        // a click from the pointer (a key's click has no count)
+        if (e.detail > 0) setHeld(true);
+        onChange(!on);
+      }}
+      onPointerLeave={() => setHeld(false)}
+    />
+  );
 }
 
-export function Check({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
+/** A box to tick, with its words. Held by the page (`checked`, `onChange`), or a box in a form the page reads when it's
+ *  sent (`form`, `name`, `value`: Waitlist's pick boxes, which a row's note row watches); with no words, `label` names it. */
+export function Check({
+  checked,
+  onChange,
+  form,
+  name,
+  value,
+  label,
+  children,
+}: {
+  checked?: boolean;
+  onChange?: (checked: boolean) => void;
+  form?: string;
+  name?: string;
+  value?: string;
+  label?: string;
+  children?: ReactNode;
+}) {
   return (
     <label className={pg.check}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
-      <span>{children}</span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange ? (e) => onChange(e.currentTarget.checked) : undefined}
+        form={form}
+        name={name}
+        value={value}
+        aria-label={children ? undefined : label}
+      />
+      {children && <span>{children}</span>}
     </label>
   );
 }

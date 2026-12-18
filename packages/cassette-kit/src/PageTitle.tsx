@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import s from "./heads.module.css";
 
-export function PageTitle({ children, tile, words, id }: { children?: ReactNode; tile?: ReactNode; words?: ReactNode; id?: string }) {
+export function PageTitle({ children, tile, words, id, name }: { children?: ReactNode; tile?: ReactNode; words?: ReactNode; id?: string; name?: boolean }) {
   if (words) {
     return (
       <div className={`${s.title} ${s.words}`}>
@@ -22,7 +22,7 @@ export function PageTitle({ children, tile, words, id }: { children?: ReactNode;
     );
   }
   return (
-    <h1 id={id} className={s.title} data-tile={tile ? "" : undefined}>
+    <h1 id={id} className={s.title} data-tile={tile ? "" : undefined} data-name={name || undefined}>
       {tile}
       {tile ? <span className={s.name}>{children}</span> : children}
     </h1>

@@ -25,14 +25,15 @@
  * it ran, in room the leader always keeps, so the title and the length never move.
  */
 
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Bars } from "@/app/_taste/Bars";
 import { Bone, SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import { fmtTime } from "@/app/(taste)/_kit/format";
 import type { Playable } from "@/app/_taste/play";
-import { usePlayer, useRailSlot, useRailSlotIfFramed } from "@/app/_taste/player";
+import { usePlayer, useRailGoing, useRailSlot, useRailSlotIfFramed } from "@/app/_taste/player";
+import { useRailWide } from "@/app/_taste/rail-wide";
 import { ShareSong } from "@/app/_taste/ShareSong";
 import { CoverActions } from "@/app/_taste/CoverActions";
 import { useSavedTracks } from "@/app/_taste/saved-tracks";
@@ -78,21 +79,32 @@ export function Tracklist({ p, share = true }: { p: AlbumPage; share?: boolean }
     share,
   );
 
-  // the queue moved on: the pane scrolls itself (never the page) so the docked song is in view
+  // the queue moved on: the pane scrolls itself (never the page) so the docked song is in view. When the pane has just
+  // moved into the rail (the first press on a wide window) it starts there with the docked song in view, under the
+  // video, at once; it doesn't ride across at its own height (the study's default for the founder's call). Where the
+  // rail carries the list (a wide window) only the rail's copy follows the song: the page's own copy, fading where it
+  // stands as the rail takes it or gives it back (C-rail-list-fade), is left as it was, never scrolled while it shows,
+  // whether the song is set a moment before the rail is there (the first press) or played again as the rail goes
   const docked = track?.trackId;
+  const wide = useRailWide();
+  const going = useRailGoing();
+  const paneIn = useRef(slot);
   useEffect(() => {
     const pane = paneRef.current;
-    if (!pane || docked == null) return;
+    const moved = paneIn.current !== slot;
+    paneIn.current = slot;
+    if (!pane || docked == null || (wide && !slot?.contains(pane))) return;
     const el = pane.querySelector<HTMLElement>(`[data-id="${docked}"]`);
     if (!el) return;
+    const behavior = moved ? "instant" : "smooth";
     if (pane.scrollWidth > pane.clientWidth + 1) {
       if (el.offsetLeft < pane.scrollLeft || el.offsetLeft + el.offsetWidth > pane.scrollLeft + pane.clientWidth)
-        pane.scrollTo({ left: el.offsetLeft - 20, behavior: "smooth" });
+        pane.scrollTo({ left: el.offsetLeft - 20, behavior });
     } else if (pane.scrollHeight > pane.clientHeight + 1) {
       if (el.offsetTop < pane.scrollTop || el.offsetTop + el.offsetHeight > pane.scrollTop + pane.clientHeight)
-        pane.scrollTo({ top: el.offsetTop - 8, behavior: "smooth" });
+        pane.scrollTo({ top: el.offsetTop - 8, behavior });
     }
-  }, [docked]);
+  }, [docked, slot, wide, going]);
 
   return <TracklistView p={p} share={share} live={{ status, playList, toggle, isCurrent, slot, saved, watching, setWatching, paneRef }} />;
 }
@@ -184,6 +196,128 @@ function PreviewFace({ x, n, rowed = false, cur = false, status, over = false }:
 }
 
 /**
+ * The page's own Preview the album while the rail takes it (the first press on a wide window) or gives it back (Close):
+ * it fades where it stands on the kit's fade curve and never moves, so nothing beside it shifts, while the rail's copy
+ * fades the other way (dock.module.css .list). A fade by the founder's own ask, 2026-12-15 (C-rail-list-fade in the
+ * kit's intent.ts): "the playlist rail pops in and out and it could do a nice fade, instead". Drawn at once as the page
+ * comes; `enter`, it fades in from nothing. Turned round midway (play pressed again as it comes back), it fades back
+ * from where it is. `onGone` once it has faded out, and the page lets go of its place. Under reduced motion the kit's
+ * times are 0: there at once, gone at once.
+ */
+function PaneFade({ shown, enter, onGone, className, children }: { shown: boolean; enter: boolean; onGone: () => void; className: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [out, setOut] = useState(!shown || enter);
+  // drawn as it was, its style read, then changed, before the paint: the fade starts on the frame the rail starts moving.
+  // With no fade to run (the kit's times are 0 for someone who asks for less motion) it goes in that same frame, inside
+  // the hold that keeps the page still as the rail comes (hold-in-place.ts), never a frame after it
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || out === !shown) return;
+    const style = getComputedStyle(el);
+    // read, so the browser has it drawn as it is now and the change below runs as a fade (not left to whatever else
+    // happens to measure the page in this frame)
+    void style.opacity;
+    if (!shown && !style.transitionDuration.split(",").some((d) => parseFloat(d) > 0)) return onGone();
+    setOut(!shown);
+  }, [shown, out, onGone]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !out || shown) return;
+    let here = true;
+    const go = () => {
+      if (here) onGone();
+    };
+    void getComputedStyle(el).opacity;
+    const fades = el.getAnimations().filter((x) => x instanceof CSSTransition);
+    if (fades.length) void Promise.all(fades.map((x) => x.finished)).then(go, () => {});
+    else requestAnimationFrame(go);
+    // a few seconds at most, if the browser never says it ran
+    const latest = window.setTimeout(go, 3000);
+    return () => {
+      here = false;
+      window.clearTimeout(latest);
+    };
+  }, [out, shown, onGone]);
+  return (
+    <div ref={ref} className={className} data-out={out || undefined} inert={!shown || undefined}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The list's width once the page's own step aside has ended (Close: the page frame's padding going back on the panel's
+ * motion), whatever the window did while the rail was open and whether or not the page was there when it opened (the
+ * design navigator's read of round 4: a window made smaller with the rail open closed to the list's width alone, then
+ * narrowed in one frame once the rail had gone). Asked of the browser itself, before anything is drawn: the floor let go,
+ * the page's moves taken to their ends, the list read, then everything put back where it was. Null when there is
+ * nothing to read.
+ */
+const ACROSS = /^(padding|margin)-(left|right|inline(-start|-end)?)$|^(min-|max-)?width$/;
+function restingWidth(el: HTMLElement, list: Element): number | null {
+  const html = document.documentElement.style;
+  const anchor = html.getPropertyValue("overflow-anchor");
+  const floor = el.style.getPropertyValue("--list-floor");
+  // the page's own moves across, on every frame around the list (the step aside is its page frame's padding)
+  const moves: Array<{ a: Animation; at: CSSNumberish }> = [];
+  for (let e = el.parentElement; e; e = e.parentElement)
+    for (const a of e.getAnimations())
+      if (a instanceof CSSTransition && ACROSS.test(a.transitionProperty) && a.currentTime != null) moves.push({ a, at: a.currentTime });
+  // nothing in the page is moved to keep its place while it is read (the hold has it, or nothing does)
+  html.setProperty("overflow-anchor", "none");
+  el.style.setProperty("--list-floor", "0px");
+  try {
+    for (const { a } of moves) a.currentTime = Number(a.effect?.getComputedTiming().endTime ?? 0);
+    const w = list.getBoundingClientRect().width;
+    return w > 0 ? w : null;
+  } finally {
+    for (const { a, at } of moves) a.currentTime = at;
+    if (floor) el.style.setProperty("--list-floor", floor);
+    else el.style.removeProperty("--list-floor");
+    if (anchor) html.setProperty("overflow-anchor", anchor);
+    else html.removeProperty("overflow-anchor");
+  }
+}
+
+/**
+ * The list's column while the rail carries the previews (album.module.css .tl[data-lent]: never narrower than
+ * --list-floor). The floor slides on the panel's motion, from the list's width as drawn at the press to its width
+ * alone, and from Close to its width at rest (restingWidth), turning round where it is; the page's own step aside moves
+ * the list's share under it. So the list's width rides the rail, one way, and never snaps in a frame as the page's copy
+ * comes or goes (the design navigator's read of round 3), nor once the rail has gone. A page that arrives with the rail
+ * already there starts at the list's width alone. Under reduced motion the kit's times are 0: at once.
+ */
+function useListFloor(ref: RefObject<HTMLDivElement | null>, lent: boolean, going: boolean) {
+  const was = useRef<{ el: HTMLDivElement | null; lent: boolean; going: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const before = was.current;
+    was.current = { el, lent, going };
+    if (!el || (before && before.el === el && before.lent === lent && before.going === going)) return;
+    const floors = () => el.getAnimations().filter((a) => a.id === "list-floor");
+    if (!lent) {
+      for (const a of floors()) a.cancel();
+      el.style.removeProperty("--list-floor");
+      return;
+    }
+    // read before anything changes: the list as drawn this frame (on a phone-shaped page it is narrower than its
+    // column), the list alone, the panel's motion
+    const list = el.querySelector("ol");
+    const style = getComputedStyle(el);
+    const now = list ? list.getBoundingClientRect().width : parseFloat(style.gridTemplateColumns) || 0;
+    const alone = parseFloat(style.getPropertyValue("--list-alone")) || 0;
+    const ms = parseFloat(style.getPropertyValue("--motion-panel")) || 0;
+    const easing = style.getPropertyValue("--curve-move").trim() || "ease";
+    for (const a of floors()) a.cancel();
+    const to = going && list ? (restingWidth(el, list) ?? alone) : alone;
+    el.style.setProperty("--list-floor", `${to}px`);
+    // arriving with the rail there, at once; else from where it is drawn now
+    if (!before || before.el !== el || !ms || Math.abs(now - to) < 0.5) return;
+    el.animate([{ "--list-floor": `${now}px` }, { "--list-floor": `${to}px` }], { duration: ms, easing, id: "list-floor" });
+  });
+}
+
+/**
  * The tracklist as it is drawn (round skeletons 2, 2026-12-09). Tracklist reads the player, the rail and the person's
  * saved songs and hands them here; nothing here reads them, so a state plan draws it. Given a record, its songs. Given
  * none (inside the kit's Waiting, the record page's loading.tsx), its waiting form: the same section, head, column and
@@ -204,10 +338,31 @@ export function TracklistView(
   const pane: Array<{ x: Playable | null; idx: number }> = p ? previewPane(p.playables, ownVideo) : Array.from({ length: count }, (_, idx) => ({ x: null, idx }));
   const hasPane = pane.length > 0;
   const slot = live ? live.slot : "slot" in props ? (props.slot ?? null) : null;
-  // the previews are the player's panel: the list has the page's column to itself, in one column
+  // the previews are the player's panel (the rail's copy, under the video); the page's own copy is in the page whenever
+  // the rail isn't carrying them, and from the press of Close, as the rail slides away
+  const going = useRailGoing();
   const inRail = hasPane && !!slot;
-  const stacked = hasPane && !inRail && count <= 5;
-  const cols = !inRail && ((!hasPane && count >= 8 && !!p) || (hasPane && !stacked && count >= 21));
+  const wantPage = hasPane && (!slot || going);
+  // The page's copy fades where it stands as the rail takes it or gives it back (PaneFade; the founder, 2026-12-15):
+  // "rest" drawn as the page comes (no fade), "back" faded in after the rail had it, "none" gone once faded out. A
+  // page that arrives with the rail already open starts without it, and one that arrives without starts with it.
+  const [pageCopy, setPageCopy] = useState<"rest" | "back" | "none">(wantPage ? "rest" : "none");
+  const [wanted, setWanted] = useState(wantPage);
+  if (wanted !== wantPage) {
+    setWanted(wantPage);
+    if (wantPage && pageCopy === "none") setPageCopy("back");
+  }
+  const gone = useCallback(() => setPageCopy("none"), []);
+  const inPage = hasPane && pageCopy !== "none";
+  // while the rail carries the previews the list slides to its width alone (data-lent: album.module.css .tl), beside the
+  // page's copy as it fades, then beside nothing; a short record's previews sit under its list (stacked) while they show
+  const stacked = inPage && count <= 5;
+  const cols = (!hasPane && count >= 8 && !!p) || (inPage && !stacked && count >= 21);
+  // the pane that scrolls the docked song into view: the rail's while the rail carries it, else the page's
+  const railRef = inRail && !going ? live?.paneRef : undefined;
+  const pageRef = railRef ? undefined : live?.paneRef;
+  const tlRef = useRef<HTMLDivElement>(null);
+  useListFloor(tlRef, inRail, going);
 
   const row = (t: AlbumTrack | null, n: number) => {
     const i = t && p ? p.playables.findIndex((x) => x.trackId === t.id) : -1;
@@ -349,42 +504,40 @@ export function TracklistView(
         {stacked ? (
           <div className={a.tlStack}>
             <div className={a.listCol}>{list}</div>
-            <div>
+            <PaneFade shown={wantPage} enter={pageCopy === "back"} onGone={gone} className={a.paneFade}>
               <p className={a.paneHead}>Preview the album</p>
-              <ul ref={live?.paneRef} className={a.tiles}>
+              <ul ref={pageRef} className={a.tiles}>
                 {pane.map(({ x, idx }) => item(x, idx))}
               </ul>
-            </div>
-          </div>
-        ) : inRail && slot ? (
-          <div className={a.tl} data-solo="">
-            <div className={a.listCol}>{list}</div>
-            {createPortal(
-              <div className={a.railPane}>
-                <p className={a.paneHead}>Preview the album</p>
-                <ul ref={live?.paneRef} className={a.pane}>
-                  {pane.map(({ x, idx }) => rows(x, idx))}
-                </ul>
-              </div>,
-              slot,
-            )}
+            </PaneFade>
           </div>
         ) : (
-          <div className={a.tl} data-solo={!hasPane || undefined}>
+          <div ref={tlRef} className={a.tl} data-solo={!hasPane || undefined} data-lent={inRail || undefined}>
             <div className={a.listCol}>{list}</div>
-            {hasPane && (
-              <div className={a.paneCol}>
+            {inPage && (
+              <PaneFade shown={wantPage} enter={pageCopy === "back"} onGone={gone} className={`${a.paneCol} ${a.paneFade}`}>
                 {/* the pane's content sits inside its column, so the row is sized by the list alone */}
                 <div className={a.paneIn}>
                   <p className={a.paneHead}>Preview the album</p>
-                  <ul ref={live?.paneRef} className={a.pane}>
+                  <ul ref={pageRef} className={a.pane}>
                     {pane.map(({ x, idx }) => rows(x, idx))}
                   </ul>
                 </div>
-              </div>
+              </PaneFade>
             )}
           </div>
         )}
+        {inRail &&
+          slot &&
+          createPortal(
+            <div className={a.railPane}>
+              <p className={a.paneHead}>Preview the album</p>
+              <ul ref={railRef} className={a.pane}>
+                {pane.map(({ x, idx }) => rows(x, idx))}
+              </ul>
+            </div>,
+            slot,
+          )}
       </div>
     </section>
   );

@@ -1,11 +1,11 @@
-/* A record's actions over its cover (CoverActions.tsx): the whole overlay, laid over the host's top square (the
-   cover). Pointed at or focused, a shade comes up in the cover's foot and the keys grow in where they sit, on the
-   system's spring (tokens.json motion: "a disc or key growing in where it sits"), the same as the play disc and the
-   corner key beside them, so nothing on a cover slides while something else scales.
+/* A record's actions over its cover (CoverActions.tsx): the overlay, laid over the host's top square (the cover).
+   Pointed at or focused, a shade comes up in the cover's foot and the keys grow in where they sit, on the
+   system's spring (tokens.json motion: "a disc or key growing in where it sits"), as the play disc and the corner key
+   beside them do, so nothing on a cover slides while something else scales.
 
-   The square carries no padding: WebKit (Safari, the desktop app's web view) sizes a padded, absolutely placed
-   aspect-ratio box short by its padding, which left the shade and the keys inside a smaller square than the cover.
-   The keys keep their room from the cover's edge on their own row instead. */
+   The square has no padding: WebKit (Safari, the desktop app's web view) sizes a padded, absolutely placed
+   aspect-ratio box short by its padding, leaving the shade and keys in a smaller square. The keys keep their room
+   from the cover's edge on their own row. */
 .over {
   position: absolute;
   inset: 0 0 auto;
@@ -39,8 +39,8 @@
 .keys > * {
   pointer-events: auto;
 }
-/* the keys themselves grow in (Save, and Buy inside its menu's wrap): never their wrap, which would cut the glass off
-   from the cover it blurs while it fades */
+/* the keys themselves grow in (Save, and Buy inside its menu's wrap), never their wrap. Glass ones never fade:
+   play.css grows them, keyed to a pinned copy of when they rise (BUG-1449: keep this file's size) */
 .keys > button,
 .keys > * > button {
   opacity: 0;

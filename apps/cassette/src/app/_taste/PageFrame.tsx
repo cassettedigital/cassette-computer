@@ -65,8 +65,9 @@ function Paper({ oldKit, account = true, rootRef, dock, children }: Body & { roo
       </main>
       <Footer />
       {dock}
-      {/* a tuned station takes the same rail on a wide window (radio/RadioRail.tsx); the corner dock otherwise */}
-      <RadioRail rootRef={rootRef} />
+      {/* a tuned station takes the same rail on a wide window (radio/RadioRail.tsx); the corner dock otherwise. Straight
+          inside the root: the rail steps the page aside through its own parent */}
+      <RadioRail />
     </div>
   );
 }

@@ -132,7 +132,7 @@
   background: none;
   font: var(--t-label);
   letter-spacing: var(--t-label-track);
-  text-transform: uppercase;
+  text-transform: var(--t-label-case);
   white-space: nowrap;
   color: var(--ink-3);
   cursor: pointer;
@@ -256,12 +256,11 @@
   align-items: center;
   gap: calc(var(--key-gap) - 2px);
   min-width: 0;
-  padding: 0 calc(var(--key-pad) - 4px) 0 calc(var(--key-pad) + 2px);
+  padding: 0 calc(var(--key-pad) - 4px) 0 calc(var(--key-pad) + 2px + var(--tuck, 0px));
   border-radius: var(--r-pill) 0 0 var(--r-pill);
   color: var(--ink-e);
   font: var(--key-letters);
   letter-spacing: var(--key-track);
-  text-transform: uppercase;
   white-space: nowrap;
   text-decoration: none;
   transition: background-color 0.2s;
@@ -291,8 +290,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: calc(var(--key-action) - 2px);
-  padding: 0;
+  width: calc(var(--key-action) - 2px + var(--tuck-end, 0px));
+  padding: 0 var(--tuck-end, 0px) 0 0;
   border: 0;
   font: var(--key-letters);
   border-left: var(--control-line) solid color-mix(in srgb, var(--ink-e) var(--control-line-alpha), transparent);
@@ -323,8 +322,8 @@
   rotate: 180deg;
 }
 /* the word: the last word of a section head's sentence (the head's row sets `inline`, so it sits a word space
-   after the text and takes the head's size). It is the player kit's answer face, italic 500 (the "you haven't
-   played in a while" of the Mac app's shelves), sized up so it holds its own next to the caps, in the record's
+   after the text). It is the head's own name, in the head's name face (--head-voice, heads.module.css: the same size,
+   line and tracking as a head's plain answer in every frame, so the chevron is the only difference), in the record's
    colour, with the chevron after it. A long word wraps inside the button rather than push the row wide */
 .word {
   display: inline-block;
@@ -333,16 +332,11 @@
   border: 0;
   border-radius: var(--r-pill);
   background: none;
-  font: italic 500 1.22em / 1.02 var(--f-serif);
-  /* a size up, the word still takes no more of the line than the head's own words (the serif reaches further below
-     its baseline than the caps, so more comes off the foot), so a head ending in a word sits as far above its section
-     as a plain head does; its own lines, when it wraps, keep their full room */
-  margin-block: -0.13em -0.2em;
-  letter-spacing: -0.01em;
+  font: var(--head-voice, italic 500 larger / 0.78 var(--f-serif));
+  letter-spacing: var(--head-voice-track, 0);
   text-transform: none;
   text-align: start;
-  white-space: normal;
-  text-wrap: balance;
+  white-space: nowrap;
   color: var(--accent-ink, var(--accent-c));
   cursor: pointer;
   transition: color 0.2s;
@@ -352,9 +346,25 @@
 .word[data-open] {
   color: var(--ink-e);
 }
+/* pointed at, the word takes a line, as a link's words do: in a head with no record's colour the word already wears
+   the ink it turns to (C-pointer) */
+@media (hover: hover) and (pointer: fine) {
+  .word:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+  }
+}
 .word:focus-visible {
   outline: var(--ring-line);
   outline-offset: 4px;
+}
+/* one piece of its head's lines, whole on the capitals' last line when it fits (heads.module.css): its words break
+   among themselves only when longer than a line, and the chevron keeps to the last one */
+.wrap:has(> .word) {
+  display: inline-block;
+}
+.wordText {
+  white-space: normal;
 }
 /* the chevron flows in the text, right after the last word, however many lines the word takes */
 .word .chev {
@@ -423,8 +433,11 @@
   --key-r: calc(var(--row-r) - 6px);
   --chip-r: calc(var(--row-r) - 3px);
   /* the lift: the current choice, the page you're on, your store (the masthead's own) */
-  /* the glass: the panel's paper, named once so the grown key's close glyph patches with the same */
-  --menu-paper: var(--own-menu-paper, rgba(21, 17, 14, 0.94));
+  /* the panel's paper, named once so the grown key's close glyph patches with the same. Solid (BUG-1246, BUG-1073): a
+     menu opens inside other glass or a transformed box often enough (the masthead's pill, a row in a page that moves,
+     the iPhone app's web view) that the blur behind it frosts nothing, and a see-through paper then let the songs
+     under Buy read through its rows. The blur stays for a partner's own see-through paper (--own-menu-paper). */
+  --menu-paper: var(--own-menu-paper, rgb(21, 17, 14));
   --lift-bg: var(--own-menu-lift, linear-gradient(180deg, rgba(239, 231, 218, 0.15), rgba(239, 231, 218, 0.07)));
   --lift-shadow: var(
     --own-menu-lift-shadow,
@@ -471,7 +484,7 @@
 .panel[hidden] {
   display: none;
 }
-/* off the page (a cover's key, Menu.tsx places it): in the browser's top layer, on the window itself, over everything,
+/* off the page (a cover's key or a split key, Menu.tsx places it): in the browser's top layer, on the window itself, over everything,
    never wider than the window less its margins, growing out of the key's corner, or out of its top when it opens
    upward. The popover's own drawing (its border, margin, inset and scroll) gives way to the panel's. */
 .panel[data-layer="page"] {
@@ -529,7 +542,7 @@
     inset 0 1px 0 color-mix(in srgb, var(--ink-e) 6%, transparent),
     0 1px 2px color-mix(in srgb, var(--ink-e) 12%, transparent)
   );
-  background: var(--own-menu-paper, color-mix(in srgb, var(--raised) 97%, transparent));
+  background: var(--own-menu-paper, var(--raised)); /* solid, as the dark panel's (BUG-1246) */
   box-shadow: var(
     --own-menu-shadow,
     0 0 0 1px color-mix(in srgb, var(--ink-e) 11%, transparent),
@@ -562,11 +575,44 @@
   justify-content: space-between;
   gap: var(--space-8);
 }
+/* over a track (Buy's chips): midway between the panel's top and the track's edge */
+.headRow[data-over-track] {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+/* the words take the room, so a head's keys (its ?, and the way to Buy's Stores page) sit together at its end */
 .headWords {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* MenuHead's way out (Buy's ≡ to your Stores page): the "?"'s size and touch (tip.module.css .key), so the head keeps
+   its height */
+.headKey {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  /* the glyph's own height: the "?" takes 20 and gives 2 back above and below, so the line stays its height */
+  height: 16px;
+  border-radius: var(--r-pill, 999px);
+  color: var(--own-menu-quiet, var(--ink-2, var(--pk-text-secondary)));
+  transition: color var(--motion-quick) var(--curve-move);
+}
+.headKey::before {
+  content: "";
+  position: absolute;
+  inset: -16px -12px;
+}
+.headKey:hover {
+  color: var(--own-menu-accent, var(--ink-e, var(--pk-text-primary)));
+}
+.headKey:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 2px currentColor);
 }
 /* a line between kinds of rows, the width of the rows' text */
 .line {
@@ -818,16 +864,18 @@
 }
 
 /* a store (Buy): its name, and at the right the price when the store gave us one. Pointing at it (or
-   reaching it with the keys) swaps the price for its way out: Buy for our own checkout, Open for a store
-   that leaves the site. */
+   reaching it with the keys) swaps the price for Buy (our checkout) or Open (a store off the site) */
 .panel .store {
   min-height: 46px;
 }
+/* a store's name as it writes it ("eBay"), or a partner's own case */
 .storeName {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: var(--own-menu-track, 0);
+  text-transform: var(--own-menu-case, none);
 }
 /* what you get there, under the store's name: the serif, in its own case, quiet */
 .storeWhat {
@@ -943,7 +991,7 @@
   color: inherit;
   font: var(--t-link);
   letter-spacing: var(--t-link-track);
-  text-transform: uppercase;
+  text-transform: var(--t-link-case);
   cursor: pointer;
   transition:
     gap var(--motion-spring) var(--curve-spring),

@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./UpdatePill.module.css";
 import { tell } from "@/lib/ask";
+import { UPDATE_RECHECK } from "@/lib/desktop-shell";
 
 type TauriInvoke = (cmd: string) => Promise<unknown>;
 
@@ -51,11 +52,23 @@ export function useDesktopUpdate() {
         // Offline / feed hiccup — stay hidden, try again on the next interval.
       }
     };
+    // Test builds changed: what was on offer may no longer be, so the answer replaces it either way
+    const recheck = async () => {
+      try {
+        const v = await invoke("check_for_update");
+        if (alive) setVersion(typeof v === "string" && v.length > 0 ? v : null);
+      } catch {
+        // Offline / feed hiccup: the interval tries again.
+      }
+    };
+    const onRecheck = () => void recheck();
     void check();
     const id = window.setInterval(() => void check(), RECHECK_MS);
+    window.addEventListener(UPDATE_RECHECK, onRecheck);
     return () => {
       alive = false;
       window.clearInterval(id);
+      window.removeEventListener(UPDATE_RECHECK, onRecheck);
     };
   }, []);
 

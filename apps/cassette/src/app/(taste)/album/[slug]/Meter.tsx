@@ -7,7 +7,7 @@
  */
 
 import { Measure } from "@/app/_taste/Measure";
-import { SectionHead } from "@discovery/cassette-kit";
+import { AsWritten, SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import type { AlbumPage } from "./types";
 import a from "./album.module.css";
@@ -19,8 +19,8 @@ export function Meter({ p }: { p: AlbumPage }) {
     <section className={a.section} aria-labelledby="meter-head">
       <div className={k.wrap}>
         <SectionHead id="meter-head" lead={p.title}>
-          next to {p.artist}
-          {"’"}s other albums
+          {/* the possessive is the name's ("Metsatöll’s"), never our capitals' ("Metsatöll’S") */}
+          next to <AsWritten>{`${p.artist}’s`}</AsWritten> other albums
         </SectionHead>
         <ol className={a.meterRows}>
           {p.meter.map((r, i) => (

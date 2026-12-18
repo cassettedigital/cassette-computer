@@ -42,9 +42,12 @@ function useFitName(name: { current: HTMLElement | null }, words: unknown): { st
       // beside the cover, or under it (a narrow window puts the cover on top)
       const beside = !cover || col.getBoundingClientRect().left >= cover.getBoundingClientRect().right - 1;
       const zone = () => getComputedStyle(el).flexShrink === "0";
+      // the name's lines alone: the room for its tails under them (--pk-drop) is padding its margin takes back, so it
+      // neither needs room nor makes any (a long name that fit stepped down by it)
+      const pads = () => parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom);
       const room = () => {
         // a name zone of its own (a planned head with the cover on top)
-        if (zone()) return el.clientHeight;
+        if (zone()) return el.clientHeight - pads();
         // the cover on top: three lines at the name's size
         if (!beside) return (parseFloat(getComputedStyle(el).lineHeight) || 1) * STACKED_LINES;
         // beside the cover: what the column leaves between the coming line (or the cover's top) and the artist
@@ -58,7 +61,7 @@ function useFitName(name: { current: HTMLElement | null }, words: unknown): { st
       const natural = () => {
         el.style.setProperty("height", "auto");
         el.style.setProperty("flex", "none");
-        const h = el.offsetHeight;
+        const h = el.offsetHeight - pads();
         el.style.removeProperty("height");
         el.style.removeProperty("flex");
         return h;

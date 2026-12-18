@@ -27,6 +27,9 @@
  * just like our player"): `lead` puts who sent it and their note at the top, above the video's place, and
  * the frame is DockCue, the song's still with one big Play, so the press turns it into the player in place.
  *
+ * It slides in from the window's edge on the kit's panel motion and, once the player stops (`leaving`), slides back
+ * out the same way, taking no presses, before the page frame takes it away (dock.module.css, PlayerDock.tsx).
+ *
  * Between songs on a shared song's visit, the page puts DockUpNext where the title was (`upNext`): what
  * plays next, with a countdown, Play now, Stop and autoplay for this computer, beside the video and never
  * over it, so YouTube's own end screen shows.
@@ -37,6 +40,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -70,6 +74,7 @@ export function Dock({
   listStyle,
   foot,
   bigAsk = 0,
+  leaving = false,
 }: {
   ref?: Ref<HTMLElement>;
   /** "rail": a panel down the right of a wide window; "top": pinned along the top of a narrower one. */
@@ -100,8 +105,30 @@ export function Dock({
   foot?: ReactNode;
   /** The player's count of asks for the video large: each new one enlarges it. */
   bigAsk?: number;
+  /** The player stopped: the dock slides back out where it came from, taking no presses, then goes (PlayerDock). */
+  leaving?: boolean;
 }) {
-  const [big, setBig] = useState(false);
+  const [asked, setBig] = useState(false);
+  // leaving, the video is never large: the dock goes as it came
+  const big = asked && !leaving;
+  // It comes in on a transition from past the window's edge, so whatever stops it midway (Close in the middle of its
+  // slide in, play pressed again while it slides out) turns it round from where it is. Drawn first out of sight (no
+  // [data-arrived]), that style read, then arrived, before the first paint: the slide starts on the frame the page
+  // starts stepping aside on.
+  const self = useRef<HTMLElement>(null);
+  const both = useCallback(
+    (el: HTMLElement | null) => {
+      self.current = el;
+      if (typeof ref === "function") return ref(el);
+      if (ref) ref.current = el;
+    },
+    [ref],
+  );
+  const [arrived, setArrived] = useState(false);
+  useLayoutEffect(() => {
+    if (self.current) void getComputedStyle(self.current).transform;
+    setArrived(true);
+  }, []);
   useEffect(() => {
     if (bigAsk > 0) setBig(true);
   }, [bigAsk]);
@@ -161,7 +188,17 @@ export function Dock({
   const backdrop: CSSProperties = { backgroundImage: small ? [large, small].filter(Boolean).map((u) => `url("${u}")`).join(", ") : undefined };
   return (
     <BigCtx.Provider value={{ big, expand, expandKey }}>
-      <section ref={ref} className={s.dock} role="region" aria-label="Player" data-mode={mode} data-big={big || undefined}>
+      <section
+        ref={both}
+        className={s.dock}
+        role="region"
+        aria-label="Player"
+        data-mode={mode}
+        data-big={big || undefined}
+        data-arrived={arrived || undefined}
+        data-leaving={leaving || undefined}
+        inert={leaving || undefined}
+      >
         <div className={s.dim} hidden={!big} onClick={collapse} aria-hidden="true" />
         {lead ? <div className={s.lead}>{lead}</div> : null}
         {/* the frame's place stays while the frame itself is lifted out */}

@@ -106,7 +106,7 @@
   color: var(--pk-accent-text);
 }
 .modeKey[data-waiting] {
-  opacity: 0.45;
+  opacity: var(--pk-o-disabled);
 }
 
 @media (prefers-reduced-motion: reduce) {

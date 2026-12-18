@@ -54,3 +54,19 @@
   font: var(--t-body, var(--pk-t-body));
   color: var(--f-quiet);
 }
+
+/* the key form (FoldKey.tsx): the line key with its chevron, turned while what it holds is open under the row */
+.key svg {
+  transition: rotate var(--motion-move) var(--curve-move);
+}
+.key [aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.keyBody {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.keyBody[hidden] {
+  display: none;
+}

@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { BAND_TILE } from "@/app/_taste/frame-sizes";
-import { KitProvider, RecordTile, SectionHead, tokens as kit } from "@discovery/cassette-kit";
+import { AsWritten, KitProvider, RecordTile, SectionHead, tokens as kit } from "@discovery/cassette-kit";
 import { SiteLink } from "@/app/_taste/kit-link";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import k from "@/app/_taste/taste.module.css";
@@ -65,7 +65,7 @@ export function MoreBy({ p }: { p: AlbumPage }) {
     <section className={a.section} aria-labelledby="more-by-head">
       <div className={k.wrap}>
         <SectionHead id="more-by-head">
-          More by {p.artist}
+          More by <AsWritten>{p.artist}</AsWritten>
         </SectionHead>
         <KitProvider link={SiteLink}>
           <ol ref={listRef} className={`${a.mb} ${kit.kit} ${kit.follow}`} data-fade={edge ?? undefined}>

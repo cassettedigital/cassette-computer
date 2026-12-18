@@ -3,6 +3,8 @@
  * The player kit's one generator: tokens.json in, three platforms out.
  *
  *   src/tokens.module.css             the web (`.kit` carries every token as a custom property)
+ *   src/paper.module.css              the web's light share of it (`.paper`): only what a kit control (the switch) reads,
+ *                                     on the reader's paper, for a website page that draws one and nothing else of the kit
  *   src/taste.module.css              the web's taste roles (`.base`, `.dark`, `.light`, `.auto` and its band, and `.cs`, the old
  *                                     kit's --cs- names written from them), composed by apps/cassette's _taste
  *   generated/CassetteKitTokens.swift the iPhone app (same role names as AmperfyKit/CassetteTokens.swift)
@@ -78,7 +80,13 @@ for (const [k, v] of Object.entries(t.type)) {
 // baseline and its "g" 0.206em, so a tail runs 0.08em past the line. A name held to one line or two
 // hides its overflow and would cut the tails off ("Again", the founder 2026-11-07); each one gives its
 // last line this much room underneath (the kit's part sheets, desk.module.css) without moving anything.
-css.push(`  --pk-drop: 0.1em;`);
+// Set on every page's :root (system.css, below, its one home: a root name is declared nowhere else), for the
+// kit's parts and the website's own names held to their lines alike (the founder, 2026-12-17, the search's
+// "Purity Ring" cut at its foot once names kept their spelling). The tightest name lines
+// are set at 0.92 (the search's top match, a station's word art), where a tail runs about 0.13em past the line:
+// 0.13em keeps every tail whole from 0.92 up (0.1em, the drop until then, left up to 1px), and a line a limit
+// holds back still shows nothing above the box's foot (measured on every cut rule, 2026-12-17).
+const DROP = "0.13em";
 for (const [k, v] of Object.entries(t.icon.size)) css.push(`  --pk-i-${k}: ${v}px;`);
 for (const [comp, spec] of Object.entries(t.component)) {
   for (const [k, v] of Object.entries(spec)) {
@@ -120,11 +128,45 @@ if (t.systemColor) {
 }
 // type roles as classes, for markup that takes a role whole
 for (const [k, v] of Object.entries(t.type)) {
+  // a role one part alone draws (the wordmark: Wordmark, its own sheet) has no class here, so nothing else takes it
+  if (v.own) continue;
   css.push(`.${k} {`, `  font: var(--pk-t-${kebab(k)});`, `  letter-spacing: var(--pk-k-${kebab(k)});`);
   if (v.upper) css.push("  text-transform: uppercase;");
+  // a role that draws names never sets capitals (C-names-as-written); its mark holds the sheet at its old size
+  if (v.asWritten) css.push("  /* as its artist writes */");
+  if (v.upper && v.asWritten) throw new Error(`type.${k} draws names, so it never sets capitals (C-names-as-written)`);
   css.push("}");
 }
 put("packages/cassette-kit/src/tokens.module.css", css.join("\n") + "\n");
+
+// The kit's controls on a website page (.paper): the switch (Segmented) on a writer's page reads five colours, the
+// pill and the display face, and the whole of .kit and .follow is 16 KB a reader would wait for (the founder,
+// 2026-12-18: "Lighter sheet first"). The same values as .follow, the light set or the dark one by the reader's
+// paper, but only these roles. src/paper.test.ts holds every role the switch's sheet reads to this list.
+const PAPER_COLOURS = ["surfaceRaised", "textPrimary", "textSecondary", "textOnFill", "fillSelected"];
+for (const k of PAPER_COLOURS) if (!(k in t.color)) throw new Error(`paper names no colour role (${k})`);
+const paperSide = (sel, light, pad = "") => [
+  `${pad}${sel} {`,
+  `${pad}  color-scheme: ${light ? "light" : "dark"};`,
+  ...PAPER_COLOURS.map((k) => `${pad}  --pk-${kebab(k)}: ${light ? lightWeb(t.color[k], k) : webColor(t.color[k].hex, k)};`),
+  `${pad}}`,
+];
+put(
+  "packages/cassette-kit/src/paper.module.css",
+  [
+    `/* ${HEAD} */`,
+    "",
+    ".paper {",
+    `  --pk-r-pill: ${t.radius.pill}px;`,
+    `  --pk-f-display: ${t.face.display.web};`,
+    "}",
+    ...paperSide(".paper", true),
+    "@media (prefers-color-scheme: dark) {",
+    ...paperSide(':where(:root:not([data-paper="light"])) .paper:not([data-paper="light"])', false, "  "),
+    "}",
+    ...paperSide('.paper[data-paper="dark"],\n:root[data-paper="dark"] .paper:not([data-paper="light"])', false),
+  ].join("\n") + "\n",
+);
 
 /* ── the web's taste roles: the stocks, corners and type roles of the cassette.digital pages ── */
 const T = t.taste;
@@ -211,11 +253,14 @@ for (const [k, v] of Object.entries(tasteType)) {
   if (v.same) {
     tc.push(`  --t-${kebab(k)}: var(--t-${kebab(v.same)});`);
     if (v.track != null) tc.push(`  --t-${kebab(k)}-track: var(--t-${kebab(v.same)}-track);`);
+    if (typeof T.type[v.same].upper === "boolean") tc.push(`  --t-${kebab(k)}-case: var(--t-${kebab(v.same)}-case);`);
     continue;
   }
   tc.push(`  --t-${kebab(k)}: ${v.italic ? "italic " : ""}${v.weight} ${sizeOf(v.size)} / ${v.line} var(--f-${v.face});`);
   if (v.compact != null) tc.push(`  --t-${kebab(k)}-compact: ${v.italic ? "italic " : ""}${v.weight} ${v.compact}px / ${v.line} var(--f-${v.face});`);
   if (v.track != null) tc.push(`  --t-${kebab(k)}-track: ${v.track}em;`);
+  // the role's case, set once (the founder, 2026-12-17: "Yes, do that next"): a part on the role reads it, never its own
+  if (typeof T.type[k].upper === "boolean") tc.push(`  --t-${kebab(k)}-case: ${v.upper ? "uppercase" : "none"};`);
   // a size held by the page's size container is measured against the nearest box, so the same role draws a size apart in
   // a narrower box on the same page. The role as the page's frame measures it (the frame's width, reached at the frame
   // plus its wide edges): one size for every heading of a level on a page, whatever box it sits in (design wave 5)
@@ -490,11 +535,12 @@ if (!(Number.isInteger(M.rise?.by) && M.rise.by > 0 && M.rise.by <= 40)) throw n
 if (!(M.rise?.run > 0 && M.rise.run <= 50)) throw new Error("motion.rise.run is a share of the window's height (vh), over 0 and at most 50");
 const fluid = (z) => sizeOf(z);
 const pxOr = (v) => (typeof v === "number" ? `${v}px` : v);
-// a key's words, side room and glyph gap at one density (design wave 4): the display face's capitals at 700
+// a key's words, side room and glyph gap at one density (design wave 4): the display face at 700, in sentence case
 for (const d of ["page", "compact", "phone"]) {
   const l = CT.letters?.[d];
   if (!l) throw new Error(`control.letters.${d} names a key's words, side room and glyph gap`);
   for (const k of ["pad", "gap"]) if (!SP.list.includes(l[k])) throw new Error(`control.letters.${d}.${k} (${l[k]}) is on the spacing list`);
+  if (d !== "phone" && !l.capsTrack) throw new Error(`control.letters.${d}.capsTrack names the track for words in capitals on the key's letters`);
 }
 // a record head's row (ActionRow's head form) keeps one density's letters in every frame: control.letters.head names which
 if (!["page", "compact"].includes(CT.letters.head)) throw new Error(`control.letters.head names a density's letters (page or compact)`);
@@ -509,6 +555,7 @@ const FRAME_ROLE = { button: { web: "--key-letters", track: "--key-track" } };
 const keyLetters = (l) => [
   `  --key-letters: 700 ${l.size}px / 1.05 var(--font-display), "Barlow Condensed", sans-serif;`,
   `  --key-track: ${l.track};`,
+  `  --key-caps-track: ${l.capsTrack};`,
   `  --key-pad: ${l.pad}px;`,
   `  --key-gap: ${l.gap}px;`,
 ];
@@ -556,14 +603,18 @@ const sys = [
   `  --corner-card: ${CR.card.page}px;`,
   `  --corner-picture: ${CR.pictureCard}px;`,
   `  --corner-panel: ${CR.panel}px;`,
-  "  /* the rooms held still (round 2's Holding still): a passing line's room, a name's, a caption's lines, the rails */",
+  "  /* rooms held still: a line, a name's fit, captions, rails */",
   `  --hold-line: ${HD.line.px}px;`,
   `  --hold-stacked-lines: ${HD.stackedLines.lines};`,
+  `  --hold-name-letter: ${HD.nameFit.letter};`,
+  `  --hold-name-lines: ${HD.nameFit.lines};`,
   `  --hold-grow-by: ${HD.growBy.px}px;`,
   `  --hold-caption-shelf: ${HD.caption.shelf};`,
   `  --hold-caption-grid: ${HD.caption.grid};`,
   `  --hold-rail: ${sizeOf(HD.rail)};`,
   `  --hold-aside: ${sizeOf(HD.aside)};`,
+  "  /* room for the tails: a name held to its lines keeps this much under its last one and takes it back from its margin */",
+  `  --pk-drop: ${DROP};`,
   "  /* layers */",
   ...Object.entries(LA).filter(([k]) => k !== "$about").map(([k, v]) => `  --layer-${kebab(k)}: ${v};`),
   ...washCss,
@@ -579,6 +630,11 @@ const sys = [
   ...Object.entries(CT.steps).filter(([, s]) => s.compact !== s.page).map(([k, s]) => `  --key-${kebab(k)}: ${s.compact}px;`),
   ...keyLetters(CT.letters.compact),
   `  --corner-card: ${CR.card.compact}px;`,
+  "}",
+  "",
+  "/* a name among our capitals, as its artist writes it (C-names-as-written): the kit's AsWritten, on every page */",
+  "[data-as-written] {",
+  "  text-transform: none;",
   "}",
   "",
   "/* every animation's reduced-motion path: nothing travels */",
@@ -603,7 +659,7 @@ const scales = {
   motion: { curves: M.curves, durations: M.durations, retired: M.retired },
   layers: Object.fromEntries(Object.entries(LA).filter(([k]) => k !== "$about")),
   corner: { card: CR.card, pictureCard: CR.pictureCard, panel: CR.panel },
-  hold: { line: HD.line.px, stackedLines: HD.stackedLines.lines, growBy: HD.growBy.px, caption: { shelf: HD.caption.shelf, grid: HD.caption.grid }, rail: { ...HD.rail, css: sizeOf(HD.rail), why: undefined }, aside: { ...HD.aside, css: sizeOf(HD.aside), why: undefined } },
+  hold: { line: HD.line.px, stackedLines: HD.stackedLines.lines, nameFit: { letter: HD.nameFit.letter, lines: HD.nameFit.lines }, growBy: HD.growBy.px, caption: { shelf: HD.caption.shelf, grid: HD.caption.grid }, rail: { ...HD.rail, css: sizeOf(HD.rail), why: undefined }, aside: { ...HD.aside, css: sizeOf(HD.aside), why: undefined } },
   density: Object.fromEntries(Object.entries(DN).filter(([k]) => k !== "$about")),
   roles: Object.fromEntries(
     Object.entries(T.roles)
@@ -728,6 +784,10 @@ sw.push(
   "  public enum Hold {",
   `    public static let line: CGFloat = ${HD.line.px}`,
   `    public static let stackedLines: Int = ${HD.stackedLines.lines}`,
+  "    /// A record's stacked name, fitted for the artist's own spelling (hold.nameFit): the display face's average letter",
+  "    /// in ems, and how many lines the whole name may fill.",
+  `    public static let nameLetter: CGFloat = ${HD.nameFit.letter}`,
+  `    public static let nameLines: CGFloat = ${HD.nameFit.lines}`,
   `    public static let growBy: CGFloat = ${HD.growBy.px}`,
   `    public static let captionShelf: Int = ${HD.caption.shelf}`,
   `    public static let captionGrid: Int = ${HD.caption.grid}`,
@@ -964,6 +1024,10 @@ kt.push(
   "    object Hold {",
   `        const val line: Float = ${HD.line.px}f`,
   `        const val stackedLines: Int = ${HD.stackedLines.lines}`,
+  "        /** A record's stacked name, fitted for the artist's own spelling (hold.nameFit): the display face's average",
+  "            letter in ems, and how many lines the whole name may fill. */",
+  `        const val nameLetter: Float = ${HD.nameFit.letter}f`,
+  `        const val nameLines: Float = ${HD.nameFit.lines}f`,
   `        const val growBy: Float = ${HD.growBy.px}f`,
   `        const val captionShelf: Int = ${HD.caption.shelf}`,
   `        const val captionGrid: Int = ${HD.caption.grid}`,
@@ -1195,6 +1259,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
     fs.copyFileSync(fileURLToPath(import.meta.url), path.join(SOURCE, "generate.mjs"));
   }
   console.log(
-    `cassette-kit: wrote src/tokens.module.css, src/taste.module.css, src/system.css, src/system.generated.ts, generated/CassetteKitTokens.swift, generated/CassetteKitTokens.kt, the hub's sidecar/image_ladder_generated.go${forked ? ", the iPhone app's copy (AmperfyKit/Cassette/CassetteKitTokens.swift)" : ""}${androided ? ", the Android app's copy (digital/cassette/kit/CassetteKitTokens.kt) and its res/values{,-night}/cassette_kit.xml" : ""}`,
+    `cassette-kit: wrote src/tokens.module.css, src/paper.module.css, src/taste.module.css, src/system.css, src/system.generated.ts, generated/CassetteKitTokens.swift, generated/CassetteKitTokens.kt, the hub's sidecar/image_ladder_generated.go${forked ? ", the iPhone app's copy (AmperfyKit/Cassette/CassetteKitTokens.swift)" : ""}${androided ? ", the Android app's copy (digital/cassette/kit/CassetteKitTokens.kt) and its res/values{,-night}/cassette_kit.xml" : ""}`,
   );
 }

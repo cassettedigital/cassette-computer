@@ -9,7 +9,8 @@
  * It opens on a click or a tap on every device, never on pointing alone, so a phone gets it too. Escape, a press
  * anywhere outside it, or the "?" again closes it. The sentence is a plain string, one short sentence (the copy budget,
  * W2: 90 characters, held by the design check); anything longer is a Fold or a Help page. The phones' own screens carry
- * no Tips (W8): rename, don't explain.
+ * no Tips (W8): rename, don't explain. `legend` adds what a row of marks means under the sentence (the kit's MarksLegend,
+ * Buy's "?"), so a phone with no pointer still learns them.
  *
  * Where it opens (design wave 1a, the founder's stable-eyeline rule): never over the title or the line it explains. Beside
  * its "?" where there's room (computer widths): to the right of the line, just past the edge of the block the line sits in,
@@ -18,7 +19,7 @@
  * opens. The "?" draws small but answers a 44px touch.
  */
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BUDGET } from "./budgets";
 import { Glyph } from "./Glyph";
 import s from "./tip.module.css";
@@ -34,6 +35,7 @@ export function Tip({
   say,
   label = "More about this",
   more,
+  legend,
 }: {
   /** One short sentence of fact, at most TIP_MAX characters. */
   say: string;
@@ -41,6 +43,9 @@ export function Tip({
   label?: string;
   /** A Help page with the whole story. */
   more?: { href: string; label?: string };
+  /** What a set of marks means, under the sentence and a hairline (the kit's MarksLegend): a phone has no pointer for a
+      mark to name itself (the founder, 2026-12-18: "Can we just add a legend under the help button"). Opt-in. */
+  legend?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -110,6 +115,7 @@ export function Tip({
       {open ? (
         <span ref={box} id={id} className={s.box}>
           {say}
+          {legend}
           {more ? (
             <a className={s.more} href={more.href}>
               {more.label ?? "More in Help"}

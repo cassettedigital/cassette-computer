@@ -4,8 +4,8 @@
  *
  * What's kept (/api/account/sign-ins): a phone's sign-in has the label and model its app reported (user_devices); a
  * computer's has neither, and the account keeps one computer's name, the main computer's (user_cassette_players, one per
- * account). The name goes to the sign-in that is the main computer's own: the one stamped with its id (`hub`, the main
- * computer claims its key, lib/player-satellite claimKeyForMain). With no sign-in stamped so, it goes to a computer
+ * account). The name goes to the sign-in that is the main computer's own: the one stamped with its id (`hub`, every
+ * computer's sign-in is stamped with its own id at its first request, lib/player-computer-sign-in). With no sign-in stamped so, it goes to a computer
  * only when it is the one signed in (round Panes' build, review 1: by newest use, a satellite could wear the main
  * computer's name, and the main computer read as "Another computer" with Sign out). Any other is "Another computer":
  * we keep nothing that would name it, and it is never given a made-up name.

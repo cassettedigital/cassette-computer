@@ -13,6 +13,7 @@ import { hubFetch, hubURL, SIDECAR_SAME_ORIGIN } from "@/lib/hub-origin";
 import { IMAGE_RUNGS, type ImageRung } from "@discovery/cassette-kit/images";
 import { ladderSrc, picture } from "@/lib/images/picture";
 import { coverOrder } from "@/lib/covers/album-tier";
+import { letGo, missed } from "@/lib/fetch-missed";
 
 /**
  * Where the hub is, for this page (lib/hub-origin): the desktop app's same-origin route
@@ -60,6 +61,7 @@ async function postOnce(path: string, body?: unknown): Promise<"ok" | "err" | "u
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!r.ok) {
+      letGo(r);
       console.debug("[playback]", path, "→", r.status);
       return "err";
     }
@@ -213,7 +215,7 @@ export function artistPhotoURL(trackId: string, size: number, version?: number):
 export async function getPlaybackState(): Promise<PlaybackState | null> {
   try {
     const r = await hubFetch("/api/playback/state", { cache: "no-store" });
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     return (await r.json()) as PlaybackState;
   } catch {
     return null;
@@ -233,7 +235,7 @@ export type RawLevels = { bins: number[]; wave: number[]; level: number };
 export async function getPlaybackLevels(): Promise<RawLevels | null> {
   try {
     const r = await hubFetch("/api/playback/levels", { cache: "no-store" });
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     return (await r.json()) as RawLevels;
   } catch {
     return null;
@@ -251,7 +253,7 @@ export type CoverPalette = { bg: string; ink: string; accent: string; accent2: s
 export async function getCoverPalette(trackId: string): Promise<CoverPalette | null> {
   try {
     const r = await hubFetch(`/api/playback/palette?trackId=${encodeURIComponent(trackId)}`);
-    if (!r.ok) return null;
+    if (!r.ok) return missed(r, null);
     return (await r.json()) as CoverPalette;
   } catch {
     return null;

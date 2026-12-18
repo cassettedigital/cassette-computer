@@ -46,10 +46,13 @@ import { Tabs } from "@/app/_taste/Tabs";
 import { songBuy } from "@/lib/song-buy";
 import type { Surface } from "@/lib/app-surface";
 import type { SaveItem, SavedList, SavedView, What, Whose } from "@/lib/saved/shape";
+import { useHourCycle } from "@/lib/clock/use-clock";
+import type { HourCycle } from "@/lib/clock/hour-cycle";
 import { inView, openingView, sourceParts, viewWord, WHEN_WORDS, whatsOf, whenOf, whosesOf } from "@/lib/saved/shape";
 import { removeIt, restoreIt, type SaveRequest } from "./client";
 import { playlistTicks } from "./playlists";
 import v from "./saved.module.css";
+import { named } from "@discovery/cassette-kit/names";
 
 const keyOf = (x: SaveItem) => `${x.kind}:${x.id}`;
 const WHOSE_WORD: Record<Whose, string> = { yours: "Yours", not: "Not yours" };
@@ -138,6 +141,8 @@ export function SavedPage({
   const [clock, setClock] = useState<string>(zone ?? "UTC");
   // the source lines' times are written once the page is in the person's browser
   const [now, setNow] = useState<Date | null>(null);
+  // and in their 12 or 24 hours (lib/clock), likewise only in their browser
+  const cycle = useHourCycle();
   useEffect(() => {
     setNow(new Date());
     const mine = browserZone();
@@ -232,7 +237,7 @@ export function SavedPage({
     });
 
   const row = (x: SaveItem): SongItem => {
-    const line = sourceOf(x, now, clock);
+    const line = sourceOf(x, now, clock, cycle);
     const base = {
       key: keyOf(x),
       title: x.title,
@@ -258,7 +263,7 @@ export function SavedPage({
     if (x.kind === "song" && x.owned) {
       return {
         ...base,
-        meta: [x.artist, x.record?.title].filter(Boolean).join(" · "),
+        meta: [named(x.artist), named(x.record?.title)].filter(Boolean).join(" · "),
         open: () => (playOwn?.(x) ? undefined : x.href ? go(x.href) : undefined),
         openLabel: playOwn ? `Play ${x.title}` : x.href ? `Go to ${x.record?.title ?? "its record"}` : x.title,
         end: keys(
@@ -275,7 +280,7 @@ export function SavedPage({
     if (x.kind === "song" && x.trackId != null) {
       return {
         ...base,
-        meta: [x.artist, x.record?.title].filter(Boolean).join(" · "),
+        meta: [named(x.artist), named(x.record?.title)].filter(Boolean).join(" · "),
         resolve: () => preview(x),
         end: keys(
           previewKey(x, () => listen(x)),
@@ -298,7 +303,7 @@ export function SavedPage({
       const look = searchFor({ artist: x.artist ?? "", title: x.title });
       return {
         ...base,
-        meta: [x.artist, x.source.label ? `heard on ${x.source.label}` : null].filter(Boolean).join(" · "),
+        meta: [named(x.artist), x.source.label ? `heard on ${named(x.source.label)}` : null].filter(Boolean).join(" · "),
         under: undefined,
         open: () => go(look),
         openLabel: `Look for ${x.title}`,
@@ -308,7 +313,7 @@ export function SavedPage({
     // a record
     return {
       ...base,
-      meta: [x.artist, "Record"].filter(Boolean).join(" · "),
+      meta: [named(x.artist), "Record"].filter(Boolean).join(" · "),
       open: () => (x.owned && playOwn?.(x) ? undefined : x.href ? go(x.href) : undefined),
       openLabel: x.owned && playOwn ? `Play ${x.title}` : `Go to ${x.title}`,
       end: x.owned
@@ -340,7 +345,7 @@ export function SavedPage({
                 <ArtistRows
                   single
                   wholeRows={false}
-                  rows={here.map((x) => ({ slug: x.slug ?? x.id, name: x.title, photo: x.image, cover: x.image, line: x.fresh ? `New: ${x.fresh.title}` : undefined,
+                  rows={here.map((x) => ({ slug: x.slug ?? x.id, name: x.title, photo: x.image, cover: x.image, line: x.fresh ? `New: ${named(x.fresh.title)}` : undefined,
                     end: artistKeys(x),
                   }))}
                 />
@@ -438,7 +443,7 @@ function withOut(set: ReadonlySet<string>, key: string): Set<string> {
 
 /** The row's source line: its words from the first frame, so the row never grows, and the time in the person's own
  *  clock joins the same line once the page is in their browser. */
-function sourceOf(x: SaveItem, now: Date | null, zone?: string): { label: string; when: string | null } | null {
+function sourceOf(x: SaveItem, now: Date | null, zone: string | undefined, cycle: HourCycle | null): { label: string; when: string | null } | null {
   if (x.kind === "air_song" || !x.source.label) return null;
-  return now ? sourceParts(x.source, now, zone) : { label: x.source.label, when: null };
+  return now && cycle ? sourceParts(x.source, now, zone, cycle) : { label: x.source.label, when: null };
 }

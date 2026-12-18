@@ -18,13 +18,19 @@
  *   notice      one line from the form: what went wrong, or what happened (a code sent). It, and a field's error, have one
  *               planned home, right under the key row, so the title, the fields and the keys never move; only the
  *               quiet links under it step down (the founder's pick, 11-23, under the stable-eyeline rule)
- *   another     another way in, above the form, with the word under it ("or with your email"): Google's key
- *   fields      the form's fields, as data (with onSubmit, or `action` for a form that sends itself as an address): text (each a label or a placeholder, never both, W5), a few lines of the
+ *   another     the other ways in, above the form, with the word under it ("or with your email"): Apple's and
+ *               Google's keys, one to a line (the founder, 2026-12-15: side by side doesn't fit a phone), each as wide
+ *               as the fields with their logos on one line (the founder's A, 2026-12-16: ActionRow `stacked`)
+ *   fields      the form's fields, as data (with onSubmit, `action` for a form that sends itself as an address, or `post` for one that posts itself to a route): text (each a label or a placeholder, never both, W5), a few lines of the
  *               person's own words, choices as chips, a box to tick, a list of things to take (a purchase's files), the
  *               person check (open sign-up's Turnstile, drawn only when Cloudflare wants a click)
- *   keys        the card's keys, through the one row (ActionRow): an equal pair (Cancel and Sign in), or one key
- *               across the column; each says how it gives way (Button `give`)
+ *   keys        the card's keys, through the one row (ActionRow): an equal pair (Cancel and Sign in), or one key at
+ *               its own width (BUG-1147); each says how it gives way (Button `give`)
  *   links       up to two quiet links under the keys ("Use another account", "Forgot your password?")
+ *
+ * A card with fields has one centre line, set by the "or": the form's key keeps its own width in the middle at every
+ * width, and the links and terms under it are centred too (the founder's A, 2026-12-16: "Let's get that sign in key
+ * layout"). A card with no field keeps its keys and links at the left, under its left-set words.
  *
  * A form with steps is one card per step. Words are plain strings; the parts say so in development when a title or a
  * line runs over its budget (the kit's BUDGET, W2).
@@ -117,11 +123,15 @@ export interface AuthCardProps {
   disclosure?: DisclosureId;
   tip?: string;
   notice?: { say: string; tone?: "error" | "done" };
-  another?: { key: ReactElement; or: string };
+  another?: { keys: ReactElement[]; or: string };
   fields?: AuthField[];
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   /** a form that sends itself as an address, to this page (a search): its fields go in the query */
   action?: string;
+  /** a form that posts itself to a route, with scripts or without (the pitch pages' password): `to` is the route, and
+   *  `carry` the values it sends that no one types. With onSubmit too, scripts take the form over; without them the
+   *  browser posts it, so a password never goes in an address (its history, logs and referrers). */
+  post?: { to: string; carry?: Record<string, string> };
   keys: ReactElement[];
   links?: AuthLink[];
 }
@@ -144,10 +154,11 @@ function Sentence({ parts }: { parts: readonly DisclosurePart[] }) {
   );
 }
 
-function Keys({ keys }: { keys: ReactElement[] }) {
+/** The card's keys, through the one row: a form's in the middle (`middle`), the other ways in one to a line (`stacked`). */
+function Keys({ keys, middle, stacked }: { keys: ReactElement[]; middle?: boolean; stacked?: boolean }) {
   if (!keys.length) return null;
   return (
-    <ActionRow halves>
+    <ActionRow halves={!stacked} stacked={stacked} middle={middle}>
       {keys.map((k, i) => (
         <Fragment key={i}>{k}</Fragment>
       ))}
@@ -222,7 +233,7 @@ function FieldOf({ f, said }: { f: AuthField; said: string }) {
   }
 }
 
-export function AuthCard({ subject, title, line, disclosure, tip, notice, another, fields, onSubmit, action, keys, links }: AuthCardProps) {
+export function AuthCard({ subject, title, line, disclosure, tip, notice, another, fields, onSubmit, action, post, keys, links }: AuthCardProps) {
   const id = useId();
   const saidId = `${id}-said`;
   const focus = useFocus();
@@ -236,7 +247,7 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
   const saidTip = said && "tip" in said ? said.tip : undefined;
   const saidAt = said && "at" in said ? said.at : undefined;
   const saying = said ? (
-    <p className={saidAt === "foot" ? c.foot : c.line}>
+    <p className={saidAt === "foot" ? c.foot : c.line} data-anchor={saidAt === "foot" ? "foot" : undefined}>
       <Sentence parts={said.say} />
       {saidTip ? <Tip say={saidTip} label="What Cassette writes" /> : null}
     </p>
@@ -259,7 +270,7 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
       {inputs.map((f) => (
         <FieldOf key={f.name} f={f} said={saidId} />
       ))}
-      <Keys keys={keys} />
+      <Keys keys={keys} middle />
       {home}
       {lists.map((f) => (
         <FieldOf key={f.name} f={f} said={saidId} />
@@ -267,12 +278,17 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
     </>
   );
   const form = fields?.length ? (
-    onSubmit || action ? (
-      <form className={c.form} onSubmit={onSubmit} action={action} method={action ? "get" : undefined} noValidate={!action}>
+    onSubmit || action || post ? (
+      <form className={c.form} onSubmit={onSubmit} action={post?.to ?? action} method={post ? "post" : action ? "get" : undefined} noValidate={!action} data-anchor="form">
+        {Object.entries(post?.carry ?? {}).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
         {body}
       </form>
     ) : (
-      <div className={c.form}>{body}</div>
+      <div className={c.form} data-anchor="form">
+        {body}
+      </div>
     )
   ) : (
     <>
@@ -282,7 +298,7 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
   );
 
   return (
-    <section className={c.card} aria-labelledby={id}>
+    <section className={c.card} aria-labelledby={id} data-fields={fields?.length ? "" : undefined}>
       {subject && "artist" in subject ? (
         <div className={c.artist}>
           <ArtistRows single rows={[subject.artist]} />
@@ -317,15 +333,20 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
         {saidAt === "foot" ? null : saying}
       </header>
       {another ? (
-        <div className={c.another}>
-          <Keys keys={[another.key]} />
-          <p className={c.or}>{another.or}</p>
+        <div className={c.another} data-anchor="others">
+          {/* one key to a line (the founder, 2026-12-15, Sign in with Apple: "We should stack them - side by side
+              doesn't really work"): Apple's and Google's full names never fit a phone's pair. Each as wide as the
+              fields, their logos on one line (the founder's A, 2026-12-16) */}
+          <Keys keys={another.keys} stacked />
+          <p className={c.or} data-anchor="or">
+            {another.or}
+          </p>
         </div>
       ) : null}
       {form}
       {saidAt === "foot" ? saying : null}
       {links?.length ? (
-        <p className={c.links}>
+        <p className={c.links} data-anchor="links">
           {links.map((l) =>
             "href" in l ? (
               <a key={l.label} className={c.link} href={l.href}>

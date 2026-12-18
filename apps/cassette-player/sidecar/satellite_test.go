@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestCopyVerdictFollowsTheMainComputer(t *testing.T) {
@@ -108,5 +109,58 @@ func TestMainOnlyRefusesOnASatellite(t *testing.T) {
 	h(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/library/trash", nil))
 	if !called {
 		t.Fatal("the main computer was refused")
+	}
+}
+
+// The window's "Paused while Windows PC is away" rests on this: the main computer's music server answering a signed
+// ping, quickly, and nothing else counting as an answer (round satellite).
+func TestMainComputerAnswers(t *testing.T) {
+	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/ping" || r.URL.Query().Get("u") != "cassette" || r.URL.Query().Get("p") != "" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"subsonic-response":{"status":"ok","version":"1.16.1"}}`))
+	}))
+	defer ok.Close()
+	link := &mainLink{base: ok.URL, user: "cassette", pass: "secret", client: ok.Client()}
+	if !link.answers(2 * time.Second) {
+		t.Fatal("a main computer that answers ok should read as there")
+	}
+
+	refused := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password"}}}`))
+	}))
+	defer refused.Close()
+	if (&mainLink{base: refused.URL, user: "cassette", pass: "x", client: refused.Client()}).answers(2 * time.Second) {
+		t.Fatal("a refused sign-in isn't an answer")
+	}
+
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "down", http.StatusBadGateway)
+	}))
+	defer broken.Close()
+	if (&mainLink{base: broken.URL, user: "cassette", pass: "x", client: broken.Client()}).answers(2 * time.Second) {
+		t.Fatal("an error page isn't an answer")
+	}
+
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(2 * time.Second)
+	}))
+	defer slow.Close()
+	start := time.Now()
+	if (&mainLink{base: slow.URL, user: "cassette", pass: "x", client: slow.Client()}).answers(300 * time.Millisecond) {
+		t.Fatal("no answer in time is away")
+	}
+	if time.Since(start) > time.Second {
+		t.Fatal("the ask must give up at its own time, not the copy timeout")
+	}
+
+	gone := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	addr := gone.URL
+	gone.Close()
+	if (&mainLink{base: addr, user: "cassette", pass: "x", client: http.DefaultClient}).answers(time.Second) {
+		t.Fatal("a computer that's off is away")
 	}
 }

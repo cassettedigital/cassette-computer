@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { ladderSrc } from "@/lib/images/picture";
 import { normalizeTitle } from "@/lib/dashboard/match-normalize";
+import { named } from "@discovery/cassette-kit/names";
 
 type Confidence = "strong" | "likely" | "possible";
 
@@ -169,7 +170,7 @@ export function AlbumFinder({
               <div style={thumb(current.coverUrl)} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={rowTitle}>{current.title}</div>
-                <div style={meta}>{[current.artist, songs(current.trackCount)].filter(Boolean).join(" · ")}</div>
+                <div style={meta}>{[named(current.artist), songs(current.trackCount)].filter(Boolean).join(" · ")}</div>
               </div>
               <button type="button" style={textKey} onClick={() => setOpen(true)}>
                 Change
@@ -208,7 +209,7 @@ export function AlbumFinder({
                 <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   <div style={rowTitle}>{c.title}</div>
                   <div style={meta}>
-                    {[c.artist, songs(c.trackCount), c.exact ? "Your disc" : null]
+                    {[named(c.artist), songs(c.trackCount), c.exact ? "Your disc" : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </div>

@@ -40,6 +40,8 @@ export type RecordSort = "newest" | "oldest";
 export type RecordShow = "album" | "ep" | "live" | "all";
 
 export type RecordItem = {
+  /** the album's catalog id, for its Save key */
+  id: number;
   slug: string;
   title: string;
   year: string | null;
@@ -50,7 +52,9 @@ export type RecordItem = {
   coverSmall: string | null; // https, small
   meta: string | null; // "12 songs · 53 min", "12 songs", or null when we have no tracks
   line: RecordLine | null;
-  read: { label: string; href: string };
+  /** the way into its reviews ("Read all 3 reviews", or as a fact "3 reviews"); null when it has none (its name and
+   *  cover lead into its page) */
+  read: { label: string; short: string; href: string } | null;
   hear: { queue: Playable[]; start: number; song: string } | null;
   /** Where to buy it, for the records panel's Buy menu (the album page's own list, buy.ts); null when no
    *  store carries this kind of record (a webcast, a broadcast). */
@@ -104,7 +108,7 @@ export type ArtistPayload = {
   likeFor?: { kind: "fans"; lead: string | null };
   /** What a claimed artist set up: their own links, where their claim stands, whether they are looking at
    *  their unpublished draft (?preview=1). */
-  creator: { links: Array<{ key: string; label: string; href: string }>; claim: "unclaimed" | "pending" | "verified"; previewing: boolean };
+  creator: { links: Array<{ key: string; label: string; href: string }>; claim: "unclaimed" | "pending" | "verified"; previewing: boolean; ended?: boolean };
 };
 
 /** The page's payload and, for the server only, its structured data and id (never handed to the client). */

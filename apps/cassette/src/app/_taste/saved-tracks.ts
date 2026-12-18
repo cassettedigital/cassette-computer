@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { missed } from "@/lib/fetch-missed";
 
 export function useSavedTracks(ids: readonly number[], ask = true): Set<number> | null {
   const { status } = useSession();
@@ -17,7 +18,7 @@ export function useSavedTracks(ids: readonly number[], ask = true): Set<number> 
     if (!key) return;
     let live = true;
     fetch(`/api/sync/saved-songs?ids=${key}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : missed(r, null)))
       .then((d: { saved?: number[] } | null) => {
         if (live && d?.saved) setSaved(new Set(d.saved));
       })
