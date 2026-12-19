@@ -1187,6 +1187,22 @@ mod reclaim_port_tests {
 mod shell_tests {
     use super::*;
 
+    // BUG-1587: Linux's Check for Updates says a newer version is out only when it is.
+    #[test]
+    fn a_newer_linux_version_is_told_apart() {
+        assert!(version_newer("0.5.64", "0.5.63"));
+        assert!(version_newer("0.6.0", "0.5.99"));
+        assert!(version_newer("0.5.10", "0.5.9"));
+        assert!(version_newer("0.5.63", "0.5.63-dev.4"));
+        assert!(version_newer("0.5.63-dev.5", "0.5.63-dev.4"));
+        assert!(!version_newer("0.5.63", "0.5.63"));
+        assert!(!version_newer("0.5.62", "0.5.63"));
+        assert!(!version_newer("0.5.63-dev.1", "0.5.63"));
+        assert!(!version_newer("not a version", "0.5.63"));
+        assert!(!version_newer("0.5.64", ""));
+        assert!(LINUX_INSTALL_LINE.ends_with("/install.sh | sh"));
+    }
+
     // BUG-870: a pulled release may still move an install back, but never below the floor.
     #[test]
     fn the_updater_never_goes_below_the_floor() {
@@ -1468,6 +1484,112 @@ async fn check_for_update(app: tauri::AppHandle) -> Result<Option<String>, Strin
     }
 }
 
+/// Where Linux asks which version is out (apps/cassette/src/app/api/desktop/latest/linux/route.ts).
+#[cfg(target_os = "linux")]
+const LINUX_LATEST_URL: &str = "https://www.cassette.digital/api/desktop/latest/linux";
+
+/// The line that installs Cassette on Linux, and puts a newer one over an older (public/install.sh).
+#[cfg(any(target_os = "linux", test))]
+const LINUX_INSTALL_LINE: &str = "curl -fsSL https://www.cassette.digital/install.sh | sh";
+
+/// Whether version `a` is newer than `b`: numbers first, part by part; on equal numbers a release is newer than a
+/// test build of it ("0.5.63" over "0.5.63-dev.1"), and two test builds compare by what follows. Anything that
+/// isn't a version is never newer.
+#[cfg(any(target_os = "linux", test))]
+fn version_newer(a: &str, b: &str) -> bool {
+    fn split(v: &str) -> Option<(Vec<u64>, Option<&str>)> {
+        let v = v.trim().trim_start_matches('v');
+        let (nums, pre) = match v.split_once('-') {
+            Some((n, p)) => (n, Some(p)),
+            None => (v, None),
+        };
+        let nums = nums.split('.').map(|n| n.parse::<u64>().ok()).collect::<Option<Vec<_>>>()?;
+        (!nums.is_empty()).then_some((nums, pre))
+    }
+    let (Some((an, ap)), Some((bn, bp))) = (split(a), split(b)) else {
+        return false;
+    };
+    let len = an.len().max(bn.len());
+    for i in 0..len {
+        let (x, y) = (an.get(i).copied().unwrap_or(0), bn.get(i).copied().unwrap_or(0));
+        if x != y {
+            return x > y;
+        }
+    }
+    match (ap, bp) {
+        (None, Some(_)) => true,
+        (Some(_), None) | (None, None) => false,
+        (Some(x), Some(y)) => {
+            let num = |s: &str| s.rsplit('.').next().and_then(|n| n.parse::<u64>().ok());
+            match (num(x), num(y)) {
+                (Some(i), Some(j)) => i > j,
+                _ => x > y,
+            }
+        }
+    }
+}
+
+/// The version the site says is out for Linux, read with the system's curl (the install line needs curl too, and
+/// the app's own web library on Linux has no TLS of its own set up). Ten seconds, then it gives up.
+#[cfg(target_os = "linux")]
+fn linux_latest_version() -> Result<String, String> {
+    let out = Command::new("curl")
+        .args(["-fsS", "--max-time", "10", "-H", "Accept: application/json", LINUX_LATEST_URL])
+        .output()
+        .map_err(|e| format!("curl: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("curl exited {}: {}", out.status, String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("not JSON: {e}"))?;
+    v.get("version")
+        .and_then(|x| x.as_str())
+        .map(str::to_string)
+        .ok_or_else(|| "no version in the answer".to_string())
+}
+
+/// Check for Updates on Linux (BUG-1587). Linux has no update feed (publish-linux-download.mts places files only),
+/// so the updater's answer there was always "nothing new", and the window said "Cassette is up to date" whatever was
+/// out. This asks the site which version is out and says plainly whether this computer has it; when it doesn't, it
+/// gives the install line, which puts the new version over this one and restarts Cassette.
+#[cfg(target_os = "linux")]
+fn linux_update_check(app: tauri::AppHandle) {
+    use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+    std::thread::spawn(move || {
+        let current = app.package_info().version.to_string();
+        match linux_latest_version() {
+            Ok(latest) if version_newer(&latest, &current) => {
+                log_update(&format!("linux: {latest} is out, this computer has {current}"));
+                let app2 = app.clone();
+                shell_dialog(&app, format!(
+                    "Cassette {latest} is out, and this computer has {current}. To update, run this line in a \
+                     terminal. It installs the new version and restarts Cassette.\n\n{LINUX_INSTALL_LINE}"
+                ))
+                .title("Update Cassette")
+                .buttons(MessageDialogButtons::OkCancelCustom("Open the Apps Page".into(), "Not Now".into()))
+                .show(move |yes| {
+                    if yes {
+                        use tauri_plugin_opener::OpenerExt;
+                        let _ = app2.opener().open_url("https://www.cassette.digital/apps", None::<&str>);
+                    }
+                });
+            }
+            Ok(latest) => {
+                log_update(&format!("linux: up to date ({current}; the site says {latest})"));
+                shell_dialog(&app, format!("Cassette {current} is the newest version for Linux."))
+                    .title("Check for Updates")
+                    .show(|_| {});
+            }
+            Err(e) => {
+                log_update(&format!("linux: update check failed: {e}"));
+                shell_dialog(&app, "Cassette couldn't check for updates. Check the internet connection and try again.")
+                    .title("Check for Updates")
+                    .kind(MessageDialogKind::Warning)
+                    .show(|_| {});
+            }
+        }
+    });
+}
+
 /// Set once the window has left the splash for the app. Until then the page
 /// can't answer the menu, so the shell runs updates itself (BUG-790).
 static UI_READY: AtomicBool = AtomicBool::new(false);
@@ -1662,7 +1784,7 @@ fn menu_bar(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
     use tauri::menu::{MenuBuilder, SubmenuBuilder};
     let item = |id: &str, label: &str, accel: Option<&str>| menu_item(app, id, label, accel);
     let cassette = SubmenuBuilder::new(app, "Cassette")
-        .about(Some(about_cassette("Cassette")))
+        .about(Some(about_cassette(app, "Cassette")))
         .item(&item("licenses", "Open-Source Licenses", None)?)
         .separator()
         .item(&item("settings", "Settings…", Some("CmdOrCtrl+,"))?)
@@ -1737,7 +1859,7 @@ fn menu_bar(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .item(&item("show-logs", "Show Logs", None)?)
         .separator()
         .item(&item("licenses", "Open-Source Licenses", None)?)
-        .about(Some(about_cassette("Help")))
+        .about(Some(about_cassette(app, "Help")))
         .build()?;
     MenuBuilder::new(app)
         .items(&[&file, &edit_menu(app)?, &view, &controls_menu(app)?, &help])
@@ -1759,8 +1881,16 @@ fn menu_item(
 
 /// The open-source acknowledgement every GPL and LGPL part asks for (BUG-780): a line in About, and the Licenses
 /// folder one click away, in the menu named here (Cassette on macOS, Help on Windows).
-fn about_cassette(licenses_menu: &str) -> tauri::menu::AboutMetadata<'static> {
-    tauri::menu::AboutMetadataBuilder::new()
+///
+/// The Mac's About reads its name and version from the app's own bundle. Windows and Linux show only what they are
+/// handed, so they get both here: without them Linux's About said just "cassette" (BUG-1586).
+fn about_cassette(app: &tauri::AppHandle, licenses_menu: &str) -> tauri::menu::AboutMetadata<'static> {
+    let builder = tauri::menu::AboutMetadataBuilder::new();
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.name(Some("Cassette")).version(Some(app.package_info().version.to_string()));
+    #[cfg(target_os = "macos")]
+    let _ = app;
+    builder
         .credits(Some(format!(
             "Cassette includes open-source software, among it Navidrome, FFmpeg, FLAC, \
              Chromaprint and libcdio. Their licences and source: {licenses_menu} > Open-Source Licenses."
@@ -1901,6 +2031,12 @@ pub fn run() {
             // the page (Settings, Search, Rip, a toast…) brings it back first.
             if !menu_item_works_hidden(id) {
                 show_main_window(app);
+            }
+            // Linux has no update feed: the shell asks the site which version is out and says so (BUG-1587).
+            #[cfg(target_os = "linux")]
+            if id == "update" {
+                linux_update_check(app.clone());
+                return;
             }
             // Before the page is up it can't answer Check for Updates; the shell does.
             if id == "update" && !UI_READY.load(Ordering::SeqCst) {

@@ -20,7 +20,7 @@
 export type Platform = "macos" | "ios" | "android" | "windows" | "linux";
 
 /** The Linux build out now (bundle-linux.sh's tauri.conf.json version): its download note names the file. */
-const LINUX_VERSION = "0.5.62";
+const LINUX_VERSION = "0.5.63";
 
 export type PlatformStatus = "available" | "coming_soon";
 
@@ -66,8 +66,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "macOS",
     status: "available",
     stage: "beta",
-    version: "0.5.62", // the release whose disk image /api/desktop/download serves; bump with each published DMG
-    sizeLabel: "162 MB", // Cassette-0.5.62.dmg in the desktop bucket (161,620,093 bytes, 2026-12-18); update with the version
+    version: "0.5.63", // the release whose disk image /api/desktop/download serves; bump with each published DMG
+    sizeLabel: "162 MB", // Cassette-0.5.63.dmg in the desktop bucket (161,925,127 bytes, 2026-12-19); update with the version
     // Apple silicon only (only darwin-aarch64 is built); 13.5 is the bundled Node 24's floor.
     requirement: "Apple silicon · macOS 13.5 or later",
     // Signed-in only; redirects to the latest notarized disk image (scripts/publish-desktop-release.mts --dmg).
@@ -112,8 +112,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "Windows",
     status: "available",
     stage: "early",
-    version: "0.5.62", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
-    sizeLabel: "152 MB", // Cassette_0.5.62_x64-setup.exe in the desktop bucket (152,344,200 bytes, 2026-12-18); update with the version
+    version: "0.5.63", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
+    sizeLabel: "152 MB", // Cassette_0.5.63_x64-setup.exe in the desktop bucket (152,455,736 bytes, 2026-12-19); update with the version
     requirement: "Windows 10 or 11, 64-bit",
     // Signed-in only, like macOS; redirects to the installer in the private desktop bucket.
     downloadUrl: "/api/desktop/download/windows/x86_64",
@@ -130,7 +130,7 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     status: "available",
     stage: "early",
     version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
-    sizeLabel: "108 MB", // Cassette_0.5.62_amd64.deb in the desktop bucket (108,066,358 bytes, 2026-12-18); update with the version
+    sizeLabel: "108 MB", // Cassette_0.5.63_amd64.deb in the desktop bucket (108,155,342 bytes, 2026-12-19); update with the version
     // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer. This line and the link below
     // are the .deb for Intel and AMD, the one Setup and the window's Away offer; /apps offers every file and chip
     // (LINUX_OUT, below).
@@ -179,16 +179,16 @@ export const LINUX_FORMATS: { format: LinuxFormat; word: string; for: string }[]
  */
 export const LINUX_OUT: Record<LinuxChip, Partial<Record<LinuxFormat, { sizeLabel: string | null }>>> = {
   x86_64: {
-    deb: { sizeLabel: "108 MB" }, // Cassette_0.5.62_amd64.deb (108,066,358 bytes, 2026-12-18)
-    rpm: { sizeLabel: "108 MB" }, // Cassette-0.5.62-1.x86_64.rpm (108,275,492 bytes, 2026-12-18)
-    appimage: { sizeLabel: "184 MB" }, // Cassette_0.5.62_amd64.AppImage (183,785,976 bytes, 2026-12-18)
+    deb: { sizeLabel: "108 MB" }, // Cassette_0.5.63_amd64.deb (108,155,342 bytes, 2026-12-19)
+    rpm: { sizeLabel: "108 MB" }, // Cassette-0.5.63-1.x86_64.rpm (108,359,701 bytes, 2026-12-19)
+    appimage: { sizeLabel: "184 MB" }, // Cassette_0.5.63_amd64.AppImage (183,867,896 bytes, 2026-12-19)
   },
-  // 0.5.62's ARM files were built on this Mac's ARM Linux machine from the release tag (GitHub's ARM machines cost
+  // 0.5.63's ARM files were built on this Mac's ARM Linux machine from the release tag (GitHub's ARM machines cost
   // a private repo money), with the same bundle-linux.sh and smoke-linux.sh the workflow runs
   aarch64: {
-    deb: { sizeLabel: "106 MB" }, // Cassette_0.5.62_arm64.deb (105,779,162 bytes, 2026-12-18)
-    rpm: { sizeLabel: "106 MB" }, // Cassette-0.5.62-1.aarch64.rpm (106,012,605 bytes, 2026-12-18)
-    appimage: { sizeLabel: "181 MB" }, // Cassette_0.5.62_aarch64.AppImage (180,865,544 bytes, 2026-12-18)
+    deb: { sizeLabel: "106 MB" }, // Cassette_0.5.63_arm64.deb (105,858,300 bytes, 2026-12-19)
+    rpm: { sizeLabel: "106 MB" }, // Cassette-0.5.63-1.aarch64.rpm (106,102,631 bytes, 2026-12-19)
+    appimage: { sizeLabel: "181 MB" }, // Cassette_0.5.63_aarch64.AppImage (180,918,792 bytes, 2026-12-19)
   },
 };
 
