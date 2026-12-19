@@ -150,6 +150,8 @@
   --play-glass-shade: light-dark(rgba(40, 25, 10, 0.22), rgba(0, 0, 0, 0.35));
   --play-loading-stroke: 1.5px;
   --play-loading-turn: 1200ms;
+  --play-lead-grow: 1.04;
+  --play-lead-drop: 0 4px 14px -6px rgb(28 20 8 / 0.32);
 }
 
 /* the compact density: the account panes and the Mac and Windows windows (their frames stamp it) */
@@ -181,5 +183,6 @@
     --motion-tutorial: 0ms;
     --rise-by: 0px;
     --wash-lift: 0ms;
+    --wash-change: 0ms;
   }
 }

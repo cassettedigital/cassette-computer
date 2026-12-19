@@ -10,11 +10,15 @@
  * DM Mono caps. `description` is the hint; `errorMessage` is the error (it also marks the field invalid).
  * `inputProps` reaches the <input> for native attributes the wrapper doesn't model (inputMode, maxLength,
  * autoCapitalize, spellCheck), `inputClassName` its class. `reveal` on a password field adds a Show key at its
- * end, so a long password typed on a phone can be checked before it's sent.
+ * end, the eye (the founder, 2026-12-18: "the standard eye icon"), so a long password typed on a phone can be checked
+ * before it's sent. `send` puts the form's key inside the field's end, after the eye, at the ladder's row step (34, a key at a row's end): the keys on the input's own line and
+ * edge, for the field that sends its form (an account card's last field), the shared arrow (SendArrow), which the
+ * masthead's search draws as one of its own keys; the panes' searches can move onto it.
  */
 
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { FieldError, Input, Label, Text, TextField, type TextFieldProps } from "react-aria-components";
+import { Glyph, ICON } from "@discovery/cassette-kit";
 import f from "./field.module.css";
 
 export function Field({
@@ -31,6 +35,7 @@ export function Field({
   inputProps,
   isInvalid,
   reveal = false,
+  send,
   ...props
 }: Omit<TextFieldProps, "className"> & {
   label?: string;
@@ -51,15 +56,25 @@ export function Field({
   inputProps?: InputHTMLAttributes<HTMLInputElement>;
   /** a password field: a Show key at its end */
   reveal?: boolean;
+  /** the form's key inside the field's end, at the ladder's row step (34): the last field of a form sends it (sign in's
+      password, beside its Show key; the pitch password, the email code, a search) */
+  send?: ReactElement;
 }) {
   const [shown, setShown] = useState(false);
   const revealable = reveal && type === "password";
+  const eye = revealable ? (
+    <button type="button" className={f.show} aria-pressed={shown} aria-label={shown ? "Hide password" : "Show password"} onClick={() => setShown((v) => !v)}>
+      <Glyph name={shown ? "hide" : "show"} size={ICON.control} />
+    </button>
+  ) : null;
+  // a password's eye or the form's key: the keys at the input's end, the words stopping short of them
+  const boxed = revealable || !!send;
   const input = (
     <Input
       {...inputProps}
       placeholder={placeholder}
       autoComplete={autoComplete}
-      className={[f.input, mono ? f.mono : null, revealable ? f.withReveal : null, inputClassName].filter(Boolean).join(" ")}
+      className={[f.input, mono ? f.mono : null, boxed ? f.inBox : null, inputClassName].filter(Boolean).join(" ")}
     />
   );
   return (
@@ -70,18 +85,13 @@ export function Field({
       className={className ? `${f.field} ${className}` : f.field}
     >
       {label ? <Label className={hideLabel ? f.hidden : f.label}>{label}</Label> : null}
-      {revealable ? (
-        <div className={f.reveal}>
+      {boxed ? (
+        <div className={f.box} data-sends={send ? "" : undefined}>
           {input}
-          <button
-            type="button"
-            className={f.show}
-            aria-pressed={shown}
-            aria-label={shown ? "Hide password" : "Show password"}
-            onClick={() => setShown((v) => !v)}
-          >
-            {shown ? "Hide" : "Show"}
-          </button>
+          <span className={f.keys}>
+            {eye}
+            {send ? <span className={f.send}>{send}</span> : null}
+          </span>
         </div>
       ) : (
         input

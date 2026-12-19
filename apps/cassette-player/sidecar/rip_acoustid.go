@@ -98,7 +98,13 @@ func fingerprintTrack(trackPos int) (fingerprint string, durationSec int, err er
 	wav := filepath.Join(tmp, "fp.wav")
 	// "<pos>[00:00.00]-<pos>[02:00.00]" reads the first 2 minutes of the track.
 	span := fmt.Sprintf("%d[00:00.00]-%d[%s]", trackPos, trackPos, fingerprintSpanEnd)
-	out, runErr := exec.Command(cdParanoiaBin, "-w", span, wav).CombinedOutput()
+	// Bounded by discFingerprintReadLimit (rip_helper_limit.go), and on Windows and Linux it names the drive the
+	// disc was seen in, as the track read does (libcdio would otherwise pick a drive itself).
+	args := append(discHelperDeviceArgs("-d", false), "-w", span, wav)
+	out, runErr := runDiscHelperFn(discFingerprintReadLimit, cdParanoiaBin, args...)
+	if isHelperStall(runErr) {
+		return "", 0, fmt.Errorf("cd-paranoia fingerprint read: %v", runErr)
+	}
 	if fi, statErr := os.Stat(wav); statErr != nil || fi.Size() == 0 {
 		return "", 0, fmt.Errorf("cd-paranoia fingerprint read: %v: %.150s", runErr, out)
 	}

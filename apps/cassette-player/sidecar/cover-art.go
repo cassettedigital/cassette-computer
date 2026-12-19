@@ -266,16 +266,20 @@ func replaceStemImage(dir string, staleStems map[string]bool, primaryStem string
 	// Now move the other stale pictures to the Trash, never the file we just wrote.
 	// Only pictures: a Cover.pdf booklet shares the stem but is not art (BUG-775).
 	// The Trash, not a delete, so a person who replaced the wrong album can get
-	// their old cover back. The compare ignores case because macOS does: a prior
-	// "Cover.jpg" IS the "cover.jpg" just written, and trashing it would take the
-	// new cover with it.
-	dstName := filepath.Base(dst)
+	// their old cover back. Never the file just written, asked of the disk itself:
+	// on a Mac a prior "Cover.jpg" IS the "cover.jpg" just written, and trashing it
+	// would take the new cover with it; on Linux it is another file, the old
+	// picture, and staying beside the new one it could still be the one shown.
+	written, _ := os.Stat(dst)
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
 		name := e.Name()
-		if strings.EqualFold(name, dstName) || !isStemImage(name, staleStems) {
+		if !isStemImage(name, staleStems) {
+			continue
+		}
+		if fi, err := os.Stat(filepath.Join(dir, name)); err != nil || (written != nil && os.SameFile(fi, written)) {
 			continue
 		}
 		if err := trashStale(filepath.Join(dir, name)); err != nil {

@@ -1,11 +1,12 @@
 /**
- * Button — the single canonical button surface for the app.
+ * Button: the old components kit, kept while its callers move; nothing new uses it. The one key is the kit's Button
+ * (packages/cassette-kit/src/Button.tsx).
  *
  * Wraps the established `.cs-btn-*` classes in globals.css (primary/secondary/
  * ghost/danger) so call sites stop re-implementing button styling inline.
  * `buttonClass()` is exported for the cases that can't be a <button> element
  * (a Next <Link>, an <a>, or a file-input <label>) but must still share the
- * exact same canonical styling — one source of truth, no 7th system.
+ * same styling as this file's other keys.
  *
  * Two orthogonal modifiers ride on every variant — same button, different scale
  * or affordance, never a new button:
@@ -49,7 +50,7 @@ export type ButtonClassOptions = {
   size?: ButtonSize;
 };
 
-/** The canonical class string for a variant — for non-<button> elements. */
+/** This file's class string for a variant, for non-<button> elements. */
 export function buttonClass(
   variant: ButtonVariant = "primary",
   options?: string | ButtonClassOptions,
@@ -100,7 +101,7 @@ export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 /**
- * ButtonLink — a navigation target wearing the canonical button skin. The one
+ * ButtonLink: a navigation target wearing this file's button skin. The one
  * sanctioned way to make an <a> look like a button: a Next <Link> (internal
  * routing / prefetch) over `buttonClass()`, so links and buttons never drift.
  * Pass `target`/`rel` for external destinations.

@@ -13,7 +13,9 @@ export type Surface = "website" | "panes" | "desktop-mac" | "desktop-windows" | 
  *   check        a script reads the code: refused at commit and push in Cassette's files, red online
  *   probe        caught when a page is drawn (samples, and the daily signed-out run); never gates a push
  *   provisional  written from code or a rebuild, never seen live: counted, never refusing
- *   review       only the founder can judge it, or nothing holds it yet
+ *   review       only the founder can judge it, or nothing holds it yet (judged by eye)
+ * A rule's level is what its enforcers can hold: type needs a part's props, check a section of the check, a test or a
+ * part, probe the probe or the gate (system.test.ts).
  */
 export type Level = "type" | "check" | "probe" | "provisional" | "review";
 
@@ -29,10 +31,14 @@ export type Enforcer =
   | { probe: string }
   /** a rule of the gate (scripts/ci/design-gate.mjs), which judges every picture `pnpm design shoot` takes */
   | { gate: string }
-  /** nothing holds it yet: the wave that builds it, and what will hold it then */
+  /** nothing holds it yet: the wave that builds it, and what will hold it then. Only a proposal's rules (reading.ts's
+      READING_PROPOSAL) still name one; a rule in force never does (Landing Taste wave 1, 2026-12-18) */
   | { wave: string; then: string }
   /** no machine can see it: why, and who looks */
-  | { seen: string };
+  | { seen: string }
+  /** a machine could read it, but nothing does today: who judges it by eye, and where (Landing Taste wave 1: a rule
+      in force names a real check, a rule of the gate or this, never a placeholder that promises one) */
+  | { eye: string };
 
 /**
  * Where the founder's word is. A session can't tell the founder's words from its own, so every entry says where they

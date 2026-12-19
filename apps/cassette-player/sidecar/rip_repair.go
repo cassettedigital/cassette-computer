@@ -72,7 +72,11 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Single-flight: never run alongside another rip/retry.
-	if !ripActive.CompareAndSwap(false, true) {
+	if !claimRip() {
+		if folderMoveActive() {
+			writeRepairJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": "The Cassette folder is moving. Try again when it's done."})
+			return
+		}
 		writeRepairJSON(w, http.StatusConflict, map[string]any{"ok": false, "alreadyRipping": true, "error": "A rip is already in progress."})
 		return
 	}
@@ -209,6 +213,7 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 		log.Printf("repair: track %d %q repaired (%d read attempt(s), match=%d)", tr.Position, tr.Title, attempts, match)
 		progUpdate(prog, func() {
 			setTrack(prog, idx, "done", attempts, "")
+			prog.Tracks[idx].Uncorrected = rerr != nil // read again without error correction (BUG-1452)
 			prog.CompletedTracks = countTracksInState(prog, "done")
 			prog.State = "done"
 			prog.Message = fmt.Sprintf("Track %d repaired.", req.Position)

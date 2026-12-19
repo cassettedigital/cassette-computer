@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Field — the canonical text / search input for the whole site, and the third
+ * Field: the old components kit, kept while its callers move; nothing new uses it (the one field is _taste/Field.tsx,
+ * with the kit's Field in the panes and windows). It is the third
  * component on the WRAP-AND-RESKIN PATTERN established by [[ActionButton]]: a thin
  * Cassette wrapper over ONE React Aria primitive (here `TextField` + `Input`,
  * with an optional `Label`) plus a co-located `.module.css` that reskins by

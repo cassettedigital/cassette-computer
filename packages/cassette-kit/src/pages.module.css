@@ -110,9 +110,11 @@
 
 /* figures: a row of raised cards, the number large; small (the desk's Devices), each card as wide as
    its words and the figure a size down */
+/* a number card is at least 200 wide, so the line under its figure fits one line at 14px (the founder's "Yes, all
+   three", card #1801) */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
   margin: 0;
 }
@@ -150,7 +152,7 @@
   flex-wrap: wrap;
 }
 .stats[data-size="small"] .stat {
-  min-width: 120px;
+  min-width: 200px;
   padding: 12px 16px;
 }
 .stats[data-size="small"] .stat dd:not(.statLine) {

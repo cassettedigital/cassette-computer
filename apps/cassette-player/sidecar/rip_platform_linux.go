@@ -117,36 +117,12 @@ func (linuxDisc) probeDrive() DriveProbe {
 		}
 	}
 
-	var probe DriveProbe
-	for attempt := 0; attempt <= maxProbeRetries; attempt++ {
-		out, _ := exec.Command(cdParanoiaBin, "-Q", "-d", device).CombinedOutput()
-		text := string(out)
-		// cd-paranoia -Q prints the TOC to stderr and may still exit non-zero; try
-		// to parse regardless, and only classify as a failure if parsing fails.
-		if toc, rawBegins, perr := parseParanoiaTOC(text); perr == nil {
-			discID, _ := toc.DiscID()
-			logTemporaryTOC(text, rawBegins, toc, discID)
-			return DriveProbe{
-				DrivePresent: true, DiscPresent: true,
-				PermissionState: "granted",
-				Message:         "Disc detected.",
-				TOC:             toc,
-			}
-		}
-		probe = classifyLinuxProbeFailure(text)
-		// Media is physically loaded (we confirmed via ioctl), so a parse miss is a
-		// scan race or a data disc. Re-probe a few times unless it is a permission
-		// wall, mirroring the macOS/Windows "disc present but cd-paranoia missed it"
-		// retry.
-		retryable := probe.DiscPresent && probe.PermissionState != "denied"
-		if retryable && attempt < maxProbeRetries {
-			log.Printf("probeDrive: media present on %s but cd-paranoia missed the TOC, re-probing (attempt %d/%d)", device, attempt+1, maxProbeRetries)
-			time.Sleep(probeRetryDelay)
-			continue
-		}
-		break
-	}
-	return probe
+	// The shared, time-limited cd-paranoia -Q loop (rip_helper_limit.go): a parse miss with media loaded is
+	// re-probed a few times (a scan race or a data disc), unless it is a permission wall; a stall is
+	// reported at once, never retried.
+	return readParanoiaTOC([]string{"-d", device}, func(text string, _ error) DriveProbe {
+		return classifyLinuxProbeFailure(text)
+	}, "media present on "+device)
 }
 
 // classifyLinuxProbeFailure interprets a failed `cd-paranoia -Q` when media is

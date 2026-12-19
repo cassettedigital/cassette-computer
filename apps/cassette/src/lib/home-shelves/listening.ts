@@ -7,6 +7,8 @@
  *
  *   onRepeat   records played on at least three occasions in the last 14 days, weighted toward the
  *              most recent (a 5-day half-life)
+ *   onRepeatFill  the window's On repeat grid's lower bars, the same weighting (the founder, 2026-12-18):
+ *              twice in 30 days fills its first row, once in 60 days its second
  *   aroundNow  records played at this part of the day, on this kind of day (weekday or weekend), over
  *              60 days, at least twice (a 21-day half-life)
  */
@@ -19,6 +21,8 @@ export type DayPart = "morning" | "afternoon" | "evening" | "late";
 
 export const LISTENING = {
   onRepeat: { windowDays: 14, halfLifeDays: 5, minPlays: 3, take: 8 },
+  /** On repeat's grid in the window, past the records on repeat: each row a lower bar than the one before (desk/on-repeat.ts) */
+  onRepeatFill: { firstRow: { windowDays: 30, minPlays: 2 }, secondRow: { windowDays: 60, minPlays: 1 } },
   aroundNow: { windowDays: 60, halfLifeDays: 21, minPlays: 2, take: 10 },
 } as const;
 
@@ -59,6 +63,23 @@ export function onRepeat(plays: Play[], now: number): string[] {
     c.halfLifeDays,
     c.minPlays,
     c.take,
+  );
+}
+
+/** The records that clear one of On repeat's lower bars, the most played lately first: On repeat's weighting, a lower
+ *  floor over a longer stretch, no limit. With two records on repeat, the window's grid fills its first row from the
+ *  first bar, and once it runs past that row, its second from the second (the founder, 2026-12-18: "at two, I think we
+ *  should loosen our criteria for what we show past that, trying to fill one row. And if we make it to a second row,
+ *  we should loosen our criteria for what it takes to fill that second row."). */
+export function onRepeatFill(plays: Play[], now: number, row: keyof typeof LISTENING.onRepeatFill): string[] {
+  const c = LISTENING.onRepeatFill[row];
+  const since = now - c.windowDays * DAY_MS;
+  return rank(
+    plays.filter((p) => p.at >= since),
+    now,
+    LISTENING.onRepeat.halfLifeDays,
+    c.minPlays,
+    Infinity,
   );
 }
 

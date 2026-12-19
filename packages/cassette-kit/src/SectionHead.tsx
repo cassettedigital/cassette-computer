@@ -3,8 +3,9 @@
 /**
  * SectionHead: the one section heading, on the website, in the account panes and in the Mac and Windows windows
  * (design wave 5; it folds in the website's own SectionHead and the kit's Heading, the iPhone's CassetteHeading).
- * The founder's model is the window's heading: the words in condensed capitals and, only when it says something, an
- * answer in the italic serif ("ON REPEAT", not "ON REPEAT lately": C-accent). The frame's density sets the size, the
+ * The founder's model is the window's heading: the words in the condensed face, in sentence case since 2026-12-17
+ * (C-heads-sentence-case; the examples below that show capitals are from before then), and, only when it says
+ * something, an answer in the italic serif ("On repeat", not "On repeat lately": C-accent). The frame's density sets the size, the
  * same for every heading on a page (one size; the website's poster-sized and in-between heads are gone); a page's
  * name (PageTitle) is always bigger (D23). Never a full stop (D37), never a coloured capital (C-accent): the record's
  * colour, when there is one, is the italic's.

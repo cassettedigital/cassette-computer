@@ -1,7 +1,7 @@
 /*
  * Buy's menu (BuyMenu.tsx): the chips for what you want, the list of stores that fits what they leave, and
- * the one line at the foot. Inside the shared menu's panel, so its concentric corners (--row-r) and its
- * lift are the panel's own.
+ * the one line at the foot. Inside the shared menu's panel, so its concentric corners (--row-r) and lift
+ * are the panel's own.
  */
 
 /* the main half's price, beside "Buy on ..." */
@@ -38,8 +38,8 @@
   text-transform: var(--own-menu-case, uppercase);
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    color 0.15s;
+    background-color var(--motion-quick) var(--curve-move),
+    color var(--motion-quick) var(--curve-move);
 }
 .chip:hover {
   color: var(--own-menu-ink, var(--ink-e));
@@ -54,10 +54,10 @@
   box-shadow: var(--ring);
 }
 
-/* the stores: fits what the chips leave (eased by BuyMenu), up to eight; past that it scrolls, fading out at
-   the foot so you can tell there's more */
+/* the stores: fit what the chips and fold leave (BuyMenu), up to eight, then scroll; rows never squeezed (12-18) */
 .list {
   display: grid;
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 2px;
   min-width: 300px;
@@ -66,7 +66,7 @@
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
   scrollbar-width: thin;
   scrollbar-color: var(--own-menu-line, var(--ink-4)) transparent;
-  transition: height 0.28s cubic-bezier(0.3, 1.35, 0.5, 1);
+  transition: height var(--motion-move) var(--curve-move);
 }
 .list[data-more] {
   padding-bottom: 18px;
@@ -78,12 +78,11 @@
   }
 }
 
-/* the one line at the foot: as wide as the stores above it and no wider, so a longer line (a station's share)
-   wraps under them rather than stretching the panel */
+/* the foot's one line: as wide as the stores, so a longer line (a station's share) wraps, never widening it */
 .foot {
   contain: inline-size;
   margin: 2px 0 0;
-  padding: 10px 14px 6px;
+  padding: 12px 14px 4px;
   border-top: 1px solid var(--own-menu-line, var(--track));
   font: var(--own-menu-what, italic 400 15px/1.35 var(--f-serif));
   color: var(--own-menu-quiet, var(--ink-3));

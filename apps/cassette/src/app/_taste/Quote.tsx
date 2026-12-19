@@ -72,7 +72,7 @@ export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
   const outlet = by.page ? (
     <>
       <a className={q.byLink} href={`/press/${by.page}`}>
-        {by.outlet}
+        <AsWritten>{by.outlet}</AsWritten>
       </a>
       {by.url ? (
         <ReviewLink outlet={counted} href={by.url} title={title} label={`Read it at ${by.carrier ?? by.outlet}`}>
@@ -82,11 +82,11 @@ export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
     </>
   ) : by.url ? (
     <ReviewLink outlet={counted} href={by.url} title={title}>
-      {by.outlet}
+      <AsWritten>{by.outlet}</AsWritten>
       {out}
     </ReviewLink>
   ) : (
-    <span>{by.outlet}</span>
+    <AsWritten>{by.outlet}</AsWritten>
   );
   return (
     <span className={q.by}>

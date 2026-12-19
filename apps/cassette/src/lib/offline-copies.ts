@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { classify, settle, type Settled } from "./cloud-answer";
+import { classify, copiesFor, settle, type Settled } from "./cloud-answer";
 import { assertLocalRender, CLOUD_BASE, DESKTOP_TOKEN } from "./player-client";
 
 const DIR =
@@ -32,6 +32,30 @@ async function readCopy<T>(key: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+/** Which account the copies are of: the one signed in when a page last drew from them (keptCopy). */
+const OWNER = () => path.join(DIR, "account");
+
+/**
+ * The copy kept for `key`, read from this Mac's disk without asking the cloud (null when there is none): what a page is
+ * drawn from first while the cloud's answer comes (desk/source.ts keptFirst). Only `account`'s: a Mac signed out of one
+ * account and into another keeps none of the first one's, since a page drawn from them first would show one person's
+ * devices and playlists to another. They are dropped here, the first time a page asks as the new account (a refused
+ * token drops them too, dropAll); the rule is cloud-answer.ts copiesFor, tested on its own.
+ */
+export async function keptCopy<T>(key: string, account: string): Promise<T | null> {
+  const step = copiesFor(await readFile(OWNER(), "utf8").catch(() => null), account);
+  if (step.drop) await dropAll();
+  if (step.mark) {
+    try {
+      await mkdir(DIR, { recursive: true });
+      await writeFile(OWNER(), account);
+    } catch {
+      /* no mark this time: asked again next time */
+    }
+  }
+  return step.serve ? readCopy<T>(key) : null;
 }
 
 async function writeCopy<T>(key: string, value: T): Promise<void> {

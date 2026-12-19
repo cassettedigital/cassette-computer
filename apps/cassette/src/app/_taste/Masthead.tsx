@@ -29,11 +29,14 @@
  * on "Search everything" (or with nothing picked) opens the full /search, the home of the deep, interpreted
  * results. Escape, or a click anywhere else, closes the matches and keeps what was typed in the field (a
  * click in it, a letter or an arrow brings them back); a second Escape clears it and puts the search away,
- * as the close key does. A screen reader hears what was found once the matches settle. The product pages
+ * as the close key does. The arrow at the field's end, after the close key, does what Enter does, dimmed until
+ * something is typed: the account cards' arrow (SendArrow), drawn as one of the pill's own round keys so the kit
+ * Button's sheet doesn't ride onto every page (it regrouped the site's stylesheets, up to 13 KB a page) (the
+ * founder, 2026-12-18: "Move the masthead search onto the arrow too"). A screen reader hears what was found once the matches settle. The product pages
  * leave the masthead's room at the top of their body, so it never covers the opener at rest.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type TransitionEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type TransitionEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { resolveAvatar } from "@/lib/avatar";
@@ -417,6 +420,13 @@ export function Masthead({
     [hits, value, close, router, ta.forQuery],
   );
 
+  // the arrow does what Enter does: the lit match while the matches show, else the full search, in the page (the
+  // form's own full load, with no script, would stop what the dock is playing)
+  const onSend = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    pick(showResults ? lit : "all");
+  };
+
   const onFieldKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       // the first closes the matches and keeps what was typed; the next clears it and puts the search away
@@ -587,7 +597,7 @@ export function Masthead({
                 </button>
               </span>
             </div>
-            <form id={findId} className={s.find} action={search} method="get" role="search" hidden={!searching}>
+            <form id={findId} className={s.find} action={search} method="get" role="search" hidden={!searching} onSubmit={onSend}>
               <Glyph name="search" />
               <input
                 ref={field}
@@ -613,6 +623,9 @@ export function Masthead({
               />
               <button type="button" className={s.key} onClick={() => close()} aria-label="Close search">
                 <Glyph name="close" />
+              </button>
+              <button type="submit" className={`${s.key} ${s.send}`} disabled={!value.trim()} aria-label="Search">
+                <Glyph name="arrow" />
               </button>
             </form>
           </nav>

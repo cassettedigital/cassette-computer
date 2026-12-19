@@ -4,8 +4,9 @@
  * The inks are the window's own (the kit's follow scope, which the account window and the desktop windows carry).
  */
 
-/* ── the window (PaneWindow): the rail, the pane beside it. Admin's and Account's alike (round panes frame, 2026-12-17);
-      the rail's widths are tokens.json's layout.rail and railMax, and it gives way at the layout's first break, 760 ── */
+/* ── the window (PaneWindow): the rail, the pane beside it. Account's, Admin's and Studio's alike (round panes frame,
+      2026-12-17; Studio's frame, 2026-12-18); the rail's widths are tokens.json's layout.rail and railMax, and it gives way
+      at the layout's first break, 760 (the founder, 2026-12-18: "Keep the full rail": it never folds to its glyphs) ── */
 .window {
   --side: clamp(var(--layout-rail), 17vw, var(--layout-rail-max));
   height: 100vh;
@@ -15,6 +16,31 @@
   grid-template-columns: var(--side) minmax(0, 1fr);
   overflow: hidden;
   color: var(--pk-text-primary);
+}
+/* One colour family (the founder, 2026-11-08: "the greys disagreed"). The window wears the website's paper (taste
+   .follows) and the kit's parts (kit .follow), and the kit's own greys were tuned apart from the paper: in dark they
+   sit at an olive hue 81 against the paper's brown 61, and its quiet inks read greenish. In a pane window every grey comes from the paper instead (the founder, 2026-12-18, shown Admin's lighter rail beside it: "Studio's paper"): the rail and every raised part are
+   the paper's own hue a step off it (OKLCH, light L 91.6 / 96.6 / 88.6 at hue 81, dark L 21.8 / 24.5 / 27.9 at hue 61),
+   the inks the paper's ink at three strengths, mixed in OKLab (in OKLCH the dark paper's hue counts as none and the
+   mix came out faintly pink). Three classes, so it outweighs kit .follow in any load order. */
+.window.window.window {
+  --pk-surface-base: light-dark(#ebe2d2, #1e1914);
+  --pk-surface-raised: light-dark(#f9f3e8, #251f1b);
+  --pk-surface-elevated: light-dark(#e2d8c7, #2e2722);
+  --pk-text-primary: var(--ink-e);
+  --pk-text-secondary: color-mix(in oklab, var(--ink-e) 72%, var(--bg));
+  --pk-text-tertiary: color-mix(in oklab, var(--ink-e) 56%, var(--bg));
+  --pk-hairline: color-mix(in oklab, var(--ink-e) 16%, var(--bg));
+}
+/* focus (Studio's writing screen): the page has the whole window; not on the strip, where the rail is the top bar */
+@media (min-width: 761px) {
+  .window[data-focus] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .window[data-focus] > .rail,
+  .window[data-focus] > :first-child {
+    display: none;
+  }
 }
 
 /* ── the rail (PaneRail): on the rail's surface, no rule where it meets the pane (the change of surface marks it) ── */
@@ -186,11 +212,15 @@
 .frame {
   --pane-gutter: var(--layout-edge-wide);
   --pane-rhythm: var(--space-48);
+  /* the frame's room, handed to a page that runs edge to edge (Studio's writing screen cancels it) */
+  --pane-top: var(--pane-gutter);
+  --pane-side: var(--pane-gutter);
+  --pane-bottom: var(--space-48);
   grid-column: 2;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
-  padding: var(--pane-gutter) var(--pane-gutter) var(--space-48);
+  padding: var(--pane-top) var(--pane-side) var(--pane-bottom);
   scrollbar-width: thin;
   scrollbar-color: var(--pk-hairline) transparent;
 }
@@ -215,6 +245,8 @@
   .frame {
     --pane-gutter: var(--layout-edge);
     --pane-rhythm: var(--space-32);
+    /* the strip over the pane, which a page that fills the window's height takes off it */
+    --pane-chrome: 52px;
     grid-column: 1;
     grid-row: 2;
   }
@@ -242,6 +274,11 @@
   gap: var(--space-12);
   min-width: 0;
 }
+/* a way back over the title: its word in line with the page's edge */
+.before {
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--space-16));
+}
 .titleRow {
   display: flex;
   flex-wrap: wrap;
@@ -263,8 +300,9 @@
   gap: var(--space-8);
 }
 
-/* one sentence under a title or a heading, in the line role */
+/* one sentence under a title or a heading, in the line role, at the measure on a wide page too */
 .line {
+  max-width: var(--layout-measure);
   margin: 0;
   font: var(--t-line);
   color: var(--pk-text-secondary);
@@ -345,12 +383,11 @@
   outline: 2px solid var(--pk-text-primary);
   outline-offset: 2px;
 }
+/* a setting's line wraps a long one (a device's name, when it was used), never cuts it (card #1801) */
 .value {
-  overflow: hidden;
   font: var(--pk-t-metadata);
   color: var(--pk-text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 .end {
   display: flex;

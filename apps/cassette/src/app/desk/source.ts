@@ -23,7 +23,7 @@ import type { ArtistLoad } from "@/app/(taste)/artist/_lib/types";
 import { toBase64Url } from "@/lib/dashboard/library-group-keys";
 import { withoutLd } from "@/lib/desk/without-ld";
 import { isTokenMode } from "@/lib/player-client";
-import { askCloud, withCopy } from "@/lib/offline-copies";
+import { askCloud, keptCopy, withCopy } from "@/lib/offline-copies";
 import type { DiscoverView } from "@/app/discover/_feed/view";
 import { loadAlbumPage, loadArtistPage, loadDesk, loadDevices, loadDiscover, loadPlaylist, loadRecord, ownedBySlug } from "./web";
 import type { DeskData, DeskDevices, DeskPlaylistPage, DeskRecordPage } from "./types";
@@ -70,6 +70,24 @@ export const deskWindow = cache(async (userId: string, name: string | null): Pro
   return d.offline ? { ...d.value, offline: true } : d.value;
 });
 
+/** The name a desk route's copy is kept under on this Mac (remote's): its path, a rehearsal's apart. */
+const copyKey = (path: string) => (isTokenMode() ? path : `rehearsal:${path}`);
+
+/**
+ * A page drawn from this Mac's copy first, with the cloud's answer behind it (the founder, 2026-12-18, of the window's
+ * Devices: "Couldn't it load locally but load updates from the web?"). `kept` is the copy, read from this Mac's disk at
+ * once: null where there is none (the web, which reads its own database; a Mac that hasn't opened the page yet, or
+ * hasn't as this account: offline-copies keptCopy). `fresh`
+ * is the cloud's answer, the same read the page made before (it refreshes the copy as it lands; null: the page is gone).
+ * The page hands both to its body, which shows the copy and takes the answer when it comes (kept-first.ts); with no copy
+ * it waits for the answer itself, behind its loading screen, as it always did.
+ */
+export type KeptFirst<T> = { kept: T | null; fresh: Promise<T | null> };
+async function keptFirst<T>(userId: string, path: string, read: () => Promise<T | null>): Promise<KeptFirst<T>> {
+  const kept = viaCloud() && !pretendOffline() ? await keptCopy<T>(copyKey(path), userId) : null;
+  return { kept, fresh: read() };
+}
+
 /** A record on the Mac by its group key, or by a catalog slug when that record is on the Mac. */
 export const deskRecord = cache(async (userId: string, by: "key" | "slug", value: string): Promise<DeskRecordPage | null> => {
   if (viaCloud()) {
@@ -80,13 +98,19 @@ export const deskRecord = cache(async (userId: string, by: "key" | "slug", value
   return key ? loadRecord(userId, key) : null;
 });
 
-export const deskPlaylist = cache(async (userId: string, id: string): Promise<DeskPlaylistPage | null> =>
-  viaCloud() ? (await remote<DeskPlaylistPage>(`/api/player/desk/playlists/${encodeURIComponent(id)}`)).value : loadPlaylist(userId, id),
-);
 
-export const deskDevices = cache(async (userId: string): Promise<DeskDevices | null> =>
-  viaCloud() ? (await remote<DeskDevices>("/api/player/desk/devices")).value : loadDevices(userId),
+const playlistPath = (id: string) => `/api/player/desk/playlists/${encodeURIComponent(id)}`;
+export const deskPlaylist = cache(async (userId: string, id: string): Promise<DeskPlaylistPage | null> =>
+  viaCloud() ? (await remote<DeskPlaylistPage>(playlistPath(id))).value : loadPlaylist(userId, id),
 );
+/** A playlist, this Mac's copy first (keptFirst). */
+export const deskPlaylistFirst = (userId: string, id: string) => keptFirst(userId, playlistPath(id), () => deskPlaylist(userId, id));
+const DEVICES = "/api/player/desk/devices";
+export const deskDevices = cache(async (userId: string): Promise<DeskDevices | null> =>
+  viaCloud() ? (await remote<DeskDevices>(DEVICES)).value : loadDevices(userId),
+);
+/** Your devices, this Mac's copy first (keptFirst). */
+export const deskDevicesFirst = (userId: string) => keptFirst(userId, DEVICES, () => deskDevices(userId));
 
 // The desk hands these straight to client bodies, so the public page's structured data stays behind (BUG-815).
 export const deskAlbumPage = cache(async (userId: string, slug: string): Promise<AlbumPage | null> =>

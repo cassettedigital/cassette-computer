@@ -435,6 +435,10 @@ func TestMaterializeIgnoresBookletNamedCover(t *testing.T) {
 // (the same file as "cover.jpg" on macOS) must not take the new cover with it.
 func TestReplaceFolderCoverKeepsBookletAndSameNameCover(t *testing.T) {
 	dir := t.TempDir()
+	trash := t.TempDir()
+	was := trashStale
+	trashStale = func(p string) error { return os.Rename(p, filepath.Join(trash, filepath.Base(p))) }
+	defer func() { trashStale = was }()
 	booklet := []byte("%PDF-1.4 booklet")
 	if err := os.WriteFile(filepath.Join(dir, "Cover.pdf"), booklet, 0o644); err != nil {
 		t.Fatal(err)
@@ -455,6 +459,17 @@ func TestReplaceFolderCoverKeepsBookletAndSameNameCover(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(cover); !bytes.Equal(got, newArt) {
 		t.Error("the folder must hold the new art")
+	}
+	// A case-sensitive disk (Linux) keeps "Cover.jpg" apart from "cover.jpg": the old picture goes to the Trash.
+	n := 0
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if isStemImage(e.Name(), coverBaseNames) {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("the folder holds %d cover pictures, want only the new one", n)
 	}
 }
 

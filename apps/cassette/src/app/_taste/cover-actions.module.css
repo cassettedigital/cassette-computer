@@ -168,16 +168,16 @@
     background-color var(--motion-quick) var(--curve-move),
     border-color var(--motion-quick) var(--curve-move);
 }
-/* raised while the row is pointed at, holds the keyboard's focus (not a click's: a row clicked to play keeps the focus,
-   and its keys would stay up after the pointer has gone), or has Buy open */
-:global([data-row-host]):is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .row > button,
-:global([data-row-host]):is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .row > * > button,
+/* up while the row is pointed at (no menu open: one lit, 12-18), has the keyboard's focus (a click's would keep
+   them up once the pointer left) or has Buy open */
+:global([data-row-host]):is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .row > button,
+:global([data-row-host]):is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .row > * > button,
 .row[data-shown] > button,
 .row[data-shown] > * > button {
   opacity: 1;
   scale: 1;
 }
-/* a touch screen points at nothing: Save stays in sight, quiet beside the row's other always-there keys (no ring
+/* a touch screen points at nothing: Save stays in sight, quiet beside the row's other lasting keys (no ring
    until it's saved), and Buy waits on the record's page, as a cover's does */
 @media (hover: none) {
   .row:not([data-shown]) {

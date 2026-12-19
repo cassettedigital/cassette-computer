@@ -220,12 +220,10 @@
   outline: none;
   box-shadow: var(--ring);
 }
-/* the split button (Buy): one outlined pill in the set's Button look, split in two. The main half goes
-   straight to your store; the chevron half opens every store. Each half takes its own wash when pointed at;
-   the chevron turns while the menu is open. Its numbers are the one Button's, the frame's density's
-   (src/system.css --key-*), so it stands at its row's height beside the keys it sits with: the page's 48, a
-   window's 34, a record head's 48 in every frame (ActionRow's head form). It read the website's fixed control
-   height before, and stood a third taller than its row in the Mac and Windows windows (the founder, 2026-12-13) */
+/* the split button (Buy): one outlined pill in the Button look, split in two: the main half to your store, the
+   chevron half every store, each with its own wash, the chevron turned while open. Its numbers are the one Button's,
+   the frame's density's (src/system.css --key-*), so it stands at its row's height: the page's 48, a window's 34, a
+   record head's 48 in every frame (the founder, 2026-12-13) */
 .split {
   display: inline-flex;
   align-items: stretch;
@@ -321,10 +319,8 @@
 .split[data-open] .splitMore > svg {
   rotate: 180deg;
 }
-/* the word: the last word of a section head's sentence (the head's row sets `inline`, so it sits a word space
-   after the text). It is the head's own name, in the head's name face (--head-voice, heads.module.css: the same size,
-   line and tracking as a head's plain answer in every frame, so the chevron is the only difference), in the record's
-   colour, with the chevron after it. A long word wraps inside the button rather than push the row wide */
+/* the word: the last word of a section head's sentence (`inline`, a word space after the text), in the head's name
+   face (--head-voice, heads.module.css), the record's colour, the chevron after it; a long word wraps inside it */
 .word {
   display: inline-block;
   max-width: 100%;
@@ -419,11 +415,9 @@
       settings its Buy key over a cover wears (cover-actions.module.css).
    ── */
 
-/* ── the panel (the founder, 2026-11-16, dropdown-sketches): made of the masthead's pill. One material on
-      both papers, the near-black glass with a faint lit top edge, so a menu always reads as part of the
-      pill family; it carries the dark stock's ink (Menu.tsx gives it the dark stock). Concentric corners: a
-      row's corner is the panel's less the panel's padding, so the curves run parallel at any row height.
-      It grows out of its trigger's corner with a small spring when it opens. ── */
+/* ── the panel (the founder, 2026-11-16, dropdown-sketches): the masthead's pill, one material on both papers (the
+      near-black glass, a faint lit top edge, the dark stock's ink). Concentric corners: a row's is the panel's less
+      its padding. It grows out of its trigger's corner on the kit's move. ── */
 .panel {
   --menu-r: var(--own-menu-r, 20px);
   --menu-pad: var(--own-menu-pad, 6px);
@@ -433,10 +427,8 @@
   --key-r: calc(var(--row-r) - 6px);
   --chip-r: calc(var(--row-r) - 3px);
   /* the lift: the current choice, the page you're on, your store (the masthead's own) */
-  /* the panel's paper, named once so the grown key's close glyph patches with the same. Solid (BUG-1246, BUG-1073): a
-     menu opens inside other glass or a transformed box often enough (the masthead's pill, a row in a page that moves,
-     the iPhone app's web view) that the blur behind it frosts nothing, and a see-through paper then let the songs
-     under Buy read through its rows. The blur stays for a partner's own see-through paper (--own-menu-paper). */
+  /* the panel's paper, named once for the grown key's close glyph. Solid (BUG-1246, BUG-1073): inside other glass or a
+     moving box the blur frosts nothing, and songs read through Buy's rows. The blur stays for --own-menu-paper. */
   --menu-paper: var(--own-menu-paper, rgb(21, 17, 14));
   --lift-bg: var(--own-menu-lift, linear-gradient(180deg, rgba(239, 231, 218, 0.15), rgba(239, 231, 218, 0.07)));
   --lift-shadow: var(
@@ -469,10 +461,11 @@
   /* attached (Menu.tsx): hangs from its button's edge, slid along only as far as the window needs */
   transform: translateX(var(--menu-slide, 0px));
   transform-origin: top left;
+  /* the kit's move, no bounce (12-18), and back into its key, quicker */
   transition:
-    opacity 0.16s ease,
-    scale 0.24s cubic-bezier(0.3, 1.35, 0.5, 1),
-    translate 0.24s cubic-bezier(0.3, 1.35, 0.5, 1);
+    opacity var(--motion-quick) var(--curve-move),
+    scale var(--motion-move) var(--curve-move),
+    translate var(--motion-move) var(--curve-move);
 }
 @starting-style {
   .panel {
@@ -483,6 +476,19 @@
 }
 .panel[hidden] {
   display: none;
+}
+.panel:not([data-grown])[hidden] {
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 -6px;
+  transition:
+    opacity var(--motion-quick) var(--curve-move),
+    scale var(--motion-quick) var(--curve-move),
+    translate var(--motion-quick) var(--curve-move),
+    display var(--motion-quick) allow-discrete;
+}
+.panel[data-up][hidden] {
+  translate: 0 6px;
 }
 /* off the page (a cover's key or a split key, Menu.tsx places it): in the browser's top layer, on the window itself, over everything,
    never wider than the window less its margins, growing out of the key's corner, or out of its top when it opens
@@ -640,8 +646,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    box-shadow 0.2s;
+    background-color var(--motion-quick) var(--curve-move),
+    box-shadow var(--motion-quick) var(--curve-move);
   /* a partner's entrance: the rows come up one a beat after the other as it opens (--own-menu-enter-time and -step;
      none on Cassette's, where both are 0s, so the rise never shows) */
   animation: rowIn var(--own-menu-enter-time, 0s) var(--curve-spring) both;
@@ -888,6 +894,10 @@
   text-overflow: ellipsis;
   color: var(--own-menu-quiet, var(--ink-3));
 }
+/* a mono line (Marked) at its own height, not the serif's taller line: its words 2px high (12-18) */
+.storeWhat:has(> [data-marked]) {
+  display: flex;
+}
 .panel .store:has(.storeWhat) {
   min-height: 56px;
   padding-block: var(--space-8);
@@ -902,8 +912,8 @@
 .storeEnd > * {
   grid-area: 1 / 1;
   transition:
-    opacity 0.15s,
-    translate 0.15s;
+    opacity var(--motion-quick) var(--curve-move),
+    translate var(--motion-quick) var(--curve-move);
 }
 /* a partner's quiet way out at a store's end (--own-menu-rest), where no price stands; the Open key takes its place
    when the row is pointed at */

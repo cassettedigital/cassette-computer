@@ -171,7 +171,7 @@ func (h *pairingHandler) serveCallback(w http.ResponseWriter, r *http.Request) {
 	// Sign this computer in as the account's main one. Another computer may already be (BUG-862): then
 	// this one keeps the sign-in as a spare, reporting nothing, and its desk asks whether to bring the
 	// music here (satellite.go).
-	username, err := registerThisComputer(token)
+	username, err := registerOrCarryOn(token, relink)
 	var another *anotherMainError
 	if errors.As(err, &another) {
 		log.Printf("Signed in as a second computer: %s", another.Message)

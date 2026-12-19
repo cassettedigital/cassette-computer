@@ -1,5 +1,6 @@
 /**
- * StatusDot — the canonical status lamp (graduated from the kit). A seated
+ * StatusDot: the old components kit, kept while its callers move; nothing new uses it. No kit part does this job
+ * yet (Landing Taste wave 3 names it). Graduated from the kit. A seated
  * domed LED beside an optional mono label, in the Cassette lamp vocabulary.
  * Replaces the bordered StatusPill. Tones:
  *   reachable (green) · syncing (amber) · busy (orange) · error (red) · offline (grey)

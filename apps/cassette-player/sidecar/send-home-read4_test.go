@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -386,6 +387,11 @@ func TestTheMoveRefusesTheDataFolder(t *testing.T) {
 // exFATRemoval stands in for macOS's exFAT, seen on the real run's drive: a name the hub made composed is listed
 // decomposed, found by either spelling, and removed only by the composed one.
 func exFATRemoval(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		// The spelling rule is macOS's exFAT driver's; Linux removes a name by the bytes it lists, so the case
+		// this stands in for never arises there, and the stand-in would refuse what Linux's disk allows.
+		t.Skip("macOS's exFAT spelling rule")
+	}
 	prev := removeName
 	t.Cleanup(func() { removeName = prev })
 	removeName = func(dir *os.Root, name string) error {

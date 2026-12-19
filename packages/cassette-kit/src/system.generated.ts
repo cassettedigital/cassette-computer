@@ -32,7 +32,7 @@ export const SYSTEM = {
     "rail": 220,
     "railMax": 248,
     "railFolded": 72,
-    "railFoldsBelow": 900,
+    "railFoldsBelow": 1180,
     "measure": "36em",
     "lede": "34em",
     "readingMargin": 264,
@@ -451,7 +451,7 @@ export const SYSTEM = {
       "same": "meta",
       "face": "DM Mono",
       "weight": 500,
-      "size": "11px",
+      "size": "14px",
       "line": 1.3,
       "upper": false,
       "italic": false

@@ -1,4 +1,5 @@
-/* TextLink — canonical inline link atom (graduated from styleguide-next kit).
+/* TextLink: the old components kit, kept while its callers move; nothing new uses it; the one link is ArrowLink
+   and its InlineLink (_taste/Button.tsx). Graduated from styleguide-next kit.
    RA ships unstyled; state is read off data-* attributes. Three voices via
    data-variant: body (serif prose), quiet (mono utility), accent (orange "more →"). */
 

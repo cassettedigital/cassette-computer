@@ -1,0 +1,21 @@
+/* The switch between pages (PageSwitch): Segmented's look (segmented.module.css .seg), its choices links. */
+.pages {
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pages a {
+  text-decoration: none;
+}
+/* the lit page: Segmented's thumb, filling its own link, the words above it */
+.pages i {
+  inset: 0;
+  width: auto;
+}
+.pages span {
+  position: relative;
+}
+.pages [aria-current="page"] {
+  color: var(--pk-text-on-fill);
+}

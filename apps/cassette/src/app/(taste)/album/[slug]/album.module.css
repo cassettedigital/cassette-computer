@@ -1101,10 +1101,9 @@ button.row:focus-visible .n > b,
 }
 
 
-/* ── Buy and Save (CoverActions' row form) at the end of each song's leader, then the share key (ShareSong.tsx) in its
-   own column after the row, on the website. Pointed at or holding the focus, the whole row lies on the wash, the
-   leader steps aside and the keys come up where it ran, just before the length; the share key is always faintly
-   there on a touch screen, which can't point ── */
+/* ── Buy and Save (CoverActions' row form) at each leader's end, the share key (ShareSong.tsx) after the row, on the
+   website. Pointed at or focused, the row lies on the wash, the leader steps aside and the keys come up where it ran;
+   a touch screen shows the share key faintly ── */
 .item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1113,23 +1112,25 @@ button.row:focus-visible .n > b,
   border-radius: var(--r-small);
   transition: background-color var(--motion-quick) var(--curve-move);
 }
-.item > button.row:hover,
-.item > button.row[aria-pressed="true"] {
+/* one wash, the item's (12-18; scripts/ci/row-hover.mjs) */
+.item button.row:hover,
+.item button.row[aria-pressed="true"] {
   background: none;
 }
-.item:has(> button.row[aria-pressed="true"]) {
+.item:has(button.row[aria-pressed="true"]) {
   background: var(--wash);
 }
 @media (hover: hover) and (pointer: fine) {
-  .item:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
+  .item:is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) {
     background: var(--wash);
   }
-  .item:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) .tLine::after {
+  .item:is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .tLine::after {
     opacity: 0;
+    transition: opacity var(--motion-quick) var(--curve-move);
   }
 }
-/* the row and its keys in one cell: the keys at its end, as far in from it as the length and the row's own edge, so
-   they meet the leader's end. The length holds the room of the longest (10:00 and up), so every row's keys sit alike */
+/* the row and its keys in one cell, the keys at the leader's end; the length holds the longest's room (10:00 and up),
+   so every row's keys sit alike */
 .rowCell {
   display: grid;
   align-items: center;
@@ -1159,10 +1160,10 @@ button.row:focus-visible .n > b,
 .rowKeys > * {
   pointer-events: auto;
 }
-/* the title never runs under the keys: the leader keeps four row keys' room at its end (they take a little over three),
-   and without a leader (a narrow column) the title keeps it beside it */
+/* the title never runs under the keys: the leader keeps four keys' room at its end, and without one the title does */
+/* back once the keys have gone */
 .item .tLine::after {
-  transition: opacity var(--motion-quick) var(--curve-move);
+  transition: opacity var(--motion-quick) var(--curve-move) var(--motion-quick);
 }
 @container taste (width >= 760px) {
   .item .tLine::after {
@@ -1193,9 +1194,9 @@ button.row:focus-visible .n > b,
 }
 .share {
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--motion-quick) var(--curve-move);
 }
-.item:hover .share,
+.item:hover:not([data-menu] *) .share,
 .item:focus-within .share,
 .share[data-open] {
   opacity: 1;

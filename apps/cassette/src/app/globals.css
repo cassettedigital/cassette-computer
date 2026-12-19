@@ -167,8 +167,8 @@
   --cs-text-row:     1.125rem;    /* 18px — row/card titles, greetings (iOS rowTitle) */
   --cs-text-body:    0.9375rem;   /* 15px */
   --cs-text-label:   0.8125rem;   /* 13px — quiet labels, card subtitles (iOS sectionLabel/cardSubtitle) */
-  --cs-text-meta:    0.6875rem;   /* 11px — legibility floor; smallest text on the scale */
-  --cs-text-micro:   0.6875rem;   /* 11px — floored to meta (was 10px); kept as alias, do not go below the floor */
+  --cs-text-meta:    0.875rem;    /* 14px: the typewriter line, the founder's "14px as a system wide call" (cards #1799, #1801) */
+  --cs-text-micro:   0.875rem;    /* 14px: floored to meta; kept as alias, do not go below it */
 
   /* Spacing & radii (scale: sm/md/lg are sharp machined corners; pill is stadium) */
   --cs-radius-sm: 3px;
@@ -500,6 +500,13 @@
 html, body { overscroll-behavior-y: none; }
 html[data-shell="mac"], html[data-shell="mac"] body { overscroll-behavior: none; }
 html { scroll-behavior: smooth; }
+/* People who ask their device for less motion get it (BUG-1530, card #1768): the page jumps to where a link points,
+   never glides, and the old kit's hover speed goes to nothing, as the kit's own motion names do (system.css). The
+   design check's reduced-motion section fails a sheet that glides or moves with no way back. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  :root { --cs-hover-dur: 0ms; }
+}
 a { text-decoration: none; color: inherit; }
 button { font-family: inherit; cursor: pointer; }
 ul, ol { list-style: none; }

@@ -39,13 +39,20 @@ type completenessRecord struct {
 	ExpectedTracks  int                 `json:"expected_tracks"`
 	LandedTracks    int                 `json:"landed_tracks"`
 	FailedPositions []failedTrackRecord `json:"failed_positions"`
-	Registered      bool                `json:"registered"`
-	RippedAt        string              `json:"ripped_at"`
+	// UncorrectedPositions are landed tracks read through macOS's own CD reader, with no error correction
+	// (TrackRipStatus.Uncorrected, BUG-1452): in the album folder's record, so a check or a re-read can find them.
+	UncorrectedPositions []int  `json:"uncorrected_positions,omitempty"`
+	Registered           bool   `json:"registered"`
+	RippedAt             string `json:"ripped_at"`
 }
 
 func buildCompletenessRecord(prog *RipProgress, rel *MatchedRelease, registered bool) completenessRecord {
 	failed := []failedTrackRecord{}
+	var uncorrected []int
 	for _, t := range prog.Tracks {
+		if t.State == "done" && t.Uncorrected {
+			uncorrected = append(uncorrected, t.Position)
+		}
 		if t.State != "done" {
 			failed = append(failed, failedTrackRecord{
 				Position: t.Position, Title: t.Title, Attempts: t.Attempts, Error: t.Error,
@@ -53,15 +60,16 @@ func buildCompletenessRecord(prog *RipProgress, rel *MatchedRelease, registered 
 		}
 	}
 	return completenessRecord{
-		Album:           rel.Album,
-		AlbumArtist:     rel.AlbumArtist,
-		ReleaseMBID:     rel.ReleaseMBID,
-		DiscID:          rel.DiscID,
-		ExpectedTracks:  prog.TrackCount,
-		LandedTracks:    prog.CompletedTracks,
-		FailedPositions: failed,
-		Registered:      registered,
-		RippedAt:        nowFn().UTC().Format(time.RFC3339),
+		Album:                rel.Album,
+		AlbumArtist:          rel.AlbumArtist,
+		ReleaseMBID:          rel.ReleaseMBID,
+		DiscID:               rel.DiscID,
+		ExpectedTracks:       prog.TrackCount,
+		LandedTracks:         prog.CompletedTracks,
+		FailedPositions:      failed,
+		UncorrectedPositions: uncorrected,
+		Registered:           registered,
+		RippedAt:             nowFn().UTC().Format(time.RFC3339),
 	}
 }
 

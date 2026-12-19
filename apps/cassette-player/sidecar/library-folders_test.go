@@ -137,6 +137,24 @@ func TestTheMusicFolderIsNeverStartedOverWhenItsDriveIsAway(t *testing.T) {
 	}
 }
 
+// BUG-1270, card 1364: a minimal Linux install has no ~/Music, and the hub waited for one forever. A Music folder in
+// home itself is made with the Cassette folder; one level further from home is still a drive that may be away.
+func TestAMissingMusicFolderInHomeIsMade(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	fresh := filepath.Join(home, "Musik", "Cassette")
+	if err := makeMusicFolder(fresh); err != nil {
+		t.Fatalf("no Cassette folder where home has no music folder: %v", err)
+	}
+	if info, err := os.Stat(fresh); err != nil || !info.IsDir() {
+		t.Fatal("the Cassette folder wasn't made")
+	}
+	onDrive := filepath.Join(home, "media", "Drive", "Cassette")
+	if err := makeMusicFolder(onDrive); err == nil {
+		t.Fatal("made a Cassette folder for a drive under home that isn't there")
+	}
+}
+
 func TestCheckLinkableRefusesOverlaps(t *testing.T) {
 	dir := t.TempDir()
 	prevMusic, prevData := sidecarMusicDir, sidecarDataDir

@@ -27,8 +27,8 @@
  */
 
 import { amazonLinksMode, buildAmazonHref } from "./amazon";
-import type { StoreKey } from "@/lib/buy/stores";
-import { digitalLinksEarn } from "./digital-stores";
+import { STORE_KEYS, STORES, storeOffered, type StoreKey } from "@/lib/buy/stores";
+import { digitalLinksEarn, qobuzEarns } from "./digital-stores";
 
 export type PhysicalStoreKey = "bn" | "roughtrade" | "ebay" | "amazon";
 /** Each one is a store in lib/buy/stores.ts, the one list of stores with their kinds: a new key here fails until it's there. */
@@ -106,6 +106,38 @@ export function storeLinksEarn(): boolean {
     amazonLinksMode() === "tagged" ||
     digitalLinksEarn()
   );
+}
+
+/**
+ * The stores whose links can pay Cassette on this build (live site only, as storeLinksEarn), A to Z by key: Help's
+ * commissions paragraph names them (commissionWords in lib/buy/stores.ts). A store gains a line here the day its tag
+ * does; stores-pay.test.ts fails while a store's link can earn and isn't named.
+ */
+export function payingStores(): StoreKey[] {
+  if (process.env.DESKTOP_BUILD || process.env.CASSETTE_PLAYER_TOKEN?.trim()) return [];
+  if (process.env.VERCEL_ENV !== "production") return [];
+  const handMade = new Set(Object.values(HAND_MADE_LINKS).flatMap((links) => Object.keys(links)));
+  const paying: Record<StoreKey, boolean> = {
+    direct: false,
+    bandcamp: false,
+    apple: false,
+    amazon: amazonLinksMode() === "tagged",
+    bn: handMade.has("bn") || Boolean(bnTrackingPrefix()),
+    bam: !STORES.bam.held && Boolean(bamTrackingPrefix()),
+    roughtrade: handMade.has("roughtrade") || Boolean(roughTradeTrackingPrefix()),
+    ebay: handMade.has("ebay") || Boolean(ebayTrackingPrefix() || ebayCampaignId()),
+    qobuz: qobuzEarns(),
+  };
+  return (Object.keys(paying) as StoreKey[]).filter((k) => paying[k]).sort();
+}
+
+/**
+ * The stores Buy can offer on this build, A to Z by key: every store not held (lib/buy/stores.ts), and Amazon only
+ * while its links are on (amazonLinksMode). Help's list of the stores in Buy names them (storeKindsWords in
+ * lib/buy/stores.ts), so a new store is listed the day it goes in, and Amazon only while Buy offers it.
+ */
+export function liveStores(): StoreKey[] {
+  return STORE_KEYS.filter((k) => storeOffered(k) && (k !== "amazon" || amazonLinksMode() !== "off")).sort();
 }
 
 /**

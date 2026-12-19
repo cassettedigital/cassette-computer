@@ -18,20 +18,26 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { LayoutGrid, List } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useCoverAccent } from "@/app/_taste/colour";
 import { RadioDial } from "@/app/components/radio/RadioDial";
 import type { RadioNowPlaying } from "@/lib/radio/types";
 import { useOwned } from "./owned";
 import { PlaylistInvite } from "./PlaylistInvite";
 import { OwnedRecordHead } from "./album/[id]/RecordHead";
+import { PlaylistHead } from "./playlists/[id]/PlaylistHead";
 import { DeskPage, HeadKeys, PageHead } from "./heads";
 import { PlaylistCoverPicker } from "@/app/dashboard/library/components/PlaylistCoverPicker";
 import { choosePhoneAlbums, setPhonesGet, type PhonesGet } from "./phones";
 import { createPlaylist, deletePlaylist, playlistSongs, setPlaylistCover, positionsAfterMove, removeFromPlaylist, renamePlaylist, reorderPlaylist } from "./playlists";
 import type { HomeMix, HomeRow } from "@/lib/home/types";
 import { resumeCardKey, resumeOf, useQueueSource } from "./queue-source";
+import { useKeepPlaying } from "./keep-playing";
+import { albumsMatching, albumsQuery } from "./albums/query";
+import { cantSee } from "./phone-held";
+import { bringIntoSight, useSteadyBelow } from "./steady-view";
+import { useKeptFirst } from "./kept-first";
 import { mixCoverUrl } from "@/lib/covers/mix";
 import { Sleeve } from "@/app/_taste/Sleeve";
 import { ArtistName } from "@/app/_taste/ArtistPicture";
@@ -51,11 +57,13 @@ import { collectInputFiles, pickMusicInApp, startIngest, useLibraryIngest } from
 import { useCheckForNewMusic } from "@/lib/check-new-music";
 import { MusicFolders } from "@/app/components/MusicFolders";
 import { ripDoneCount } from "@/lib/rip-status";
-import { EmptyInvite, Glyph, Grid, Hero, WithNames, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
+import { Bone, DataTable, EmptyInvite, Glyph, Grid, WithNames, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, type SongRow, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, PlaylistArt, albumCovers, artistCovers, trackCovers } from "./Art";
 import { MixArt, MixTile } from "./MadeForYou";
 import { QuickGrid } from "./QuickGrid";
+import { fillOnRepeat } from "./on-repeat";
+import { useOnRepeatFill } from "./listening";
 import { deskMix, useMadeForYou } from "./mixes";
 import { useAside, useDesk, type Look } from "./DeskShell";
 import { useSavedStations } from "./saved-stations";
@@ -71,7 +79,8 @@ import { useAbout } from "./Artist";
 import { DiscArt, reading, useDisc } from "./disc";
 import { ThisComputerSettings, useNotMain } from "./ThisComputer";
 import { DeviceMap } from "./device-map";
-import { askAndRemove, deviceMenu } from "./device-remove";
+import { pileKey, pileOf, ringOf, RING_HEADS, seenAgo, type Ring } from "./device-rings";
+import { REMOVE_LABEL, askAndRemove, askAndRemoveAll, deviceMenu, removeAllLabel } from "./device-remove";
 import { FIRST_ROW, showsFirstRun } from "./first-run";
 import { importStatus } from "@/lib/import-status";
 import { coverArtURL } from "@/lib/playback-remote";
@@ -600,6 +609,8 @@ export function Home() {
   const savedStations = useSavedStations();
   // what the playing queue was started from, while it plays (queue-source.ts, BUG-1382)
   const source = useQueueSource();
+  const keep = useKeepPlaying();
+  const fill = useOnRepeatFill(home?.madeAt);
   if (showsFirstRun(data.shelf.length)) return <FirstRun />;
   if (!home || !onMac) {
     return (
@@ -616,6 +627,23 @@ export function Home() {
     }
     return null;
   };
+  // what Resume draws: what the playing queue was started from while it plays, else the cloud's row (queue-source.ts)
+  const resumePick = resumeOf(source, player, { mix: mixOf, playlists: data.playlists, shelf: data.shelf }, keep.tail);
+  const resumed = (row: Extract<HomeRow, { kind: "resume" }>) => {
+    if (resumePick.kind === "mix" || resumePick.kind === "artist") return { p: null, a: null };
+    const livePlaylist = resumePick.kind === "playlist" ? data.playlists.find((x) => x.id === resumePick.id) : null;
+    const p = livePlaylist ?? (resumePick.kind === "cloud" && row.playlist ? data.playlists.find((x) => x.id === row.playlist) : null) ?? null;
+    const a = resumePick.kind === "record" ? data.shelf.find((x) => x.key === resumePick.id) : livePlaylist ? null : row.record ? onMac.record(row.record) : null;
+    return { p, a: p ? null : (a ?? null) };
+  };
+  // the records a row draws as this computer holds them: On repeat draws none of them, and Resume's never counts toward
+  // the two it needs to show (the founder, 2026-12-18)
+  const drawnOn = (r: HomeRow): DeskAlbum[] => {
+    if (r.kind === "records") return onMac.records(r.records);
+    if (r.kind === "reach") return onMac.shelf(r.shelf);
+    if (r.kind === "resume") return [resumed(r).a].filter((a): a is DeskAlbum => !!a);
+    return [];
+  };
   const playPlaylist = async (id: string) => {
     try {
       const list = await playlistSongs(id);
@@ -631,7 +659,8 @@ export function Home() {
         // Resume names what the queue was started from while it plays, its picture that thing's: a mix playing is the
         // mix, never the album of the song on (the founder, 2026-12-13; BUG-1382). Otherwise the cloud's row.
         // a mix only while it holds the song on: a time-of-day mix keeps its id all day (queue-source.ts's homeHas)
-        const pick = resumeOf(source, player, { mix: mixOf, playlists: data.playlists, shelf: data.shelf });
+        // Keep playing's pick waits at the end of Up Next from the start; it isn't what you started (queue-source.ts)
+        const pick = resumeOf(source, player, { mix: mixOf, playlists: data.playlists, shelf: data.shelf }, keep.tail);
         // the live queue's card pauses and plays it; the cloud's starts its own (queue-source.ts's resumeCardKey)
         const hub = { moving: status === "playing", toggle };
         if (pick.kind === "mix") {
@@ -669,9 +698,7 @@ export function Home() {
             </section>
           );
         }
-        const livePlaylist = pick.kind === "playlist" ? data.playlists.find((x) => x.id === pick.id) : null;
-        const a = pick.kind === "record" ? data.shelf.find((x) => x.key === pick.id)! : livePlaylist ? null : row.record ? onMac.record(row.record) : null;
-        const p = livePlaylist ?? (pick.kind === "cloud" && row.playlist ? data.playlists.find((x) => x.id === row.playlist) : null);
+        const { p, a } = resumed(row);
         // Resume leads Home as one wide card, not a lone quick card in a row of three (founder, 2026-10-28)
         if (p) {
           return (
@@ -715,13 +742,18 @@ export function Home() {
       case "records": {
         const albums = onMac.records(row.records);
         if (!albums.length) return null;
-        // On repeat keeps the Mac's quick cards, in whole rows (QuickGrid); the rest are shelves
+        // On repeat keeps the Mac's quick cards: shown with two records on repeat that no other row draws, its first row
+        // filled from a lower bar and a second only past it, from a lower one again (on-repeat.ts, the founder,
+        // 2026-12-18), in whole rows (QuickGrid); the rest are shelves
         if (row.id === "on-repeat") {
+          const elsewhere = new Set(home.rows.flatMap((r) => (r.id === row.id ? [] : drawnOn(r)).map((x) => x.key)));
+          const grid = fillOnRepeat({ repeat: albums, firstRow: fill.firstRow, secondRow: fill.secondRow, elsewhere });
+          if (!grid) return null;
           return (
             <section key={row.id}>
               <SectionHead shout={row.shout} answer={row.answer || undefined} />
-              <QuickGrid>
-                {albums.map((a) => (
+              <QuickGrid drawn={grid.drawn}>
+                {grid.records.map((a) => (
                   <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={onMenu} />
                 ))}
               </QuickGrid>
@@ -854,12 +886,23 @@ function LetterIndex({ scope, have }: { scope: string; have: string[] }) {
 
 /* ── Albums: a grid (with its size) or a list ── */
 
-type Sort = "added" | "title" | "artist" | "year";
-const SORT_LABEL: Record<Sort, string> = { added: "Added", title: "Title", artist: "Artist", year: "Year" };
-type View = "grid" | "list";
+/* ── Albums: its frame, drawn by the page and by its loading state alike (albums/loading.tsx, inside the kit's Waiting),
+      so the two can't drift (round skeletons). Why Albums waits at all (the founder, 0.5.62-dev.3, 2026-12-18: clicking
+      Albums "feels unresponsive for a beat"): the page's server half is nothing (its records are the window's own,
+      DeskShell's), but every album is a tile with its own play disc and menu key, three times what Artists draws, and
+      drawing them all held the click with nothing on screen. With a loading state the rail's link is fetched ahead, the
+      click answers at once with the page's own frame, and the records land where their bones stood. ── */
+
+type AlbumSort = "added" | "title" | "artist" | "year";
+const SORT_LABEL: Record<AlbumSort, string> = { added: "Added", title: "Title", artist: "Artist", year: "Year" };
+type AlbumView = "grid" | "list";
 const VIEW_KEY = "desk-taste-albums-view";
 const SIZE_KEY = "desk-taste-albums-size";
+/** As many tiles or rows as a tall window shows, for the waiting form: past them the page is still below the fold. */
+const WAITING_MOST = 40;
 
+/** A choice kept in this Mac's window (localStorage), read after the first draw so the server's draw and the first
+    client draw agree. */
 function useStored<T extends string | number>(k: string, initial: T, read: (v: string) => T | null): [T, (v: T) => void] {
   const [v, setV] = useState<T>(initial);
   useEffect(() => {
@@ -876,6 +919,182 @@ function useStored<T extends string | number>(k: string, initial: T, read: (v: s
     } catch {}
   };
   return [v, set];
+}
+
+type AlbumsLook = {
+  sort: AlbumSort;
+  setSort: (s: AlbumSort) => void;
+  view: AlbumView;
+  setView: (v: AlbumView) => void;
+  size: number;
+  setSize: (n: number) => void;
+};
+
+/** The page's tools: the sort (this visit's), grid or list and the cover size (kept in the window). */
+function useAlbumsLook(): AlbumsLook {
+  const [sort, setSort] = useState<AlbumSort>("added");
+  const [view, setView] = useStored<AlbumView>(VIEW_KEY, "grid", (v) => (v === "list" || v === "grid" ? v : null));
+  const [size, setSize] = useStored<number>(SIZE_KEY, 168, (v) => (Number(v) >= 120 && Number(v) <= 260 ? Number(v) : null));
+  return { sort, setSort, view, setView, size, setSize };
+}
+
+/** The page's title row with its tools, and for a search the way back to every album. */
+function AlbumsHead({ q, look }: { q: string; look: AlbumsLook }) {
+  const { sort, setSort, view, setView, size, setSize } = look;
+  return (
+    <>
+      <PageHead
+        title={q ? `“${q}”` : "Albums"}
+        trail={
+          <div className={d.headTools}>
+            <Segmented<AlbumSort> label="Sort" value={sort} onChange={(v) => v && setSort(v)} options={(Object.keys(SORT_LABEL) as AlbumSort[]).map((x) => [x, SORT_LABEL[x]])} />
+            {view === "grid" && (
+              <label className={d.sizer} title="Cover size">
+                <span className={d.sizerSmall} aria-hidden="true" />
+                <input type="range" min={120} max={260} step={4} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Cover size" />
+                <span className={d.sizerBig} aria-hidden="true" />
+              </label>
+            )}
+            <Segmented<AlbumView>
+              label="View"
+              value={view}
+              onChange={(v) => v && setView(v)}
+              options={[
+                ["grid", "Grid", <LayoutGrid key="g" size={15} strokeWidth={2} aria-hidden="true" />],
+                ["list", "List", <List key="l" size={15} strokeWidth={2} aria-hidden="true" />],
+              ]}
+            />
+          </div>
+        }
+      />
+      {q && (
+        <p className={d.quiet}>
+          <Link href={`${DESK}/albums`} className={d.plainLink}>
+            Show all albums
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The list: its head row, each column a key that sorts by it, then its rows (AlbumRow). */
+function AlbumTable({ look, children }: { look: AlbumsLook; children: ReactNode }) {
+  const { sort, setSort } = look;
+  return (
+    <div className={d.albumTable} role="grid" aria-label="Albums">
+      <div className={d.atHead} role="row">
+        <span />
+        {(["title", "artist", "year", "added"] as AlbumSort[]).map((c) => (
+          <button key={c} type="button" role="columnheader" aria-sort={sort === c ? (c === "title" || c === "artist" ? "ascending" : "descending") : "none"} onClick={() => setSort(c)}>
+            {SORT_LABEL[c]}
+            {sort === c && (
+              <span className={d.sortMark}>
+                <Glyph name="chevronRight" size={13} />
+              </span>
+            )}
+          </button>
+        ))}
+        <span />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// a waiting row's name and artist widths, so a list of them reads as records and not a ruled pad
+const ROW_NAMES = [62, 48, 74, 56, 68, 44];
+const ROW_ARTISTS = [52, 40, 60, 46, 36, 56];
+
+/** One album in the list: its cover, its name (to its page), its artist (to theirs), its year, when it was added, and its
+    play key; a click anywhere else on the row shows it in the side view. With nothing given (inside the kit's Waiting)
+    each cell is its bone; `n` varies the bones' widths. */
+// bones: own slots (with nothing given, the cover, the name, the artist, the year and the date each a bone in its cell)
+function AlbumRow({
+  n = 0,
+  selected,
+  onSelect,
+  onMenu,
+  art,
+  title,
+  artist,
+  year,
+  added,
+  play,
+}: {
+  n?: number;
+  selected?: boolean;
+  onSelect?: () => void;
+  onMenu?: (e: MouseEvent) => void;
+  art?: ReactNode;
+  title?: { text: string; href: string };
+  artist?: { name: string; href: string };
+  year?: string;
+  added?: string;
+  play?: ReactNode;
+}) {
+  return (
+    <div
+      role="row"
+      className={d.atRow}
+      data-selected={selected || undefined}
+      onClick={onSelect ? (e) => !(e.target as Element).closest("a, button") && onSelect() : undefined}
+      onContextMenu={onMenu}
+    >
+      <span className={d.atArt}>{art ?? <Bone shape="cover" w="100%" />}</span>
+      {title ? (
+        <Link href={title.href} className={d.atTitle} role="gridcell">
+          {title.text}
+        </Link>
+      ) : (
+        <span className={d.atTitle} role="gridcell">
+          <Bone shape="text" w={`${ROW_NAMES[n % ROW_NAMES.length]}%`} />
+        </span>
+      )}
+      <span role="gridcell" className={d.atCell}>
+        {artist ? (
+          <Link href={artist.href} className={d.atLink}>
+            {artist.name}
+          </Link>
+        ) : (
+          <Bone shape="text" w={`${ROW_ARTISTS[n % ROW_ARTISTS.length]}%`} />
+        )}
+      </span>
+      <span role="gridcell" className={d.atCell}>
+        {year ?? <Bone shape="text" w="2.4em" />}
+      </span>
+      <span role="gridcell" className={d.atCell}>
+        {added ?? <Bone shape="text" w="5.6em" />}
+      </span>
+      <span className={d.atPlay}>{play}</span>
+    </div>
+  );
+}
+
+/**
+ * The page in its waiting form (albums/loading.tsx, inside the kit's Waiting): its head and tools as the window keeps
+ * them, then as many tiles (or rows) as the page will draw, up to a tall window's worth, as bones. The records are the
+ * window's own already (DeskShell), so the count is the page's.
+ */
+export function AlbumsWaiting() {
+  const q = albumsQuery(useSearchParams()?.get("q"));
+  const { shelf } = useDesk();
+  const look = useAlbumsLook();
+  const n = Math.min(albumsMatching(shelf, q).length, WAITING_MOST);
+  return (
+    <div className={d.page}>
+      <AlbumsHead q={q} look={look} />
+      {look.view === "grid" ? (
+        <Grid min={look.size} waiting={n} />
+      ) : (
+        <AlbumTable look={look}>
+          {Array.from({ length: n }, (_, i) => (
+            <AlbumRow key={i} n={i} />
+          ))}
+        </AlbumTable>
+      )}
+    </div>
+  );
 }
 
 /** Nothing in the albums matches (#46): Empty's Invite (design wave 5 stop 3b). Only for a search: an empty library
@@ -905,12 +1124,11 @@ export function Albums({ q }: { q: string }) {
   const aside = useAside();
   const menu = useRecordMenu();
   const cm = useMenu();
-  const [sort, setSort] = useState<Sort>("added");
-  const [view, setView] = useStored<View>(VIEW_KEY, "grid", (v) => (v === "list" || v === "grid" ? v : null));
-  const [size, setSize] = useStored<number>(SIZE_KEY, 168, (v) => (Number(v) >= 120 && Number(v) <= 260 ? Number(v) : null));
+  // the head, its tools and the list are the page's and its loading state's alike (AlbumsWaiting)
+  const look = useAlbumsLook();
+  const { sort, view, size } = look;
   const list = useMemo(() => {
-    const needle = q.toLowerCase();
-    const hits = needle ? shelf.filter((a) => a.title.toLowerCase().includes(needle) || a.artist.toLowerCase().includes(needle)) : shelf;
+    const hits = albumsMatching(shelf, q);
     const by = (f: (a: DeskAlbum) => string) => (x: DeskAlbum, y: DeskAlbum) => f(x).localeCompare(f(y), "en", { sensitivity: "base" });
     const sorted = [...hits];
     if (sort === "added") sorted.sort((x, y) => (y.added ?? "").localeCompare(x.added ?? ""));
@@ -938,37 +1156,7 @@ export function Albums({ q }: { q: string }) {
   const tile = (a: DeskAlbum) => <AlbumTile key={a.key} a={a} line={sort === "year" ? [a.year ?? "–", named(a.artist)].filter(Boolean).join(" · ") : named(a.artist)} onMenu={onMenu} />;
   return (
     <div className={d.page}>
-      <PageHead
-        title={q ? `“${q}”` : "Albums"}
-        trail={
-          <div className={d.headTools}>
-            <Segmented<Sort> label="Sort" value={sort} onChange={(v) => v && setSort(v)} options={(Object.keys(SORT_LABEL) as Sort[]).map((x) => [x, SORT_LABEL[x]])} />
-            {view === "grid" && (
-              <label className={d.sizer} title="Cover size">
-                <span className={d.sizerSmall} aria-hidden="true" />
-                <input type="range" min={120} max={260} step={4} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Cover size" />
-                <span className={d.sizerBig} aria-hidden="true" />
-              </label>
-            )}
-            <Segmented<View>
-              label="View"
-              value={view}
-              onChange={(v) => v && setView(v)}
-              options={[
-                ["grid", "Grid", <LayoutGrid key="g" size={15} strokeWidth={2} aria-hidden="true" />],
-                ["list", "List", <List key="l" size={15} strokeWidth={2} aria-hidden="true" />],
-              ]}
-            />
-          </div>
-        }
-      />
-      {q && (
-        <p className={d.quiet}>
-          <Link href={`${DESK}/albums`} className={d.plainLink}>
-            Show all albums
-          </Link>
-        </p>
-      )}
+      <AlbumsHead q={q} look={look} />
       {view === "grid" ? (
         <div className={lettered ? d.withIndex : undefined}>
           <div>
@@ -986,56 +1174,25 @@ export function Albums({ q }: { q: string }) {
           {lettered && groups && <LetterIndex scope="albums" have={groups.map(([g]) => g)} />}
         </div>
       ) : (
-        <div className={d.albumTable} role="grid" aria-label="Albums">
-          <div className={d.atHead} role="row">
-            <span />
-            {(["title", "artist", "year", "added"] as Sort[]).map((c) => (
-              <button key={c} type="button" role="columnheader" aria-sort={sort === c ? (c === "title" || c === "artist" ? "ascending" : "descending") : "none"} onClick={() => setSort(c)}>
-                {SORT_LABEL[c]}
-                {sort === c && (
-                  <span className={d.sortMark}>
-                    <Glyph name="chevronRight" size={13} />
-                  </span>
-                )}
-              </button>
-            ))}
-            <span />
-          </div>
+        <AlbumTable look={look}>
           {list.map((a) => {
             const play = disc(a);
             return (
-              <div
+              <AlbumRow
                 key={a.key}
-                role="row"
-                className={d.atRow}
-                data-selected={aside.showing({ kind: "record", key: a.key }) || undefined}
-                onClick={(e) => !(e.target as Element).closest("a, button") && aside.select({ kind: "record", key: a.key })}
-                onContextMenu={(e) => onMenu(e, a)}
-              >
-                <span className={d.atArt}>
-                  <Art src={albumCovers(a, 44)} sizes="44px" size={44} />
-                </span>
-                <Link href={deskAlbum(a)} className={d.atTitle} role="gridcell">
-                  {a.title}
-                </Link>
-                <span role="gridcell" className={d.atCell}>
-                  <Link href={deskArtistOf(a)} className={d.atLink}>
-                    {a.artist}
-                  </Link>
-                </span>
-                <span role="gridcell" className={d.atCell}>
-                  {a.year ?? "–"}
-                </span>
-                <span role="gridcell" className={d.atCell}>
-                  {a.added ? new Date(a.added).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "–"}
-                </span>
-                <span className={d.atPlay}>
-                  <PlayKey job="row" {...fromGlyph(play.state)} label={play.label} busy={play.busy} onPress={play.onClick} />
-                </span>
-              </div>
+                selected={aside.showing({ kind: "record", key: a.key })}
+                onSelect={() => aside.select({ kind: "record", key: a.key })}
+                onMenu={(e) => onMenu(e, a)}
+                art={<Art src={albumCovers(a, 44)} sizes="44px" size={44} />}
+                title={{ text: a.title, href: deskAlbum(a) }}
+                artist={{ name: a.artist, href: deskArtistOf(a) }}
+                year={a.year ?? "–"}
+                added={a.added ? new Date(a.added).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "–"}
+                play={<PlayKey job="row" {...fromGlyph(play.state)} label={play.label} busy={play.busy} onPress={play.onClick} />}
+              />
             );
           })}
-        </div>
+        </AlbumTable>
       )}
       {cm.menu}
       {list.length === 0 && q ? <AlbumsNothing q={q} /> : null}
@@ -1233,7 +1390,10 @@ function ListsEmpty({ make, making }: { make: () => void; making: boolean }) {
   );
 }
 
-export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
+/** A playlist's page: drawn from what the page was given (this Mac's copy, or the cloud's answer), taking the cloud's
+    answer in place when it comes (kept-first.ts). */
+export function PlaylistPage({ p: given, fresh }: { p: DeskPlaylistPage; fresh?: Promise<DeskPlaylistPage | null> }) {
+  const p = useKeptFirst(given, fresh);
   const owned = useOwned();
   const queue = useQueueLines();
   const router = useRouter();
@@ -1241,14 +1401,23 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
   const { showToast } = useShell();
   const songsMenu = useSongsMenu();
   const pm = useMenu();
-  // the page's own copy, so an edit shows at once; the server's answer replaces it after a refresh
+  // the page's own copy, so an edit shows at once; the cloud's answer takes its place, but never while an edit is on its
+  // way: an answer read before the edit landed would put the old playlist back over it for a beat (a song removed coming
+  // back, a moved one jumping home). Once the last edit lands, one refresh reads them all back (`saving`).
+  const inFlight = useRef(0);
   const [cover, setCover] = useState(p.cover);
-  useEffect(() => setCover(p.cover), [p.cover]);
+  useEffect(() => {
+    if (!inFlight.current) setCover(p.cover);
+  }, [p.cover]);
   const tint = useTint(cover);
   const [list, setList] = useState(p.songs);
-  useEffect(() => setList(p.songs), [p.songs]);
+  useEffect(() => {
+    if (!inFlight.current) setList(p.songs);
+  }, [p.songs]);
   const [name, setName] = useState(p.name);
-  useEffect(() => setName(p.name), [p.name]);
+  useEffect(() => {
+    if (!inFlight.current) setName(p.name);
+  }, [p.name]);
   const [editing, setEditing] = useState(params.get("edit") === "1");
   // a menu's "Rename" asks by the address (?edit=1), here or arriving from elsewhere
   const askedRename = params.get("edit") === "1";
@@ -1269,6 +1438,20 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
     undo();
     showToast((e as Error).message || "Couldn't save that", { variant: "error" });
   };
+  /** An edit to the cloud: drawn already, put back if it fails; when no other edit is still on its way, the page (and
+      the library's row for it, and the copy this Mac keeps) reads the playlist back. A reorder too, so the next open
+      draws the new order from the copy, never the old one. */
+  const saving = async (save: () => Promise<void>, undo: () => void, done?: () => void) => {
+    inFlight.current++;
+    try {
+      await save();
+      done?.();
+    } catch (e) {
+      fail(e, undo);
+    } finally {
+      if (--inFlight.current === 0) router.refresh();
+    }
+  };
   // the picker opens from its cover, and from a menu's "Change the cover" (?cover=1, here or arriving
   // from elsewhere): it follows the address each time, and closing it takes the ask off the address
   const asked = params.get("cover") === "1";
@@ -1283,26 +1466,17 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
   const chooseCover = async (url: string) => {
     const before = cover;
     setCover(url);
-    try {
-      await setPlaylistCover(p.id, url);
-      router.refresh();
-    } catch (e) {
-      fail(e, () => setCover(before));
-    }
+    await saving(() => setPlaylistCover(p.id, url), () => setCover(before));
   };
   const saveName = async () => {
     if (cancelled.current) return;
     const next = (field.current?.value ?? name).trim();
     setEditing(false);
     if (params.get("edit")) router.replace(deskPlaylist(p.id));
-    if (!next || next === p.name) return;
+    if (!next || next === name) return;
+    const before = name;
     setName(next);
-    try {
-      await renamePlaylist(p.id, next);
-      router.refresh();
-    } catch (e) {
-      fail(e, () => setName(p.name));
-    }
+    await saving(() => renamePlaylist(p.id, next), () => setName(before));
   };
   // the picked songs out (one, or several picked with Shift and Command)
   const remove = async (rows: number[]) => {
@@ -1311,13 +1485,11 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
     const before = list;
     const out = new Set(gone.map((x) => x.key));
     setList(list.filter((x) => !out.has(x.key)));
-    try {
-      await removeFromPlaylist(p.id, gone.map((x) => x.key));
-      showToast(gone.length === 1 ? `Removed ${gone[0].title}` : `Removed ${gone.length} songs`);
-      router.refresh();
-    } catch (e) {
-      fail(e, () => setList(before));
-    }
+    await saving(
+      () => removeFromPlaylist(p.id, gone.map((x) => x.key)),
+      () => setList(before),
+      () => showToast(gone.length === 1 ? `Removed ${gone[0].title}` : `Removed ${gone.length} songs`),
+    );
   };
   const move = async (from: number, to: number) => {
     const before = list;
@@ -1328,13 +1500,39 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
     const moves = positionsAfterMove(next, at);
     const byKey = new Map(moves.map((m) => [m.itemId, m.position]));
     setList(next.map((x) => (byKey.has(x.key) ? { ...x, position: byKey.get(x.key) } : x)));
-    try {
-      await reorderPlaylist(p.id, moves);
-    } catch (e) {
-      fail(e, () => setList(before));
-    }
+    await saving(() => reorderPlaylist(p.id, moves), () => setList(before));
   };
 
+  // each song's row, kept while its song is: the song that's on changing, or a song moved, draws again only the rows it
+  // changes, never every row (SongTable keeps each row; a playlist of thousands redrew them all on each)
+  const [rowOf] = useState(() => new WeakMap<OwnedTrack, SongRow>());
+  const playingId = owned.track?.subsonicTrackId ?? null;
+  const sounding = owned.status === "playing";
+  const rows = useMemo(
+    () =>
+      list.map((x) => {
+        const on = !!x.subsonicTrackId && playingId === x.subsonicTrackId;
+        const lit = on && sounding;
+        const kept = rowOf.get(x);
+        if (kept && !!kept.playing === on && !!kept.live === lit) return kept;
+        const row: SongRow = {
+          key: x.key,
+          title: x.title,
+          art: <Art src={trackCovers(x, 36)} sizes="36px" size={36} />,
+          artist: x.artist,
+          artistHref: x.artistSlug ? deskArtist(x.artistSlug) : undefined,
+          album: x.album,
+          albumHref: x.albumSlug ? deskAlbum(x.albumSlug) : undefined,
+          length: len(x.seconds),
+          playable: !!x.subsonicTrackId,
+          playing: on,
+          live: lit,
+        };
+        rowOf.set(x, row);
+        return row;
+      }),
+    [list, playingId, sounding, rowOf],
+  );
   // the Mac plays them in the playlist's order; a song that isn't on this Mac is dimmed and skipped
   const onMac = list.filter((x) => x.subsonicTrackId).length;
   const mine = !!owned.track?.subsonicTrackId && list.some((x) => x.subsonicTrackId === owned.track!.subsonicTrackId);
@@ -1376,8 +1574,7 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
       <PageBar shown={bar.shown} art={<PlaylistArt id={p.id} name={p.name} cover={cover} sizes="44px" mode="hover" />} title={name}>
         {playPills}
       </PageBar>
-      <Hero
-        kind="playlist"
+      <PlaylistHead
         art={
           // the cover is the way to a new one: the drawn covers, each moving as it would here
           <PlaylistCoverPicker
@@ -1399,50 +1596,37 @@ export function PlaylistPage({ p }: { p: DeskPlaylistPage }) {
         title={title}
         answer={p.description ?? undefined}
         meta={meta}
-      >
-        <div className={d.heroKeys} ref={bar.ref}>
-          {playPills}
-          <button
-            type="button"
-            className={d.moreKey}
-            aria-label="More for this playlist"
-            onClick={(e) =>
-              pm.open(e, [
-                ...queue(list),
-                "separator",
-                { label: "Rename…", onSelect: () => setEditing(true) },
-                { label: "Change the cover…", onSelect: () => pickCover(true) },
-                "separator",
-                { label: "Delete playlist…", onSelect: () => void deleteIt({ id: p.id, name }) },
-              ])
-            }
-          >
-            <Glyph name="more" size={ICON.row} />
-          </button>
-        </div>
-      </Hero>
+        keysRef={bar.ref}
+        keys={
+          <>
+            {playPills}
+            <button
+              type="button"
+              className={d.moreKey}
+              aria-label="More for this playlist"
+              onClick={(e) =>
+                pm.open(e, [
+                  ...queue(list),
+                  "separator",
+                  { label: "Rename…", onSelect: () => setEditing(true) },
+                  { label: "Change the cover…", onSelect: () => pickCover(true) },
+                  "separator",
+                  { label: "Delete playlist…", onSelect: () => void deleteIt({ id: p.id, name }) },
+                ])
+              }
+            >
+              <Glyph name="more" size={ICON.row} />
+            </button>
+          </>
+        }
+      />
       {list.length === 0 ? (
         // Empty's Invite: the two ways in, drawn and moving, one key; it takes music dropped on it (PlaylistInvite)
         <PlaylistInvite id={p.id} name={name} dropping={dropping} />
       ) : (
       <SongTable
         label={name}
-        rows={list.map((x) => {
-          const on = !!x.subsonicTrackId && owned.track?.subsonicTrackId === x.subsonicTrackId;
-          return {
-            key: x.key,
-            title: x.title,
-            art: <Art src={trackCovers(x, 36)} sizes="36px" size={36} />,
-            artist: x.artist,
-            artistHref: x.artistSlug ? deskArtist(x.artistSlug) : undefined,
-            album: x.album,
-            albumHref: x.albumSlug ? deskAlbum(x.albumSlug) : undefined,
-            length: len(x.seconds),
-            playable: !!x.subsonicTrackId,
-            playing: on,
-            live: on && owned.status === "playing",
-          };
-        })}
+        rows={rows}
         onPlay={(i) => owned.playList(list, i, { from: { kind: "playlist", id: p.id } })}
         onMove={(from, to) => void move(from, to)}
         dragOut={(_, picked, e) => dragSongs(e, () => picked.map((r) => list[r]).filter((x): x is OwnedTrack => !!x), { now: true })}
@@ -1522,7 +1706,10 @@ function HeldGrid({ list, choosing }: { list: DeskHeld[]; choosing?: Choosing })
 
 type Held = "on" | "off" | "kept";
 
-function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices }) {
+/** A device's own detail under the map. Its keys are out where they're seen, beside its name, as well as in its
+    right-click (the founder, 2026-12-18: "Why don't we have a visible 'action bar' for devices once clicked on? Then it's
+    not ONLY available in right click"). */
+function DeviceDetail({ dev, devices, onRemove }: { dev: DeskDevice; devices: DeskDevices; onRemove: (dev: DeskDevice) => void }) {
   const { shelf } = useDesk();
   const [show, setShow] = useState<Held>("on");
   // what the phones get (the account's one switch) and what's chosen for this one (BUG-898), shown at once and
@@ -1541,6 +1728,12 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
   const only = scope === "selective";
   const switchScope = async (next: PhonesGet) => {
     if (next === scope) return;
+    // choosing what each phone keeps needs what's on it: one that couldn't be read would get nothing (phone-held.ts)
+    const blind = next === "selective" ? devices.phones.find((p) => p.heldUnread) : undefined;
+    if (blind) {
+      setTrouble(cantSee(blind.name));
+      return;
+    }
     const was = scope;
     setScope(next);
     setTrouble(null);
@@ -1602,12 +1795,17 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
   const share = dev.albums != null && total ? Math.min(1, dev.albums / total) : 0;
   return (
     <section className={d.detail} aria-label={dev.name}>
-      <SectionHead name shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} />
+      <div className={d.detailHead}>
+        <SectionHead name shout={dev.name} answer={(dev.name.toLowerCase() === dev.kind.toLowerCase() ? LIGHT_WORD[dev.light] : dev.kind).toLowerCase()} />
+        <Button look="line" tone="danger" onClick={() => onRemove(dev)}>
+          {REMOVE_LABEL}
+        </Button>
+      </div>
       <Stats size="small">
         <Stat label="Albums on it" value={dev.albums != null ? `${dev.albums} of ${total}` : "–"} />
         <Stat label="Status" value={dev.seen === "Active" ? "Connected now" : dev.seen} />
         {only && <Stat label="Chosen" value={String(chosen.size)} />}
-        {keptOff.length > 0 && <Stat label="Kept off" value={String(keptOff.length)} />}
+        {/* kept off is counted once, in the switch below, not as a tile too (the Taste audit, 2026-12-18) */}
       </Stats>
       <div className={d.coverage} aria-hidden="true">
         <i style={{ transform: `scaleX(${share})` }} />
@@ -1631,14 +1829,16 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
           value={show}
           onChange={(v) => v && setShow(v)}
           options={[
-            ["on", `On it · ${dev.held.length}`],
-            ["off", `Not on it · ${notOn.length}`],
+            ["on", dev.heldUnread ? "On it" : `On it · ${dev.held.length}`],
+            ["off", dev.heldUnread ? "Not on it" : `Not on it · ${notOn.length}`],
             ...(keptOff.length ? ([["kept", `Kept off · ${keptOff.length}`]] as Array<[Held, string]>) : []),
           ]}
         />
       </div>
       {trouble ? (
         <p className={d.quiet} role="status">{trouble}</p>
+      ) : dev.heldUnread ? (
+        <p className={d.quiet}>{cantSee(dev.name)}</p>
       ) : only && chosen.size === 0 && show !== "off" ? (
         <p className={d.quiet}>Nothing is chosen for {dev.name}, so it gets nothing new. Choose albums under Not on it.</p>
       ) : only && show === "off" ? (
@@ -1648,18 +1848,20 @@ function DeviceDetail({ dev, devices }: { dev: DeskDevice; devices: DeskDevices 
       ) : show === "kept" ? (
         <p className={d.quiet}>Taken off {dev.name} on the phone. Tap a cover to send it back.</p>
       ) : null}
-      <HeldGrid
-        list={show === "on" ? dev.held : show === "off" ? notOn : keptOff}
-        choosing={
-          show === "kept"
-            ? { chosen: new Set(), onPick: (key) => void sendBack(key), line: (a) => a.artist }
-            : only && show === "off"
-              ? { chosen, onPick: (key) => void pick(key), line: (a, on) => (on ? "On its way" : a.artist) }
-              : only && show === "on"
-                ? { chosen, onPick: (key) => void pick(key), line: (a, on) => (on ? a.artist : "Comes off") }
-                : undefined
-        }
-      />
+      {!dev.heldUnread && (
+        <HeldGrid
+          list={show === "on" ? dev.held : show === "off" ? notOn : keptOff}
+          choosing={
+            show === "kept"
+              ? { chosen: new Set(), onPick: (key) => void sendBack(key), line: (a) => a.artist }
+              : only && show === "off"
+                ? { chosen, onPick: (key) => void pick(key), line: (a, on) => (on ? "On its way" : a.artist) }
+                : only && show === "on"
+                  ? { chosen, onPick: (key) => void pick(key), line: (a, on) => (on ? a.artist : "Comes off") }
+                  : undefined
+          }
+        />
+      )}
     </section>
   );
 }
@@ -1686,22 +1888,72 @@ function OneRow({ min, children }: { min: number; children: ReactNode[] }) {
   );
 }
 
-function MacDetail({ devices }: { devices: DeskDevices }) {
+/** A pile on the Devices map, opened: its ring's every device as a row, newest first. A row's name, a word key, picks the
+    device (its own detail in this place); its right-click is the device's own on the map (Remove device…). */
+function RingList({
+  ring,
+  devices,
+  onPick,
+  onMenu,
+  onRemoveAll,
+}: {
+  ring: Ring;
+  devices: DeskDevices;
+  onPick: (id: string) => void;
+  onMenu: (e: MouseEvent, dev: DeskDevice) => void;
+  onRemoveAll: (ring: Ring, devs: DeskDevice[]) => void;
+}) {
+  const list = devices.phones.filter((p) => ringOf(p) === ring);
+  return (
+    <section className={d.detail} aria-label={RING_HEADS[ring]}>
+      {/* its Remove all… out beside its name, as on the pile's right-click */}
+      <div className={d.detailHead}>
+        <SectionHead shout={RING_HEADS[ring]} answer={list.length === 1 ? "1 device" : `${list.length} devices`} />
+        {list.length > 1 && (
+          <Button look="line" tone="danger" onClick={() => onRemoveAll(ring, list)}>
+            {removeAllLabel(list.length)}
+          </Button>
+        )}
+      </div>
+      <DataTable label={RING_HEADS[ring]} columns={[{ label: "Device", title: true }, "Kind", "Last seen", { label: "Albums", end: true }]}>
+        {list.map((dev) => (
+          <tr key={dev.id} onContextMenu={(e) => onMenu(e, dev)}>
+            <td data-lead>
+              <Button look="word" icon={<Glyph name={dev.glyph} size={ICON.small} />} onClick={() => onPick(dev.id)}>
+                {dev.name}
+              </Button>
+            </td>
+            <td>{dev.kind}</td>
+            <td data-quiet>{seenAgo(dev)}</td>
+            <td data-end>{dev.albums == null ? "–" : dev.albums.toLocaleString()}</td>
+          </tr>
+        ))}
+      </DataTable>
+    </section>
+  );
+}
+
+/** The computer's own detail under the map. Waiting for the cloud (`devices` null: Devices' loading screen), what the window
+    already has is drawn (its name, its folders, its newest records) and the counts only the cloud knows wait as bones. */
+// bones: own slots (waiting, each count a bone in its figure)
+function MacDetail({ devices }: { devices: DeskDevices | null }) {
   const { shelf, mac } = useDesk();
   const menu = useRecordMenu();
   const cm = useMenu();
   const notMain = useNotMain();
   const { showToast } = useShell();
   const added = useMemo(() => [...shelf].filter((a) => a.added).sort((x, y) => (y.added! > x.added! ? 1 : -1)).slice(0, 16), [shelf]);
-  const reachable = devices.phones.filter((p) => p.light === "live").length;
-  if (!devices.mac) return null;
+  const reachable = devices ? devices.phones.filter((p) => p.light === "live").length : 0;
+  const name = devices ? devices.mac?.name : mac?.name;
+  if (!name) return null;
+  const count = (n: () => string) => (devices ? n() : <Bone shape="text" w="3em" />);
   return (
-    <section className={d.detail} aria-label={devices.mac.name}>
+    <section className={d.detail} aria-label={name}>
       {/* the computer is the hub: what it holds and who's connected (never "in sync": with itself?) */}
       {/* the music folder itself, one click away in the computer's own file window (the founder, 2026-11-20),
           in the app on the computer the music lives on */}
       <div className={d.detailHead}>
-        <SectionHead name shout={mac?.name ?? devices.mac.name} answer={notMain ? "main computer" : "this computer"} />
+        <SectionHead name shout={mac?.name ?? name} answer={notMain ? "main computer" : "this computer"} />
         {SIDECAR_SAME_ORIGIN && !notMain && (
           <Button look="line" onClick={() => void revealLibrary().then((ok) => !ok && showToast("Couldn't open your music folder.", { variant: "error" }))} title="Your music folder">
             {revealWord()}
@@ -1709,10 +1961,10 @@ function MacDetail({ devices }: { devices: DeskDevices }) {
         )}
       </div>
       <Stats size="small">
-        <Stat label="Albums" value={String(devices.albumTotal || shelf.length)} />
-        <Stat label="Songs" value={devices.songs.toLocaleString()} />
-        <Stat label="Last sync" value={devices.mac.lastSync ?? mac?.synced ?? "–"} />
-        <Stat label="Connected now" value={`${reachable} of ${devices.phones.length}`} />
+        <Stat label="Albums" value={devices ? String(devices.albumTotal || shelf.length) : String(shelf.length)} />
+        <Stat label="Songs" value={count(() => devices!.songs.toLocaleString())} />
+        <Stat label="Last sync" value={devices ? (devices.mac?.lastSync ?? mac?.synced ?? "–") : (mac?.synced ?? <Bone shape="text" w="3em" />)} />
+        <Stat label="Connected now" value={count(() => `${reachable} of ${devices!.phones.length}`)} />
       </Stats>
       {/* where the music lives (#1163): the Cassette folder, Check for new music, the folders Cassette reads */}
       <div className={d.macFolders}>
@@ -1826,10 +2078,44 @@ function AddMusicRow() {
   );
 }
 
-export function Devices({ devices: given }: { devices: DeskDevices | null }) {
+/**
+ * Devices in its waiting form (devices/loading.tsx, inside the kit's Waiting): what the window already has, drawn as the
+ * page draws it (its head, Add music, the map's rings with this computer in the middle, the computer's own detail), with
+ * what only the cloud knows (the other devices, the counts) waiting in their own slots. Shown only on a Mac that hasn't
+ * opened Devices yet: one that has draws from its copy at once (kept-first.ts).
+ */
+export function DevicesWaiting() {
+  const notMain = useNotMain();
+  const { mac } = useDesk();
+  return (
+    <div className={d.page}>
+      <PageHead title="Devices" />
+      {notMain ? <ThisComputerSettings /> : <AddMusicRow />}
+      <DeviceMap devices={null} hub={mac?.name} selected="mac" onSelect={nothingToDo} />
+      <MacDetail devices={null} />
+    </div>
+  );
+}
+const nothingToDo = () => {};
+
+export function Devices({ devices: page, fresh }: { devices: DeskDevices | null; fresh?: Promise<DeskDevices | null> }) {
+  // this Mac's copy first, the cloud's answer in its place when it comes (kept-first.ts)
+  const given = useKeptFirst(page, fresh);
   const notMain = useNotMain();
   const router = useRouter();
   const [selected, setSelected] = useState("mac");
+  // what a click on the map picked shows under it, brought into sight, the page held still around it
+  const below = useRef<HTMLDivElement>(null);
+  const hold = useSteadyBelow(below);
+  const [picked, setPicked] = useState(0);
+  const pickOnMap = (id: string) => {
+    hold();
+    setSelected(id);
+    setPicked((n) => n + 1);
+  };
+  useEffect(() => {
+    if (picked) bringIntoSight(below.current);
+  }, [picked]);
   // a device removed here leaves the map at once, before the next read confirms it
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const devices = useMemo(() => (given && gone.size ? { ...given, phones: given.phones.filter((p) => !gone.has(p.id)) } : given), [given, gone]);
@@ -1842,12 +2128,26 @@ export function Devices({ devices: given }: { devices: DeskDevices | null }) {
     const done = await askAndRemove(dev);
     if (!done) return;
     if (!done.ok) return showToast(done.message, { variant: "error" });
+    hold();
     setGone((was) => new Set(was).add(dev.id));
     setSelected((was) => (was === dev.id ? "mac" : was));
     showToast(`Removed ${dev.name}`);
     router.refresh();
   };
   const onDeviceMenu = (e: MouseEvent, dev: DeskDevice) => hubMenu.open(e, deviceMenu(dev, (x) => void remove(x)));
+  // a pile's right-click: every device on its ring at once, behind one alert (a reviewer testing many phones)
+  const removeAll = async (ring: Ring, devs: DeskDevice[]) => {
+    // each leaves the map as it goes
+    const done = await askAndRemoveAll(devs, RING_HEADS[ring], { gone: (dev) => setGone((was) => new Set(was).add(dev.id)) });
+    if (!done) return;
+    hold();
+    setSelected((was) => (done.removed.some((x) => x.id === was) || (was === pileKey(ring) && !done.failed.length) ? "mac" : was));
+    if (done.failed.length) showToast(`Removed ${done.removed.length}. ${done.failed.length} didn't go: try again.`, { variant: "error" });
+    else showToast(`Removed ${done.removed.length} devices`);
+    router.refresh();
+  };
+  const onPileMenu = (e: MouseEvent, ring: Ring, devs: DeskDevice[]) => hubMenu.open(e, [{ label: removeAllLabel(devs.length), onSelect: () => void removeAll(ring, devs) }]);
+  const ring = pileOf(selected);
   // the computer's right-click (the founder, 2026-11-23): look for new music now, in every folder
   const onHubMenu = (e: MouseEvent) =>
     hubMenu.open(e, [
@@ -1870,9 +2170,17 @@ export function Devices({ devices: given }: { devices: DeskDevices | null }) {
         <p className={d.quiet}>No devices yet.</p>
       ) : (
         <>
-          <DeviceMap devices={devices} selected={selected} onSelect={setSelected} onHubMenu={onHubMenu} onDeviceMenu={onDeviceMenu} />
+          <DeviceMap devices={devices} selected={selected} onSelect={pickOnMap} onHubMenu={onHubMenu} onDeviceMenu={onDeviceMenu} onPileMenu={onPileMenu} />
           {hubMenu.menu}
-          {pick ? <DeviceDetail dev={pick} devices={devices} /> : <MacDetail devices={devices} />}
+          <div ref={below}>
+            {pick ? (
+              <DeviceDetail dev={pick} devices={devices} onRemove={(dev) => void remove(dev)} />
+            ) : ring !== null ? (
+              <RingList ring={ring} devices={devices} onPick={pickOnMap} onMenu={onDeviceMenu} onRemoveAll={(r, devs) => void removeAll(r, devs)} />
+            ) : (
+              <MacDetail devices={devices} />
+            )}
+          </div>
         </>
       )}
     </div>

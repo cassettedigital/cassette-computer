@@ -24,25 +24,31 @@
  *   fields      the form's fields, as data (with onSubmit, `action` for a form that sends itself as an address, or `post` for one that posts itself to a route): text (each a label or a placeholder, never both, W5), a few lines of the
  *               person's own words, choices as chips, a box to tick, a list of things to take (a purchase's files), the
  *               person check (open sign-up's Turnstile, drawn only when Cloudflare wants a click)
- *   keys        the card's keys, through the one row (ActionRow): an equal pair (Cancel and Sign in), or one key at
- *               its own width (BUG-1147); each says how it gives way (Button `give`)
+ *   keys        the card's keys, as the form would say them: an equal pair (Cancel and Sign in) through the one row
+ *               (ActionRow), or one key. A form's one key is drawn as the arrow inside its last field (below), named
+ *               by its words, so they stay plain words; each key says how it gives way (Button `give`)
  *   links       up to two quiet links under the keys ("Use another account", "Forgot your password?")
  *
- * A card with fields has one centre line, set by the "or": the form's key keeps its own width in the middle at every
- * width, and the links and terms under it are centred too (the founder's A, 2026-12-16: "Let's get that sign in key
- * layout"). A card with no field keeps its keys and links at the left, under its left-set words.
+ * A card with fields sends from inside its last field: the form's one key is the arrow alone in the filled circle, at
+ * the ladder's row step (34), in the field's end after a password's eye, and the links and terms under it start on the
+ * title's edge (the founder's B, 2026-12-18: "Build B", of "a little 'enter' or 'submit' arrow, instead of a full word"
+ * and "the standard eye icon"; it ends the 12-16 A's form key centred under a left-set title). Only the person check
+ * may follow that field (it draws nothing unless Cloudflare wants a click). A form whose last field is something else,
+ * or with two keys, keeps its keys under the fields: one key the fields' width, two an equal pair. A card with no field
+ * keeps its keys and links at the left, under its left-set words.
  *
  * A form with steps is one card per step. Words are plain strings; the parts say so in development when a title or a
  * line runs over its budget (the kit's BUDGET, W2).
  */
 
 import { Fragment, useId, type FormEvent, type InputHTMLAttributes, type ReactElement } from "react";
-import { BUDGET, Tip, ActionRow, Chip, FilterBar } from "@discovery/cassette-kit";
+import { BUDGET, Tip, ActionRow, Chip, FilterBar, Glyph } from "@discovery/cassette-kit";
 import type { AppDevice } from "@/lib/opened-by-app";
 import { ArtistRows, type ArtistRow } from "./ArtistRows";
 import { DISCLOSURES, type DisclosureId, type DisclosurePart } from "@discovery/cassette-kit/words";
-import { buttonClass } from "./Button";
+import { Button, buttonClass } from "./Button";
 import { Field } from "./Field";
+import { SendArrow } from "./SendArrow";
 import { PersonCheck } from "./PersonCheck";
 import { TextArea } from "./TextArea";
 import { useFocus } from "./FocusFrame";
@@ -154,11 +160,12 @@ function Sentence({ parts }: { parts: readonly DisclosurePart[] }) {
   );
 }
 
-/** The card's keys, through the one row: a form's in the middle (`middle`), the other ways in one to a line (`stacked`). */
-function Keys({ keys, middle, stacked }: { keys: ReactElement[]; middle?: boolean; stacked?: boolean }) {
+/** The card's keys, through the one row: the other ways in one to a line (`stacked`); a form's one key that can't sit in
+    its last field the fields' width (`stacked`), its two an equal pair. */
+function Keys({ keys, stacked }: { keys: ReactElement[]; stacked?: boolean }) {
   if (!keys.length) return null;
   return (
-    <ActionRow halves={!stacked} stacked={stacked} middle={middle}>
+    <ActionRow halves={!stacked} stacked={stacked}>
       {keys.map((k, i) => (
         <Fragment key={i}>{k}</Fragment>
       ))}
@@ -166,12 +173,21 @@ function Keys({ keys, middle, stacked }: { keys: ReactElement[]; middle?: boolea
   );
 }
 
+/** The form's key inside its last field: the shared arrow (SendArrow), named by the key's own words. */
+function SendKey({ k }: { k: ReactElement }) {
+  const p = k.props as { children?: unknown; disabled?: boolean; "aria-busy"?: boolean; busy?: boolean };
+  const busy = !!(p["aria-busy"] || p.busy);
+  const name = typeof p.children === "string" ? p.children : "Send";
+  if (process.env.NODE_ENV !== "production" && typeof p.children !== "string") console.error("AuthCard: a form's key names the arrow by its words, so they are plain words.");
+  return <SendArrow name={name} busy={busy} disabled={p.disabled} />;
+}
+
 /**
  * One field, by its kind. A field's error never takes a line of its own under the field (that pushed the keys down):
  * the field is marked (its edge in the danger ink, aria-invalid) and its words go to the card's one home for lines that
  * come and go (`said`, the notice's id).
  */
-function FieldOf({ f, said }: { f: AuthField; said: string }) {
+function FieldOf({ f, said, send }: { f: AuthField; said: string; send?: ReactElement }) {
   switch (f.kind) {
     case "area":
       return <TextArea name={f.name} label={f.label} hideLabel placeholder={f.label} rows={3} value={f.value} onChange={f.onChange} areaProps={{ maxLength: f.max }} />;
@@ -223,11 +239,13 @@ function FieldOf({ f, said }: { f: AuthField; said: string }) {
           autoComplete={f.autoComplete}
           isRequired={f.required}
           reveal={f.reveal}
+          send={send}
           mono={f.mono || f.code}
-          inputClassName={[f.code ? c.code : null, f.error ? c.invalid : null].filter(Boolean).join(" ") || undefined}
+          inputClassName={f.code ? c.code : undefined}
           description={f.hint}
           validationBehavior="aria"
-          inputProps={f.error ? { ...f.input, "aria-invalid": true, "aria-describedby": said } : f.input}
+          isInvalid={f.error ? true : undefined}
+          inputProps={f.error ? { ...f.input, "aria-describedby": said } : f.input}
         />
       );
   }
@@ -265,12 +283,19 @@ export function AuthCard({ subject, title, line, disclosure, tip, notice, anothe
   // the fields, the keys, then any list (a search's results come after the key that finds them)
   const inputs = fields?.filter((f) => f.kind !== "list") ?? [];
   const lists = fields?.filter((f) => f.kind === "list") ?? [];
+  // a form's one key sits inside its last field's end, beside a password's Show (sign in, the pitch password, the email
+  // code, a search). Only the person check may follow that field, as it draws nothing unless Cloudflare wants a click;
+  // a form whose last field is something else (a tick, choices, a few lines), or that has two keys, keeps its keys
+  // under the fields, one the fields' width or two an equal pair
+  const lastText = inputs.findLastIndex((f) => f.kind === undefined || f.kind === "text");
+  const sender = lastText > -1 && keys.length === 1 && inputs.slice(lastText + 1).every((f) => f.kind === "person") ? inputs[lastText] : null;
+  const inside = sender ? <SendKey k={keys[0]} /> : undefined;
   const body = (
     <>
       {inputs.map((f) => (
-        <FieldOf key={f.name} f={f} said={saidId} />
+        <FieldOf key={f.name} f={f} said={saidId} send={f === sender ? inside : undefined} />
       ))}
-      <Keys keys={keys} middle />
+      {inside ? null : <Keys keys={keys} stacked={keys.length === 1} />}
       {home}
       {lists.map((f) => (
         <FieldOf key={f.name} f={f} said={saidId} />

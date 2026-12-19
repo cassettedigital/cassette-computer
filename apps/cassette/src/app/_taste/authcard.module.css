@@ -1,7 +1,8 @@
 /*
  * AuthCard.tsx: the account card, one narrow column on the paper, its words left-aligned. No box, no stripe: the title
- * carries the card. A card with fields has one centre line, set by the "or": the form's key, the terms and the links
- * under it stand in the middle (the founder's A, 2026-12-16); a card with no field keeps them at the left. Its title is sized to the column (the founder's D2 B, 2026-11-22): 40px on a computer,
+ * carries the card. A card with fields sends from inside its last field (the founder's B, 2026-12-18; Field.tsx draws
+ * the arrow in the field's end), and its terms and links start on the title's edge, as a card with no field's keys do.
+ * Its title is sized to the column (the founder's D2 B, 2026-11-22): 40px on a computer,
  * so most titles sit on one line above the keys ("Sign in on this computer?" fills the 420px column at 404px); 30px on
  * a phone.
  */
@@ -73,14 +74,11 @@
   color: var(--ink-2);
   text-wrap: pretty;
 }
-/* a sentence said where the person commits, under the keys (the terms); under a form, on its centre line */
+/* a sentence said where the person commits, under the keys (the terms) */
 .foot {
   margin: -8px 0 0;
   font: var(--t-caption);
   color: var(--ink-3);
-}
-.card[data-fields] .foot {
-  text-align: center;
 }
 
 .card .inline {
@@ -110,18 +108,13 @@
   color: var(--danger);
 }
 
-/* a field with something wrong: its edge in the danger ink (the words are in the notice); the class doubled so it
-   outweighs the field's own edge */
-.card .invalid.invalid {
-  border-color: var(--danger);
-}
 
 .form {
   display: grid;
   gap: 18px;
 }
 /* the keys sit a little apart from the fields above them */
-.form > :not(ul) + [data-halves] {
+.form > :not(ul) + [data-action-row] {
   margin-top: 6px;
 }
 /* the emailed code: the field's own height, its digits a little larger and spaced (beats the field's code look) */
@@ -190,7 +183,7 @@
   color: var(--ink-3);
 }
 
-/* the quiet links under the keys, in the label role, each a 44px touch; under a form, on its centre line. Links here
+/* the quiet links under the keys, in the label role, each a 44px touch, on the title's edge. Links here
    carry the card's class too, so they outweigh the paper's own `.root a` rule whatever order the build loads the sheets
    in */
 .links {
@@ -198,9 +191,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
-}
-.card[data-fields] .links {
-  justify-content: center;
 }
 .card .link {
   display: inline-flex;

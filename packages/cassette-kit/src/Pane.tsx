@@ -5,8 +5,11 @@
  * (Places becomes PaneFrame; Panel becomes Setting rows in PanePage). Every Account place on the website, and the Mac and
  * Windows window's Account, lays itself out in these and nothing else, so a change here is a change in every pane.
  *
- *   PaneWindow   the window: the rail on the left, the pane beside it, both Account's and Admin's (round panes
- *                frame, 2026-12-17: one window drawn once). The rail is 220 to 248 wide (tokens.json layout.rail,
+ *   PaneWindow   the window: the rail on the left, the pane beside it: Account's, Admin's and Studio's (round panes
+ *                frame, 2026-12-17: one window drawn once; Studio's frame, 2026-12-18). Its paper is one colour family:
+ *                the rail and every raised part a step off the website's paper, the inks the paper's own ink (the
+ *                founder, 2026-11-08, "the greys disagreed"). `data-focus` gives the page the whole window (Studio's
+ *                writing screen); a window may lend the rail's column to something else (Studio's open piece). The rail is 220 to 248 wide (tokens.json layout.rail,
  *                railMax); at 760 and under (the layout's first break) it becomes a strip along the top, its places
  *                swiped sideways. It stamps the compact density; `scope` is the website's paper around it and the
  *                kit's follow scope (tokens.kit, tokens.follow), which the window passes in: a kit file importing the
@@ -20,8 +23,9 @@
  *                from the top (the frame's edge: 32, 20 on a phone). The window around it stamps the compact density
  *                (tokens.json's frames). `fill` is the box a window already frames, which keeps its own room.
  *                `pending` steps the page back while the next one is on its way (a click answers at once, BUG-995).
- *   PanePage     a place's page: its PageTitle, its tools at the column's end, a line under it only where the title
- *                can't say it, then its sections, in one column at one measure from the pane's left edge, never
+ *   PanePage     a place's page: a way back over it (`before`), its PageTitle (`name` when the title is a record's or
+ *                an artist's name, printed as written), its tools at the column's end, a line under it only where the
+ *                title can't say it, the switch between its pages (`switcher`, the kit's PageSwitch), then its sections, in one column at one measure from the pane's left edge, never
  *                centred. `wide` is a place of records (shelves, a grid, a table), which runs to the frame's width from
  *                the same edge.
  *   PaneSection  a section: its SectionHead (an end beside it, at the column's end), then its rows.
@@ -171,13 +175,22 @@ export function PaneFrame({ children, fill, pending, ref }: { children: ReactNod
 
 export function PanePage({
   title,
+  name,
+  before,
   tools,
   line,
+  switcher,
   wide,
   children,
 }: {
   /** the place's name; none only while a place is on its way (its skeleton) or where its first part is its head (Search's field) */
   title?: string;
+  /** the title is a name (an artist's, a record's): printed as written, never in the title's capitals */
+  name?: boolean;
+  /** over the title: a way back to where the page came from (the kit's word key) */
+  before?: ReactNode;
+  /** under the title and its line: the switch between this place's pages (PageSwitch) */
+  switcher?: ReactNode;
   /** keys or a switch for the whole page, at the column's end on the title's line */
   tools?: ReactNode;
   /** one sentence under the title, only where the title can't say what the place is for */
@@ -190,11 +203,12 @@ export function PanePage({
   const waiting = useWaiting() && title === undefined;
   return (
     <div className={s.page} data-pane="" data-wide={wide || undefined}>
-      {(title || tools || line || waiting) && (
+      {(title || tools || line || waiting || before || switcher) && (
         <header className={s.head}>
+          {before && <div className={s.before}>{before}</div>}
           <div className={s.titleRow}>
             {title ? (
-              <PageTitle>{title}</PageTitle>
+              <PageTitle name={name}>{title}</PageTitle>
             ) : waiting ? (
               <PageTitle>
                 <Bone shape="text" w="5.5em" />
@@ -205,6 +219,7 @@ export function PanePage({
             {tools && <div className={s.tools}>{tools}</div>}
           </div>
           {line && <p className={s.line}>{line}</p>}
+          {switcher}
         </header>
       )}
       {children}

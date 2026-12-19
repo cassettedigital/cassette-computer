@@ -33,7 +33,7 @@
   background: transparent;
   color: var(--ink-e);
   font: var(--t-body);
-  transition: border-color 0.2s;
+  transition: border-color var(--motion-quick) var(--curve-move);
 }
 .input::placeholder {
   color: var(--ink-3);
@@ -60,30 +60,42 @@
   text-transform: uppercase;
 }
 
-/* a password with its Show key inside the line, at the end */
-.reveal {
+/* a field with keys at its end (a password's Show, the eye; the form's key when the field sends it: an account card's
+   last field, the founder's B, 2026-12-18): the keys sit on the input's own line and edge, which keep its hover, focus
+   ring and danger ink, and the words stop short of them. The eye is bare until pointed at (C-glyph-keys); the form's
+   key stands at the ladder's row step (34, a key at a row's end, tokens.json control.steps.row) whatever the frame */
+.box {
   position: relative;
   display: grid;
 }
-.input.withReveal {
-  padding-right: 84px;
+.input.inBox {
+  padding-right: calc(var(--key-row) + var(--space-8));
 }
-.show {
+.box:has(> .keys > :nth-child(2)) > .input {
+  padding-right: calc(var(--key-row) * 2 + var(--space-12));
+}
+.keys {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--space-4);
   translate: 0 -50%;
-  height: calc(var(--key-action) - 12px);
-  padding: 0 16px;
+  display: flex;
+  gap: var(--space-4);
+}
+.show {
+  display: grid;
+  place-items: center;
+  height: var(--key-row);
+  aspect-ratio: 1;
+  padding: 0;
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;
-  font: var(--t-label);
-  letter-spacing: var(--t-label-track);
-  text-transform: var(--t-label-case);
   color: var(--ink-2);
   cursor: pointer;
-  transition: color 0.2s, background-color 0.2s;
+  transition:
+    color var(--motion-quick) var(--curve-move),
+    background-color var(--motion-quick) var(--curve-move);
 }
 .show:hover {
   color: var(--ink-e);
@@ -92,6 +104,10 @@
 .show:focus-visible {
   outline: none;
   box-shadow: var(--ring);
+}
+.send {
+  --key-action: var(--key-row);
+  display: flex;
 }
 
 .hint {

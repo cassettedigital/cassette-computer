@@ -23,6 +23,8 @@ package main
 
 import (
 	"bufio"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -263,11 +265,14 @@ func landUploadUnder(root, rel string, body io.Reader) (reason string) {
 		return "could not prepare destination: " + err.Error()
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(dest), ".upload-*.part")
+	tmp, note, err := createUploadPart(root, filepath.Dir(dest))
 	if err != nil {
 		return "could not create temp file: " + err.Error()
 	}
 	tmpName := tmp.Name()
+	// Every way out takes the part away; only a part surely gone (or moved into place) forgets its note, so a hub
+	// that stops mid-upload sweeps it at its next start (sweepSendParts, BUG-1398).
+	defer dropSendPart(tmpName, note)
 	// Stream with a hard cap (+1 so we can detect "exceeds cap").
 	n, copyErr := io.Copy(tmp, io.LimitReader(br, maxUploadBytesPerFile+1))
 	syncErr := tmp.Sync()
@@ -305,3 +310,33 @@ func landUploadUnder(root, rel string, body io.Reader) (reason string) {
 	log.Printf("upload: landed %q (%d bytes)", rel, n)
 	return ""
 }
+
+// uploadPartPrefix starts the name of a song on its way in through the drop-in door: hidden, and no kind of music.
+const uploadPartPrefix = ".upload-"
+
+// createUploadPart makes the hidden file a dropped song is written to in dir, before it is moved into place. Into the
+// music folder, a note of it is written first (noteSendPart, as a send's copy has), so a hub that stops mid-upload
+// (a crash, a quit, an update, the power) takes it away at its next start instead of leaving it in the person's album
+// folder for good (BUG-1398, card 1557). A send's waiting place is swept whole at start, so it needs none.
+func createUploadPart(root, dir string) (*os.File, string, error) {
+	var tag [8]byte
+	if _, err := rand.Read(tag[:]); err != nil {
+		return nil, "", err
+	}
+	name := filepath.Join(dir, uploadPartPrefix+hex.EncodeToString(tag[:])+sendPartExt)
+	note := ""
+	if filepath.Clean(root) == filepath.Clean(sidecarMusicDir) {
+		// A note that can't be written never stops a person's song: it only loses the sweep after a stop.
+		var err error
+		if note, err = noteSendPart(name); err != nil {
+			log.Printf("upload: no note for %q, so a stop now would leave it: %v", filepath.Base(name), err)
+		}
+	}
+	f, err := os.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		forgetSendPart(note)
+		return nil, "", err
+	}
+	return f, note, nil
+}
+

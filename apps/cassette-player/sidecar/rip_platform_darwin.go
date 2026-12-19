@@ -163,7 +163,7 @@ func probeDrive() DriveProbe {
 	// Parsing it identifies the disc WITHOUT spinning the drive — so re-detection,
 	// search, and alignment never wake the motor; only the actual rip does. cd-paranoia
 	// stays the fallback for whatever IOKit can't hand us (non-Mac, odd TOCs, CD-TEXT).
-	if toc, ok := tocFromIOKit(); ok {
+	if toc, ok := tocFromIOKitFn(); ok {
 		discID, _ := toc.DiscID()
 		logIOKitTOC(toc, discID)
 		return DriveProbe{
@@ -173,37 +173,17 @@ func probeDrive() DriveProbe {
 			TOC:             toc,
 		}
 	}
-
-	var probe DriveProbe
-	for attempt := 0; attempt <= maxProbeRetries; attempt++ {
-		out, err := exec.Command("cd-paranoia", "-Q").CombinedOutput()
-		text := string(out)
-		// cd-paranoia -Q prints the TOC to stderr and may still exit non-zero; try
-		// to parse regardless, and only classify as a failure if parsing fails.
-		if toc, rawBegins, perr := parseParanoiaTOC(text); perr == nil {
-			discID, _ := toc.DiscID()
-			logTemporaryTOC(text, rawBegins, toc, discID)
-			return DriveProbe{
-				DrivePresent: true, DiscPresent: true,
-				PermissionState: "granted",
-				Message:         "Disc detected.",
-				TOC:             toc,
-			}
-		}
-		probe = classifyDriveFailure(text, err, macOSDriveTruth())
-		// Re-probe only when macOS says a readable disc IS present but cd-paranoia
-		// missed it (a mount/scan race) and it isn't a permission wall. Genuine
-		// "no disc / no drive" returns immediately (no wasted retries).
-		retryable := probe.DiscPresent && probe.PermissionState != "denied"
-		if retryable && attempt < maxProbeRetries {
-			log.Printf("probeDrive: macOS sees a disc but cd-paranoia missed it — re-probing (attempt %d/%d)", attempt+1, maxProbeRetries)
-			time.Sleep(probeRetryDelay)
-			continue
-		}
-		break
-	}
-	return probe
+	// The fallback is the shared, time-limited cd-paranoia -Q loop (rip_helper_limit.go). The Mac has one
+	// drive, so no -d. A failed read is classified WITH macOS's own drive/disc truth, so a scan miss right
+	// after insert never reads as "no drive".
+	return readParanoiaTOC(nil, func(text string, runErr error) DriveProbe {
+		return classifyDriveFailure(text, runErr, macOSDriveTruth())
+	}, "macOS sees a disc")
 }
+
+// tocFromIOKitFn is the IOKit fast path, swappable so a test can reach the cd-paranoia fallback even on a
+// Mac with a disc in the drive.
+var tocFromIOKitFn = tocFromIOKit
 
 // ── Raw track read (cd-paranoia) + macOS CDDA fallback ─────────────────────────
 

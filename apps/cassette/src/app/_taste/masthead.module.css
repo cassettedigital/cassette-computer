@@ -379,6 +379,24 @@
   width: 16px;
   height: 16px;
 }
+/* the search's key at the field's end: the account cards' arrow (SendArrow), the kit's filled key at the ladder's
+   row step (34) in the kit's own colours, drawn here so the kit Button's sheet stays off every page (the founder,
+   2026-12-18: "Move the masthead search onto the arrow too") */
+.mast .send {
+  width: var(--key-row);
+  height: var(--key-row);
+  margin-right: var(--space-4);
+  background: var(--fill);
+  color: var(--bg);
+}
+.mast .send:hover {
+  background: var(--fill-hover);
+  color: var(--bg);
+}
+.mast .send:disabled {
+  background: var(--ink-4);
+  cursor: default;
+}
 /* a key's name, under the pill, when pointed at a moment (never on a touch screen, which has the menu) */
 .key[data-tip]::after {
   content: attr(data-tip);

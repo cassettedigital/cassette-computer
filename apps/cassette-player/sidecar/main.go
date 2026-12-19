@@ -129,6 +129,10 @@ type SidecarState struct {
 	// (Windows), so startup can follow it to a new drive letter (placeLibrary).
 	LibraryDrive   string `json:"libraryDrive,omitempty"`
 	LibraryOnDrive string `json:"libraryOnDrive,omitempty"`
+	// MusicMount is the drive's mount point the Cassette folder at MusicMountFor was last seen on (Linux), so a drive
+	// unmounted under it counts as away, not as an empty folder to fill (music-mount.go).
+	MusicMountFor string `json:"musicMountFor,omitempty"`
+	MusicMount    string `json:"musicMount,omitempty"`
 
 	// MBIDResolutionState caches MusicBrainz lookup outcomes per file so a
 	// repeat resolver pass doesn't re-hit the rate-limited public API.
@@ -571,13 +575,16 @@ func registerWithCassette(token string, body map[string]interface{}) (username, 
 	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", "", err
+		return "", "", &cloudAwayError{err}
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", "", err
+		return "", "", &cloudAwayError{err}
+	}
+	if resp.StatusCode >= 500 {
+		return "", "", &cloudAwayError{fmt.Errorf("cassette API POST /api/player/register → %d", resp.StatusCode)}
 	}
 	if resp.StatusCode == http.StatusConflict {
 		// Another computer is this account's main one (BUG-862): say so in the cloud's own words.
@@ -652,7 +659,7 @@ func registerThisComputer(token string) (string, error) {
 		if errors.As(err, &another) {
 			return "", err
 		}
-		return "", fmt.Errorf("Registration with cassette.digital failed: %v", err)
+		return "", fmt.Errorf("Registration with cassette.digital failed: %w", err)
 	}
 	log.Printf("Setting up Navidrome playback user: %s", username)
 	if err := ensureSubsonicUser(navidromeAdmin, username, password); err != nil {
@@ -1013,6 +1020,7 @@ func main() {
 	startSendSweeps(sendSweepEvery) // sends nobody committed go on a timer too (send-home.go)
 	detectInterruptedRip() // a leftover rip marker means the last rip was killed mid-flight
 	detectSeatedDisc()     // BUG-199: an app restart must not forget a seated disc
+	startDiscWatcher()     // BUG-1551: Windows and Linux notice a disc going in and coming out (the Mac's native app does it there)
 
 	// The opt-in cover backfill (SIDECAR_BACKFILL_COVERS) is retired (BUG-825): it rewrote every folder
 	// cover over the size cap, whoever put it there, and deleted the old file. A cover already in a person's

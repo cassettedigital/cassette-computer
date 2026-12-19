@@ -110,35 +110,12 @@ func (windowsDisc) probeDrive() DriveProbe {
 		}
 	}
 
-	var probe DriveProbe
-	for attempt := 0; attempt <= maxProbeRetries; attempt++ {
-		out, _ := exec.Command(cdParanoiaBin, "-Q", "-d", device).CombinedOutput()
-		text := string(out)
-		// cd-paranoia -Q prints the TOC to stderr and may still exit non-zero; try
-		// to parse regardless, and only classify as a failure if parsing fails.
-		if toc, rawBegins, perr := parseParanoiaTOC(text); perr == nil {
-			discID, _ := toc.DiscID()
-			logTemporaryTOC(text, rawBegins, toc, discID)
-			return DriveProbe{
-				DrivePresent: true, DiscPresent: true,
-				PermissionState: "granted",
-				Message:         "Disc detected.",
-				TOC:             toc,
-			}
-		}
-		probe = classifyWindowsProbeFailure(text)
-		// Media is physically loaded (we confirmed via IOCTL), so a parse miss is a
-		// scan race or a data disc. Re-probe a few times unless it is a permission
-		// wall, mirroring the macOS "disc present but cd-paranoia missed it" retry.
-		retryable := probe.DiscPresent && probe.PermissionState != "denied"
-		if retryable && attempt < maxProbeRetries {
-			log.Printf("probeDrive: media present on %s but cd-paranoia missed the TOC - re-probing (attempt %d/%d)", device, attempt+1, maxProbeRetries)
-			time.Sleep(probeRetryDelay)
-			continue
-		}
-		break
-	}
-	return probe
+	// The shared, time-limited cd-paranoia -Q loop (rip_helper_limit.go): a parse miss with media loaded is
+	// re-probed a few times (a scan race or a data disc), unless it is a permission wall; a stall is
+	// reported at once, never retried.
+	return readParanoiaTOC([]string{"-d", device}, func(text string, _ error) DriveProbe {
+		return classifyWindowsProbeFailure(text)
+	}, "media present on "+device)
 }
 
 // classifyWindowsProbeFailure interprets a failed `cd-paranoia -Q` when media is
@@ -388,7 +365,24 @@ func firstDriveWithMedia(letters []string) string {
 // IOCTL_STORAGE_CHECK_VERIFY2 (FILE_ANY_ACCESS, so a 0-access handle suffices).
 // An empty drive returns ERROR_NOT_READY - a normal "no disc" signal, not a
 // failure to log loudly.
+//
+// The check talks to the drive, and while a disc spins up the class driver can hold it for seconds (BUG-1551).
+// It is asked on every status poll and every watcher tick, so it runs bounded (boundedCheck,
+// rip_helper_limit.go): at most one check per drive at a time, and a caller that would wait past
+// driveMediaCheckLimit gets the drive's last answer instead.
 func driveHasMedia(letter string) bool {
+	return driveMediaChecks.run(letter, driveMediaCheckLimit, func() bool { return driveHasMediaNow(letter) })
+}
+
+var (
+	driveMediaChecks boundedCheck
+	// driveMediaCheckLimit: an answer that takes longer than this is a drive busy spinning up; the status poll
+	// asks every second or so, so it mustn't wait much longer than one poll.
+	driveMediaCheckLimit = 3 * time.Second
+)
+
+// driveHasMediaNow is the check itself, unbounded: only driveHasMedia calls it.
+func driveHasMediaNow(letter string) bool {
 	h, err := openOpticalDevice(letter, 0)
 	if err != nil {
 		return false

@@ -4,7 +4,7 @@
  * a 2px stroke.
  *
  * - The house's own drawings, made for the website (P14): the arrow and out, the masthead's places and menu (compass,
- *   radio, book, signpost, how, devices, leave), check, plus, close, search, the chevron, list, share, help and
+ *   radio, book, signpost, how, devices, leave), check, plus, close, search, the chevron, list, share, help, the eye and
  *   the rest. Radio is the transistor on every surface (D18; the founder, 2026-11-22: "I like the assymetrical radio
  *   more"); the two-reel boombox is retired.
  * - The transport (play, pause, stop, next, previous): the kit's own filled, rounded shapes (SF Symbols on the
@@ -143,6 +143,9 @@ const LUCIDE: Partial<Record<GlyphName, LucideIcon>> = {
   cassette: CassetteTape,
   special: Sparkle,
 };
+
+/** The eye (show and hide): its lids and its pupil, one stroke on the 24 grid. */
+const EYE = "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
 /** The house's own drawings (the website's set, P14), at a 2px stroke on the 24 grid. */
 const line = {
@@ -296,6 +299,10 @@ const HOUSE = {
   muted: <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5" {...line} />,
   list: <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" {...line} />,
   loading: <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" {...line} />,
+  // a password shown or hidden, a password field's Show key (the founder, 2026-12-18: "the standard eye icon"): the eye,
+  // and the eye struck through
+  show: <path d={EYE} {...line} />,
+  hide: <path d={`${EYE}M4 4l16 16`} {...line} />,
   // filled when the thing is kept (a saved station), its outline otherwise (`filled`)
   bookmark: <path d="M18 21 12 17 6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5Z" {...line} />,
 } satisfies Record<string, ReactNode>;

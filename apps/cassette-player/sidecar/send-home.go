@@ -1175,7 +1175,7 @@ func sweepSendParts() {
 		}
 		part := string(raw)
 		base := filepath.Base(part)
-		if !filepath.IsAbs(part) || !strings.HasPrefix(base, sendPartPrefix) || !strings.HasSuffix(base, sendPartExt) {
+		if !filepath.IsAbs(part) || !(strings.HasPrefix(base, sendPartPrefix) || strings.HasPrefix(base, uploadPartPrefix)) || !strings.HasSuffix(base, sendPartExt) {
 			_ = os.Remove(note)
 			continue
 		}
@@ -1270,8 +1270,10 @@ func emptyFolderIn(dir *os.Root, name string, info fs.FileInfo) error {
 var removeName = func(dir *os.Root, name string) error { return dir.Remove(name) }
 
 // removeSpelledIn removes the one file, link or empty folder name from dir by its name as given, else composed, else
-// decomposed (a spelling of one path part is still one path part). Gone already (as the Mac's "._" note goes with its
-// file) is done.
+// decomposed (a spelling of one path part is still one path part), else by a plain name it is first renamed to: macOS's
+// exFAT removes a name only by the spelling it was made with, and a name mixing the two (one accent composed, another
+// not) is neither, while a rename finds it by any (seen on a real exFAT image, 2026-12-16; BUG-1404, card 1567). Gone
+// already (as the Mac's "._" note goes with its file) is done.
 func removeSpelledIn(dir *os.Root, name string) error {
 	err := removeName(dir, name)
 	if err == nil || !errors.Is(err, fs.ErrNotExist) {
@@ -1287,6 +1289,13 @@ func removeSpelledIn(dir *os.Root, name string) error {
 	}
 	if _, serr := dir.Lstat(name); errors.Is(serr, fs.ErrNotExist) {
 		return nil
+	}
+	var tag [8]byte
+	if _, rerr := rand.Read(tag[:]); rerr == nil {
+		plain := ".cassette-gone-" + hex.EncodeToString(tag[:])
+		if dir.Rename(name, plain) == nil {
+			return removeName(dir, plain)
+		}
 	}
 	return err
 }

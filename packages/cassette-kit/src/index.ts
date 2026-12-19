@@ -47,6 +47,7 @@ export { BUDGET } from "./budgets";
 export { pick, pickForMenu, pickHow, NOTHING_PICKED, type Picked, type PickHow } from "./select";
 export { SongTable, ShelfSection, QuickCard, Volume, type SongRow } from "./Desktop";
 export { Segmented } from "./Segmented";
+export { PageSwitch } from "./PageSwitch";
 export { Places, Place, PlaceLine, Stats, Stat, Facts, Fact, Tag, Field, Input, Select, Toggle, Check, Dialog, Panel, Code, type Tone } from "./Pages";
 export { DataTable, type Column } from "./DataTable";
 export { Notice, Note, Toast } from "./Notice";

@@ -1,15 +1,12 @@
 "use client";
 
 /**
- * The parts every Studio page lays itself out with, beside the player kit's own (keys, fields, switches,
- * tables, notes, dialogs: packages/cassette-kit Pages.tsx, which Studio uses as they are, one key size). See
- * studio.module.css for what each looks like.
+ * The parts Studio's pages lay themselves out with, beside the player kit's own (keys, fields, switches,
+ * tables, notes, dialogs: packages/cassette-kit Pages.tsx, which Studio uses as they are, one key size). A page
+ * and its sections are the kit's PanePage and PaneSection, as Account's and Admin's are (Studio's frame,
+ * 2026-12-18). See studio.module.css for what each here looks like.
  *
- *   StudioPage     a page's frame: the kit's heading as its title, tools at the end of the line, one plain
- *                  line under it, an optional switch between pages, then the page. `read` holds it to a
- *                  reading width (pages of words and fields).
- *   StudioSection  a section: the kit's heading (the shout and a quiet aside), keys at its end, then its body.
- *   PageSwitch     the kit's switch as links, for pages that live at their own address (an artist's pages).
+ *   PageSwitch     the kit's PageSwitch, lit by the address (an artist's pages live at their own).
  *   Area           a paragraph box, the kit's field with room for lines.
  *   FileKey        a key that picks a file.
  *   Rows, RowItem  a list held apart by space, a wash under the pointer: a picture, the words, keys at the end.
@@ -22,74 +19,13 @@
 import { useId, useRef, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { usePathname } from "next/navigation";
 import { QuietLink } from "@/app/components/QuietLink";
-import { Bone, Button, SectionHead, PageTitle } from "@discovery/cassette-kit";
+import { Button, PageSwitch as KitPageSwitch } from "@discovery/cassette-kit";
 import s from "./studio.module.css";
 
-// bones: own slots (with no title, the title's line is its bone)
-export function StudioPage({
-  title,
-  line,
-  tools,
-  switcher,
-  before,
-  read,
-  children,
-}: {
-  /** none only in its waiting form (inside the kit's Waiting, Studio's loading.tsx): its title's line is a bone */
-  title?: string;
-  line?: ReactNode;
-  tools?: ReactNode;
-  switcher?: ReactNode;
-  /** above the title: a way back to where the page came from */
-  before?: ReactNode;
-  read?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <div className={s.page} data-measure={read ? "read" : undefined}>
-      <header className={s.head}>
-        {before}
-        <div className={s.headRow}>
-          <PageTitle>{title ?? <Bone shape="text" w="6em" />}</PageTitle>
-          {tools && <div className={s.row}>{tools}</div>}
-        </div>
-        {line && <p className={s.line}>{line}</p>}
-        {switcher}
-      </header>
-      {children}
-    </div>
-  );
-}
-
-export function StudioSection({ title, note, end, children }: { title?: string; note?: string; end?: ReactNode; children?: ReactNode }) {
-  return (
-    <section className={s.section}>
-      {(title || end) && (
-        <div className={s.sectionHead}>
-          {title && <SectionHead shout={title} answer={note} />}
-          {end && <div className={s.row}>{end}</div>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
-/** The kit's switch as links. A page is lit when the address is it, or (with `deep`) anything under it. */
+/** The kit's PageSwitch. A page is lit when the address is it, or (with `deep`) anything under it. */
 export function PageSwitch({ label, items }: { label: string; items: Array<{ href: string; label: string; deep?: boolean }> }) {
   const path = usePathname() ?? "";
-  return (
-    <nav className={s.switch} aria-label={label}>
-      {items.map((it) => {
-        const on = path === it.href || (!!it.deep && path.startsWith(it.href + "/"));
-        return (
-          <QuietLink key={it.href} href={it.href} aria-current={on ? "page" : undefined}>
-            {it.label}
-          </QuietLink>
-        );
-      })}
-    </nav>
-  );
+  return <KitPageSwitch label={label} items={items.map((it) => ({ href: it.href, label: it.label, current: path === it.href || (!!it.deep && path.startsWith(it.href + "/")) }))} />;
 }
 
 export function Area({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

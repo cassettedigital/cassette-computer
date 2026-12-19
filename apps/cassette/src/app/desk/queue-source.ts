@@ -10,7 +10,10 @@
  * name while every song it plays is the named queue's. Songs the window adds to Up Next join the queue only while the song on is
  * one of its own; with nothing on, or a song on that the window didn't start, they make a fresh queue with no name.
  * The name holds only while the song on and everything in the hub's Up Next are its songs, so a queue started on the
- * phone has no name here even when its song on is also in the mix, and Resume falls back to the cloud's row.
+ * phone has no name here even when its song on is also in the mix, and Resume falls back to the cloud's row. Keep
+ * playing's pick is the one exception: it waits at the end of the hub's Up Next from the moment a stretch starts
+ * (keep-playing.tsx), so Resume reads Up Next without it, or every start would lose its name at once and the card
+ * would flash what you started, then go back to the cloud's last play (the founder, 0.5.62-dev.3, 2026-12-18).
  *
  * Kept in memory only: after a reload the window no longer knows the hub's queue (queue-mirror.ts), so a name kept in
  * the browser's storage could only outlive the queue it named (the hostile read, 2026-12-13). No React state: starts.ts
@@ -134,14 +137,22 @@ export function homeHas(home: HomeHolds, playing: string | null | undefined): Re
   };
 }
 
-/** Resume's pick from the window's player as Home holds it (the song on and the hub's Up Next, owned.tsx). */
-export function resumeOf(source: QueueSource | null, player: { track: SongId | null; queue: readonly SongId[] }, home: HomeHolds): ResumePick {
+/** Resume's pick from the window's player as Home holds it (the song on and the hub's Up Next, owned.tsx), with Keep
+    playing's pick at the end of Up Next left out: it was put there by the window, not started by you (keep-playing.tsx's
+    `tail`). Required, so a caller can't forget it. */
+export function resumeOf(
+  source: QueueSource | null,
+  player: { track: SongId | null; queue: readonly SongId[] },
+  home: HomeHolds,
+  keepPlaying: readonly string[],
+): ResumePick {
   const playing = player.track?.subsonicTrackId;
+  const pick = new Set(keepPlaying);
   return resumePick(
     liveFrom(
       source,
       playing,
-      player.queue.map((t) => t.subsonicTrackId),
+      player.queue.map((t) => t.subsonicTrackId).filter((id) => !id || !pick.has(id)),
     ),
     homeHas(home, playing),
   );

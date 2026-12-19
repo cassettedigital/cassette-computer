@@ -46,6 +46,21 @@ button:has(> [data-play-number]) {
 [data-play-disc][data-on="picture"]:hover [data-play-face] {
   scale: 1.06;
 }
+/* the transport's lead key (tokens.json play.lead; board card 1804, the founder, 2026-12-18: "It's a PRIMARY PRIMARY
+   PRIMARY action", "it should feel like it matches the artist color"): whatever is under it, a disc its room's size in
+   the record's colour as the artist's name wears it on this paper (the kit's frames' --pk-tint-text, the taste pages'
+   --accent-ink; the paper's ink where the record has none), its glyph in the paper's own colour; pointed at, it grows on
+   the spring */
+[data-play-disc][data-on="lead"] [data-play-face] {
+  background: var(--play-lead, var(--pk-tint-text, var(--accent-ink, var(--pk-text-primary, var(--ink-e)))));
+  box-shadow: var(--play-lead-drop);
+}
+[data-play-disc][data-on="lead"] [data-play-face] svg {
+  fill: var(--pk-surface-base, var(--bg));
+}
+[data-play-disc][data-on="lead"]:hover [data-play-face] {
+  scale: var(--play-lead-grow);
+}
 /* the press outweighs the picture key's pointed-at grow (a pressed key is pointed at too): every disc names its ground */
 [data-play-disc][data-on]:active [data-play-face] {
   scale: 0.94;

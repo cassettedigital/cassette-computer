@@ -656,6 +656,9 @@ func recomputeStats(state *SidecarState, queriesThisPass int, passDuration time.
 // isSupportedAudio is the audio the hub can WRITE into (MBID tag, embedded art):
 // FLAC and MP3. Everything that writes a person's files gates on this.
 func isSupportedAudio(path string) bool {
+	if macDriveNote(path) {
+		return false
+	}
 	ext := strings.ToLower(extOf(path))
 	return ext == ".flac" || ext == ".mp3"
 }
@@ -664,6 +667,9 @@ func isSupportedAudio(path string) bool {
 // writes beside (no folder cover, no artist photo): Apple's AAC / ALAC files.
 // A MusicBrainz match for one is held in state (see attachHeldMBIDs).
 func isReadOnlyAudio(path string) bool {
+	if macDriveNote(path) {
+		return false
+	}
 	ext := strings.ToLower(extOf(path))
 	return ext == ".m4a" || ext == ".aac"
 }
@@ -674,6 +680,13 @@ func isReadOnlyAudio(path string) bool {
 // BUG-861).
 func matchHeldOnHubSide(path string) bool {
 	return isReadOnlyAudio(path) || errors.Is(songHeld(path), errSongHeld)
+}
+
+// macDriveNote reports whether path names the Mac's own "._" note, the one macOS writes beside every file and folder
+// on a drive with no room for its extended attributes (exFAT, FAT, some network shares): "._01 - Song.flac" is 4 KB of
+// Finder notes, never a song, so no walk of the library may take it for one (BUG-1396, card 1552).
+func macDriveNote(path string) bool {
+	return strings.HasPrefix(filepath.Base(filepath.FromSlash(path)), "._")
 }
 
 // isLibraryAudio is every format the library accepts.

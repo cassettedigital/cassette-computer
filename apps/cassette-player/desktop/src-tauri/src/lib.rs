@@ -25,7 +25,11 @@ use tauri::{Emitter, Manager, RunEvent};
 /// commands are invoked from the webview to pair the device and read the stored
 /// token — the client half of dropping the bundled DB credential.
 mod add_music;
+mod xdg_music;
 mod pairing;
+/// Starting Cassette again on the Mac through the system's launcher, not as a child of the copy that quits.
+#[cfg(target_os = "macos")]
+mod reopen;
 mod update_channel;
 /// What the shell needs from Windows itself (the Windows port, 2026-11-07).
 mod win;
@@ -333,6 +337,20 @@ fn expand_windows_env_tokens(value: &str) -> String {
     out
 }
 
+/// One $NAME in a bundled env value: the process's own, or on Linux the person's music folder for $XDG_MUSIC_DIR,
+/// which their desktop records in a file rather than the environment (xdg_music.rs, BUG-1270).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn posix_env_token(name: &str) -> Result<String, std::env::VarError> {
+    let own = std::env::var(name);
+    #[cfg(target_os = "linux")]
+    if own.is_err() && name == "XDG_MUSIC_DIR" {
+        if let Some(dir) = xdg_music::music_dir() {
+            return Ok(dir);
+        }
+    }
+    own
+}
+
 /// Expand $VAR and ${VAR} tokens (e.g. $HOME) in a bundled env value on Linux
 /// and macOS. Both bundled cassette.env files ship per-user paths as literal
 /// `$HOME` tokens for the exact same reason Windows ships %VAR% tokens: the
@@ -361,7 +379,7 @@ fn expand_posix_env_tokens(value: &str) -> String {
                 return out;
             };
             let name = &braced[..end];
-            match std::env::var(name) {
+            match posix_env_token(name) {
                 Ok(val) if !name.is_empty() => out.push_str(&val),
                 // Not a resolvable var (or an empty ${}): keep the literal token.
                 _ => {
@@ -383,7 +401,7 @@ fn expand_posix_env_tokens(value: &str) -> String {
                 rest = after;
                 continue;
             }
-            match std::env::var(name) {
+            match posix_env_token(name) {
                 Ok(val) => out.push_str(&val),
                 Err(_) => {
                     out.push('$');
@@ -1564,14 +1582,25 @@ fn restart_cassette(app: tauri::AppHandle) {
     relaunch(&app)
 }
 
-/// Quit the whole hub and start the app again: after pairing, so spawn_server hands
-/// the new token to a fresh UI server and the window opens on the normal landing.
-/// app.restart() skips RunEvent::Exit, so reap here or the old sidecar, Navidrome
-/// and audio helper keep holding their ports.
-pub(crate) fn relaunch(app: &tauri::AppHandle) -> ! {
+/// Quit the whole hub and start the app again: after an update, after pairing (so
+/// spawn_server hands the new token to a fresh UI server and the window opens on the
+/// normal landing), and from the window's restart key. Every restart comes through
+/// here. app.restart() on the main thread skips RunEvent::Exit, so reap here or the
+/// old sidecar, Navidrome and audio helper keep holding their ports.
+///
+/// On the Mac the new copy is started by the system's launcher once this one has
+/// ended (reopen.rs): app.restart() starts it as this copy's child, and the Dock then
+/// shows two Cassettes, the old one "Running in Background" (the founder, 2026-12-18).
+/// It returns once the quit is asked for; the process ends on the event loop's exit.
+pub(crate) fn relaunch(app: &tauri::AppHandle) {
     SHUTTING_DOWN.store(true, Ordering::SeqCst);
     if let Some(hub) = app.try_state::<Hub>() {
         reap_hub(&hub);
+    }
+    #[cfg(target_os = "macos")]
+    if reopen::leave_waiter() {
+        app.exit(0);
+        return;
     }
     app.restart()
 }
@@ -1608,7 +1637,10 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
         return Err(e.to_string());
     }
     log_update(&format!("update {version} installed — relaunching"));
-    app.restart();
+    // the hub reaped and the Mac's launcher asked for the new copy, as every restart is (relaunch)
+    relaunch(&app);
+    // never answers on success: the window's pill waits for the app to go (UpdatePill.tsx)
+    std::future::pending::<Result<(), String>>().await
 }
 
 /// The window's own background on the Mac's appearance: the paper the page draws on, the light card stock
@@ -2152,4 +2184,27 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod relaunch_tests {
+    /// Every restart goes through relaunch(): it reaps the hub and, on the Mac, has the launcher start the new copy.
+    /// A bare app.restart() anywhere else brings back the Dock's second "Running in Background" Cassette after an
+    /// update (the founder, 2026-12-18) and, on the main thread, the old hub holding its ports.
+    #[test]
+    fn every_restart_goes_through_relaunch() {
+        let src = include_str!("lib.rs");
+        let body = src.split("mod relaunch_tests").next().unwrap();
+        // code only: the comments that say why may name it
+        let code: String = body.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        let restarts = code.matches(".restart()").count();
+        assert_eq!(restarts, 1, "app.restart() only as relaunch()'s fallback");
+        let at = body.find("pub(crate) fn relaunch(").unwrap();
+        let end = at + body[at..].find("\n}\n").unwrap();
+        assert!(body[at..end].contains("app.restart()"), "the one app.restart() is relaunch()'s fallback");
+        assert!(body[at..end].contains("reopen::leave_waiter()"), "on the Mac, relaunch() has the launcher start the new copy");
+        let install = body.find("async fn install_update(").unwrap();
+        let install_end = install + body[install..].find("\n}\n").unwrap();
+        assert!(body[install..install_end].contains("relaunch(&app)"), "the Update pill's install restarts through relaunch()");
+    }
 }

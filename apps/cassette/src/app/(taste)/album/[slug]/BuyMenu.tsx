@@ -13,14 +13,14 @@
  * that sells both shows under each; by what the store sells, never a guess about this record; the one picked last is
  * kept in this browser beside the store, so someone who buys records on vinyl finds Physical picked on the next record:
  * the founder, 2026-12-17, "if I'm an album buyer ... I'd probably want that to be a sticky experience"), stores with
- * a price first (cheapest first), a line, then the rest A to Z, an order that never reshuffles. Your store
- * wears the lift. Cassette Direct, your own stores (your Stores page, card 1739) and the ones you go to most come first,
+ * a price first (cheapest first), a line, then the rest A to Z, an order that never reshuffles. No row is
+ * lit at rest, yours included (the founder, 2026-12-18: "Drop the Bandcamp highlight"). Cassette Direct, your own stores (your Stores page, card 1739) and the ones you go to most come first,
  * quietly (the founder, 2026-12-17: "it should move to the top of the menu, when available. But we shouldn't make a big
  * show of it"). The list fits what the chips leave, easing between sizes, and scrolls past eight. Its head line
  * ("Every store", or the record a song's cover sells) carries a Tip that says once what's true of every row: each store
  * sets its own price and stock, and on a station's page that part of the spend goes to the station (the founder,
  * 2026-11-25: a footnote "should be a tooltip"). Only a commission stays in sight, at the foot, beside the links that
- * earn it. Drawn and keyed by the shared
+ * earn it, one line with its own "?". Drawn and keyed by the shared
  * menu; this file holds the stores and the memory.
  *
  * Every store's second line is its few words ("New", "Used", "Download") in the store name's mono, then its formats as
@@ -78,16 +78,14 @@ import { countBuyClick, type BuyVia } from "@/lib/buy/click";
 import { leadStore, shownStores, splitYours, type BuyPrefs } from "@/lib/buy/prefs";
 import { noteVisit, oftenCookieValue, oftenStores, readVisits, type Visits } from "@/lib/buy/visits";
 import { useBuyPrefs } from "@/lib/buy/prefs-client";
-import { storeOffered, storeRow } from "@/lib/buy/stores";
+import { storeOffered, storeRow, COMMISSIONS_HELP } from "@/lib/buy/stores";
+import { StoreCopyPicture } from "./StoreCopyPicture";
 import { FOLD_KEY, foldOpen, placeRoughTrade, readFold, type FoldKept } from "@/lib/buy/fold";
-import { storeCopyPicture } from "@/lib/buy/store-copy-picture";
 import type { RtBuy } from "@/lib/affiliates/roughtrade-row";
 import { BUY_STORE_COOKIE } from "./buy";
 import type { BuyOption } from "./types";
 import b from "./buy.module.css";
 import { AsWritten, Say, Glyph, ICON, KeyStates, Marked, MarksLegend, Menu, MenuFold, MenuHead, MenuLine, MenuLink, Tip, TIP_MAX, splitMainClass, type Mark } from "@discovery/cassette-kit";
-import { Picture } from "@discovery/cassette-kit/picture";
-import { pickRung } from "@discovery/cassette-kit/images";
 import { missed } from "@/lib/fetch-missed";
 
 /** What each store sells, by the store (not by this record): the chips narrow by it. */
@@ -116,7 +114,8 @@ const amount = (price: string) => {
   return Number.isFinite(n) ? n : Number.MAX_VALUE;
 };
 
-/** The list eases from its old height to its new one when the chips change what it holds: `before` notes
+/** The list eases from its old height to its new one when the chips change what it holds, or Rough Trade's fold opens or
+ *  closes (buy.module.css .list, on the kit's move): `before` notes
  *  the height a moment before the change, and the new height is measured once the rows have changed. */
 function useFit(dep: unknown) {
   const ref = useRef<HTMLDivElement>(null);
@@ -143,6 +142,9 @@ function useFit(dep: unknown) {
 }
 
 /** The store clicked last, as Buy kept it before visits were counted: read once, as a first visit. */
+/** What the foot's "?" says of commissions: one sentence, the fact and that the price is the same (the /about page's). */
+const COMMISSION = "A store may pay Cassette a small share of what you spend; your price stays the same.";
+
 const KEY = "taste:buy-store";
 /** How many of the stores you go to most lead the menu after your own list. */
 const OFTEN_LEAD = 3;
@@ -350,16 +352,6 @@ function keepFold(v: "open" | "closed") {
   }
 }
 
-/** A store copy's own picture, the one named exception to the ladder (CASSETTE_IMAGES.md, Store copies in Buy): the
- *  store's CDN asked for it at the ladder's width for its 52px frame (bar.css data-store-picture) on this screen. */
-const COPY_FRAME = 52;
-function StoreCopyPicture({ src }: { src: string }) {
-  const [scale, setScale] = useState(2);
-  useEffect(() => setScale(window.devicePixelRatio || 1), []);
-  const at = storeCopyPicture(src, pickRung({ w: COPY_FRAME, h: COPY_FRAME, scale, aspect: 1, fit: "contain" }));
-  return at ? <Picture image={null} original={at} alt="" fit="contain" fill /> : null;
-}
-
 async function checkout(productId: string): Promise<void> {
   try {
     const res = await fetch("/api/creator/checkout", {
@@ -480,13 +472,14 @@ export function BuyMenu({
   // search, where the feed has the record
   const mineRows = withRoughTrade([...(apple ? [...known.filter((o) => o.key !== "apple"), apple] : known), ...(ownBam.bam ? [ownBam.bam] : [])], ownRt.rt);
   const options = asYouSet(song ? songRows(mineRows, recordRows) : mineRows, prefs, amazonHost.host);
-  const fit = useFit(chip);
 
   // Rough Trade's fold (lib/buy/fold.ts): open whenever the record has special copies, unless this person closed it,
   // kept in this browser for every record and read once the page is up
   const [fold, setFold] = useState<FoldKept>(null);
   useEffect(() => setFold(readKeptFold()), []);
+  const fit = useFit(`${chip} ${fold}`);
   const toggleFold = () => {
+    fit.before();
     const next = foldOpen(true, fold) ? "closed" : "open";
     setFold(next);
     keepFold(next);
@@ -640,7 +633,7 @@ export function BuyMenu({
         href={o.href}
         external={leaves(o)}
         sponsored={o.sponsored}
-        chosen={o === lead}
+        chosen={false}
         name={o.store}
         what={<Marked words={o.what} marks={formatMarks(o.formats)} />}
         price={o.price}
@@ -651,8 +644,9 @@ export function BuyMenu({
       />
     );
   };
-  // Rough Trade with special copies: one row that folds, open unless this person closed it; inside, the ordinary
-  // copies' row, then a picture row each special copy (its one word, its format, its anniversary words, its price).
+  // Rough Trade with special copies: one row that folds, open unless this person closed it; inside, a picture row
+  // for each kind of special copy (its one word, its format, its anniversary words, its price), then the ordinary
+  // copies' row with Rough Trade's photo of the standard pressing (the founder, 2026-12-18: "A, the photo").
   // Every one of them is a Rough Trade click, counted as one.
   const roughTradeFold = (o: BuyOption, rt: RtBuy, ofRecord: boolean) => (
     <MenuFold
@@ -663,23 +657,9 @@ export function BuyMenu({
       open={foldOpen(true, fold)}
       onToggle={toggleFold}
       store={o.key}
-      chosen={o === lead}
+      chosen={false}
       hidden={!shows(o)}
     >
-      {rt.plain ? (
-        <MenuLink
-          href={rt.plain.href}
-          external={leaves(o)}
-          sponsored={o.sponsored}
-          chosen={false}
-          name="New"
-          what={<Marked marks={formatMarks(rt.plain.formats)} />}
-          price={rt.plain.price}
-          go="Open"
-          store={o.key}
-          onPick={choose({ ...o, href: rt.plain.href, price: rt.plain.price }, ofRecord)}
-        />
-      ) : null}
       {rt.copies.map((c) => (
         <MenuLink
           key={c.id}
@@ -696,6 +676,21 @@ export function BuyMenu({
           onPick={choose({ ...o, href: c.href, price: c.price }, ofRecord)}
         />
       ))}
+      {rt.plain ? (
+        <MenuLink
+          href={rt.plain.href}
+          external={leaves(o)}
+          sponsored={o.sponsored}
+          chosen={false}
+          picture={rt.plain.picture ? <StoreCopyPicture src={rt.plain.picture} /> : undefined}
+          name="New"
+          what={<Marked marks={formatMarks(rt.plain.formats)} />}
+          price={rt.plain.price}
+          go="Open"
+          store={o.key}
+          onPick={choose({ ...o, href: rt.plain.href, price: rt.plain.price }, ofRecord)}
+        />
+      ) : null}
     </MenuFold>
   );
   const recordRow = (o: BuyOption) => row(o, true);
@@ -785,8 +780,14 @@ export function BuyMenu({
           </>
         ) : null}
       </div>
-      {/* the one line kept in sight: a store link that earns us a commission says so where the links are */}
-      {[...options, ...recordRows].some((o) => o.earns) ? <p className={b.foot}>Some store links may earn Cassette a small commission.</p> : null}
+      {/* the one line kept in sight: a store link that earns us a commission says so where the links are, in one tight
+          line, its "?" saying the rest (the founder, 2026-12-18: "I don't love trying to over-explain something in an
+          area where we can't explain anything whatsoever") */}
+      {[...options, ...recordRows].some((o) => o.earns) ? (
+        <p className={b.foot}>
+          Cassette may earn commissions <Tip say={COMMISSION} label="About commissions" more={{ href: COMMISSIONS_HELP }} />
+        </p>
+      ) : null}
     </>
   );
 

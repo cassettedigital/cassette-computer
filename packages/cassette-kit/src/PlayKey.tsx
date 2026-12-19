@@ -14,6 +14,7 @@
  *   card     the key ending a wide card: On now, Resume, Deep dive, the sure result, the dock (40)
  *   row      the key at a row's end or on a tile's corner (34, the finger's 44 reaching past it unseen)
  *   player   Now Playing's big key (78)
+ *   panel    the website's YouTube panel's key between previous and next, down the right (the action step, 48)
  *   cover    the key in the middle of a picture a press plays, the shared song's arrival (the over-a-cover size, 64)
  *   over     the hover picture over art a click plays: a disc three quarters of the art, at most 64 (tokens.json,
  *            control.overCover); a picture of what the click does, never a key of its own (aria-hidden, no pointer).
@@ -28,6 +29,13 @@
  * station's art, a video's still) takes the paper glass; anything else (`on="calm"`, the default: a card, a row, the
  * player) takes nothing, the triangle alone in the page's ink, a wash of the ink growing in behind it while pointed at.
  *
+ * The transport's lead key (`lead`: the key between previous and next on Now Playing, the Mac and Windows player and the
+ * website's YouTube panel; board card 1804, the founder, 2026-12-18: "It's a PRIMARY PRIMARY PRIMARY action", "it should
+ * feel like it matches the artist color") is the one exception to that question: whatever is under it, it wears a filled
+ * disc its room's size in the record's colour as the artist's name wears it on that paper (--pk-tint-text in the kit's
+ * frames, --accent-ink on the taste pages; the paper's ink where the record has none), its glyph in the paper's own
+ * colour (tokens.json play.lead). The mini players keep the bare triangle ("the more reserved/standard play button").
+ *
  * `state` is this key's music as the player sees it: not docked (idle), loading, playing or paused. A live stream
  * (`live`) stops rather than pauses. A key says what pressing it does, on the website and in the windows alike (the
  * design navigator's call, 2026-11-25): its verb while nothing of it is docked, "Pause" while it plays ("Stop" for a
@@ -36,7 +44,7 @@
  * a press on a station still tuning in stops it, so Stop. What is playing is shown by the orange bars and the lit cover.
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Bone, useWaiting } from "./Bone";
 import { buttonClass, waitingKeyClass } from "./button-class";
 import { Glyph } from "./Glyph";
@@ -48,7 +56,7 @@ import p from "./playkey.module.css";
 /** This key's music, as the player sees it. */
 export type Playing = "idle" | "loading" | "playing" | "paused";
 
-export type PlayJob = "action" | "shelf" | "card" | "row" | "player" | "cover" | "over" | "number";
+export type PlayJob = "action" | "shelf" | "card" | "row" | "player" | "panel" | "cover" | "over" | "number";
 
 /** What lies under a key without words, as the part that places it knows: a picture (a cover, a photo, a station's art,
     a video's still) takes the glass; anything else nothing (tokens.json play, round play). */
@@ -86,7 +94,16 @@ export type PlayKeyProps =
       states?: string[];
     } & Pressed)
   | ({ job: "shelf"; label: string } & Pressed)
-  | ({ job: "card" | "row" | "player"; label: string; on?: PlayGround } & Pressed)
+  | ({
+      job: "card" | "row" | "player" | "panel";
+      label: string;
+      on?: PlayGround;
+      /** The transport's lead key, between previous and next: a disc in the record's colour, whatever is under it. */
+      lead?: boolean;
+      /** The lead key's colour where its host knows the song but its page carries none: the record's colour as its
+          artist's name wears it on this paper (accentVars' --accent-ink). Left out, it reads the page's. */
+      ink?: string;
+    } & Pressed)
   | ({ job: "cover"; label: string } & Pressed)
   | { job: "over"; always?: boolean }
   | { job: "number"; align?: "start" | "end" | "center" };
@@ -222,8 +239,11 @@ export function PlayKey(props: PlayKeyProps): ReactNode {
       </button>
     );
   }
-  // card, row, player and cover: the triangle in its room, glass over a picture, nothing on calm ground
-  const on: PlayGround = props.job === "cover" ? "picture" : (props.on ?? "calm");
+  // card, row, player, panel and cover: the triangle in its room, glass over a picture, nothing on calm ground; the
+  // transport's lead key its disc in the record's colour, whatever is under it
+  const lead = props.job !== "cover" && !!props.lead;
+  const leadInk = props.job !== "cover" && lead ? props.ink : undefined;
+  const on: PlayGround | "lead" = lead ? "lead" : props.job === "cover" ? "picture" : (props.on ?? "calm");
   const loading = busy || state === "loading";
   return (
     <button
@@ -234,6 +254,7 @@ export function PlayKey(props: PlayKeyProps): ReactNode {
       data-on={on}
       data-state={glyph}
       data-busy={loading || undefined}
+      style={leadInk ? ({ "--play-lead": leadInk } as CSSProperties) : undefined}
       aria-label={label}
       aria-pressed={playing}
       aria-busy={loading || undefined}

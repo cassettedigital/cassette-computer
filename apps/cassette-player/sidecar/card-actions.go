@@ -174,7 +174,7 @@ func cardFavoriteWrite(w http.ResponseWriter, r *http.Request) {
 			"cassette_local_id": localID,
 			"mbid":              mbidOrNil(meta),
 			"event_at":          now,
-			"source_device":     "mac",
+			"source_device":     hubDeviceTag(),
 			"track_title":       meta.Title,
 			"artist_name":       meta.Artist,
 			"album_name":        meta.Album,
@@ -252,7 +252,7 @@ func handleCardPlaylistAdd(w http.ResponseWriter, r *http.Request) {
 		"mbid":              mbidOrNil(meta),
 		"position":          float64(time.Now().UnixMilli()), // monotonic-ish append
 		"added_at":          time.Now().UTC().Format(time.RFC3339),
-		"added_by_device":   "mac",
+		"added_by_device":   hubDeviceTag(),
 	}
 	status, _, err := cassetteAPI(http.MethodPost, "/api/sync/playlists/"+playlistID+"/ops",
 		map[string]any{"ops": []any{op}})

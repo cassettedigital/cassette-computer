@@ -135,6 +135,9 @@ export type DeskDevice = {
   keptOff: DeskHeld[];
   /** phones: the library's records chosen for it, by key (what it gets when the account sends only chosen ones, BUG-898) */
   chosen?: string[];
+  /** phones: what's on it couldn't be read this time, so `held` and `keptOff` aren't known (empty) and `albums` is the
+      library's coverage count (phone-held.ts) */
+  heldUnread?: boolean;
   /** phones: what it is registered as ("ios", "android", "usb", "computer"); a corded player is forgotten by the hub too */
   platform?: string | null;
   /** phones: a live sign-in answers for it, so removing it signs it out */

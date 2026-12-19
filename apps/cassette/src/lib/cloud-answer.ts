@@ -39,3 +39,16 @@ export function settle<T>(answer: CloudAnswer<T>, kept: T | null): Settled<T> {
   if (answer.kind === "refused") return { heard: "refused", value: null, offline: false, copy: { drop: true } };
   return { heard: "unreachable", value: kept, offline: kept !== null, copy: null };
 }
+
+/**
+ * Whose the kept copies are, when a page would draw from one first (offline-copies keptCopy): `owner` is the account
+ * the copies are marked as (null: none marked yet), `account` the one signed in now. The same account: serve the copy.
+ * Another: drop every copy and serve none, since a page drawn from it first would show one person's devices and
+ * playlists to another. None marked (a Mac that kept copies before the mark was written): keep them, mark them as the
+ * account signed in, and serve, so a Mac offline right after the update still opens.
+ */
+export function copiesFor(owner: string | null, account: string): { serve: boolean; drop: boolean; mark: boolean } {
+  if (owner === account) return { serve: true, drop: false, mark: false };
+  if (owner === null) return { serve: true, drop: false, mark: true };
+  return { serve: false, drop: true, mark: true };
+}

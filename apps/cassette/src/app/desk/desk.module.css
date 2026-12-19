@@ -1264,9 +1264,11 @@ button.barMode:focus-visible {
   padding: 0;
   list-style: none;
 }
+/* how many it draws at each column count is Home's (QuickGrid's data-two, -three, -four: on-repeat.ts), a short first
+   row, one whole row or two; the sheet shows that many and hides the rest */
 @container taste (width < 864px) {
-  .quickGrid > li:nth-child(n + 5),
-  .quickGrid:not(:has(> li:nth-child(4))) > li:nth-child(n + 3) {
+  .quickGrid[data-two="2"] > li:nth-child(n + 3),
+  .quickGrid[data-two="4"] > li:nth-child(n + 5) {
     display: none;
   }
 }
@@ -1274,8 +1276,9 @@ button.barMode:focus-visible {
   .quickGrid {
     --n: 3;
   }
-  .quickGrid > li:nth-child(n + 7),
-  .quickGrid:not(:has(> li:nth-child(6))) > li:nth-child(n + 4) {
+  .quickGrid[data-three="2"] > li:nth-child(n + 3),
+  .quickGrid[data-three="3"] > li:nth-child(n + 4),
+  .quickGrid[data-three="6"] > li:nth-child(n + 7) {
     display: none;
   }
 }
@@ -1283,8 +1286,9 @@ button.barMode:focus-visible {
   .quickGrid {
     --n: 4;
   }
-  .quickGrid > li:nth-child(n + 9),
-  .quickGrid:not(:has(> li:nth-child(8))) > li:nth-child(n + 5) {
+  .quickGrid[data-four="2"] > li:nth-child(n + 3),
+  .quickGrid[data-four="3"] > li:nth-child(n + 4),
+  .quickGrid[data-four="4"] > li:nth-child(n + 5) {
     display: none;
   }
 }
@@ -1393,8 +1397,10 @@ button.barMode:focus-visible {
    on the ring for when it was last seen, smaller and quieter the further out */
 .rings {
   position: relative;
+  container-type: inline-size;
   width: min(100%, 780px);
-  aspect-ratio: 640 / 360;
+  /* the plan's height, grown for a crowd (device-rings.ts layoutRings) */
+  aspect-ratio: 640 / var(--plan-h, 360);
   margin: 6px 0 30px;
   overflow: hidden;
   border-radius: var(--pk-r-card);
@@ -1406,18 +1412,21 @@ button.barMode:focus-visible {
   width: 100%;
   height: 100%;
 }
-.ringLine {
-  fill: none;
-  stroke: var(--pk-hairline);
-  stroke-width: 1.5;
+/* the bands the devices live in (the founder, 2026-12-18: "bands the devices can live IN"): the nearest the deepest,
+   each further one quieter, the map's own paper a thin line between them; tinted by the words' own colour, so they
+   read in light and in dark alike */
+.band {
+  /* raw washes over kit tokens until the design plan's third wave gives washes their own tokens (the Taste audit, 2026-12-18) */
+  fill: color-mix(in srgb, var(--pk-text-primary) 6%, var(--pk-surface-raised));
+  stroke: var(--pk-surface-raised);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
 }
-.ringLine[data-ring="1"] {
-  stroke: color-mix(in srgb, var(--pk-hairline) 70%, transparent);
-  stroke-width: 1.2;
+.band[data-ring="1"] {
+  fill: color-mix(in srgb, var(--pk-text-primary) 3.5%, var(--pk-surface-raised));
 }
-.ringLine[data-ring="2"] {
-  stroke: color-mix(in srgb, var(--pk-hairline) 45%, transparent);
-  stroke-width: 1;
+.band[data-ring="2"] {
+  fill: color-mix(in srgb, var(--pk-text-primary) 1.8%, var(--pk-surface-raised));
 }
 .ringWord {
   position: absolute;
@@ -1427,13 +1436,17 @@ button.barMode:focus-visible {
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--pk-text-tertiary);
-  translate: 0 -100%;
+  /* its point is the middle of its foot */
+  translate: -50% -100%;
 }
 /* a place on the plan: the tile's middle sits on it, the words hang below */
 .ringAt {
   --tile: 52px;
   position: absolute;
   display: grid;
+  /* one column the node's own width, whatever its words: a line wider than it (the computer's counts) hangs out evenly
+     either side, so the node stays on its point on the plan, waiting or loaded (it stood 7px right with its counts in) */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 4px;
   width: 160px;
@@ -1447,6 +1460,12 @@ button.barMode:focus-visible {
 }
 .ringAt:has(> .ringNode[data-ring="2"]) {
   --tile: 26px;
+}
+/* a narrow window: three on the near ring keep a gap between them (they touched at 985 wide) */
+@container (width < 660px) {
+  .ringAt:has(> .ringNode[data-ring="0"]) {
+    --tile: 46px;
+  }
 }
 .ringNode {
   display: grid;
@@ -1483,12 +1502,20 @@ button.barMode:focus-visible {
 .ringNode:focus-visible {
   outline: none;
 }
+/* a name as wide as its band lets it (device-rings.ts BAND_PX nameW), past that on two lines */
 .ringName {
-  max-width: 160px;
+  max-width: 120px;
   overflow: hidden;
   font: var(--pk-t-row-title);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.ringNode[data-lines="2"] .ringName {
+  display: -webkit-box;
+  white-space: normal;
+  text-wrap: balance;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .ringNode[data-ring="hub"] .ringName {
   max-width: 170px;
@@ -1496,19 +1523,18 @@ button.barMode:focus-visible {
   text-wrap: balance;
 }
 .ringNode[data-ring="1"] .ringName {
+  max-width: 108px;
   font-size: 15px;
 }
 .ringNode[data-ring="2"] .ringName {
+  max-width: 96px;
   font-size: 13.5px;
   color: var(--pk-text-secondary);
 }
-/* the words sit on the map's own colour, so a ring passing behind never runs through them */
 .ringName,
 .ringWhen,
 .ringStat {
   padding-inline: 4px;
-  border-radius: var(--pk-r-small);
-  background: var(--pk-surface-raised);
 }
 .ringWhen,
 .ringStat {
@@ -1523,6 +1549,28 @@ button.barMode:focus-visible {
 }
 .ringNode[data-ring="2"] .ringTile {
   color: var(--pk-text-tertiary);
+}
+/* a ring past what it names: the rest as a pile, two smaller tiles fanned out behind the front one to its right (never
+   up, into the words of the device above it) */
+.ringNode[data-pile] {
+  isolation: isolate;
+}
+/* both behind the tile; the near one, drawn second, over the far one */
+.ringNode[data-pile] .ringTile::before,
+.ringNode[data-pile] .ringTile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--pk-surface-sunken) 44%, var(--pk-surface-raised));
+  scale: 0.72;
+  translate: 13px 0;
+}
+.ringNode[data-pile] .ringTile::after {
+  background: color-mix(in srgb, var(--pk-surface-sunken) 72%, var(--pk-surface-raised));
+  scale: 0.86;
+  translate: 7px 0;
 }
 .nodeLight {
   position: absolute;
@@ -2127,7 +2175,7 @@ button.barMode:focus-visible {
   padding: 0;
   list-style: none;
   color: var(--pk-text-secondary);
-  font: var(--pk-t-body);
+  font: var(--t-line);
   font-size: 16px;
   line-height: 1.45;
 }
@@ -2198,7 +2246,7 @@ button.barMode:focus-visible {
 .firstLine {
   margin: 0;
   color: var(--pk-text-secondary);
-  font: var(--pk-t-body);
+  font: var(--t-line);
   font-size: 17px;
   line-height: 1.45;
 }
@@ -2341,7 +2389,7 @@ button.barMode:focus-visible {
   position: absolute;
   left: 50%;
   bottom: 12px;
-  translate: -50% 4px;
+  translate: -50% 0;
   padding: 6px 12px;
   border-radius: var(--pk-r-pill);
   background: rgba(18, 15, 12, 0.55);
@@ -2350,16 +2398,20 @@ button.barMode:focus-visible {
   color: #fff;
   font: var(--pk-t-mini-title);
   white-space: nowrap;
-  opacity: 0;
+  /* it grows in where it sits, whole, as every key over a cover comes in (tile.module.css): a glass that fades shows the
+     cover sharp through it, then blurs at once (the founder, 2026-12-15: "the blur POPS on"). From nothing on quick's
+     move while it springs from springFrom of its size; going, it shrinks to nothing */
+  scale: var(--motion-spring-from);
+  transform: scale(0);
   transition:
-    opacity 0.18s,
-    translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    scale var(--motion-spring) var(--curve-spring),
+    transform var(--motion-quick) var(--curve-move);
   pointer-events: none;
 }
 .coverPickKey:hover .coverPickHint,
 .coverPickKey[data-focus-visible] .coverPickHint {
-  opacity: 1;
-  translate: -50% 0;
+  scale: 1;
+  transform: none;
 }
 
 /* a station's own mark wherever it stands in for the station: rounded like an app icon (what it's
@@ -2400,7 +2452,7 @@ button.barMode:focus-visible {
 .awayLine {
   margin: 0;
   max-width: 44ch;
-  font: var(--pk-t-body);
+  font: var(--t-line);
   line-height: 1.5;
   color: var(--pk-text-secondary);
 }
@@ -2677,23 +2729,25 @@ button.barMode:focus-visible {
     inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 8%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 0.1),
     0 14px 30px -22px rgb(0 0 0 / 0.6);
-  opacity: 0;
-  translate: 0 -6px;
+  /* hidden, it waits up out of sight, above where it rests; shown, it comes down whole on the even curve and goes back up
+     the same way, never a fade (the founder, 11-17: "I don't want to do a fade. Fades make things feel jankier, not
+     smoother."). Nothing round its glass fades either, so the page under it is blurred from its first frame (12-15: "the
+     blur POPS on"). It is hidden once it is up, so nothing of it rests at the window's top; under reduced motion every
+     move is 0ms, so it is simply there or not */
+  translate: 0 calc(-100% - 4px);
+  visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.2s ease,
-    translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    translate var(--motion-move) var(--curve-move),
+    visibility 0s linear var(--motion-move);
 }
 .pageBar[data-shown] {
-  opacity: 1;
   translate: 0 0;
+  visibility: visible;
   pointer-events: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pageBar {
-    translate: none;
-    transition: opacity 0.15s;
-  }
+  transition:
+    translate var(--motion-move) var(--curve-move),
+    visibility 0s;
 }
 .pageBarArt {
   flex: none;
@@ -2720,6 +2774,10 @@ button.barMode:focus-visible {
   text-overflow: ellipsis;
 }
 .pageBarTitle {
+  /* room for the tails (--pk-drop): the line clips at its box, so its g, y and p keep the face's drop under it and take
+     it back from the margin, and nothing below moves */
+  padding-bottom: var(--pk-drop);
+  margin-bottom: calc(-1 * var(--pk-drop));
   font: var(--pk-t-row-title);
   font-size: 18px;
   /* as its artist writes */

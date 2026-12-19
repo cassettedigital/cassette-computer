@@ -56,6 +56,9 @@ type DriveProbe struct {
 	PermissionState string // "granted" | "denied" | "unknown"
 	Message         string // human-readable, for logs and the panel's prose line
 	TOC             *TOC   // non-nil only when a readable audio CD was parsed
+	// Stalled: the track-list read didn't answer within its limit and was ended (rip_helper_limit.go). A disc is
+	// in the drive and couldn't be read, which is an error with a way forward, never "still reading".
+	Stalled bool
 }
 
 // macTruth is macOS's own answer to "is there a drive / a disc?", independent of

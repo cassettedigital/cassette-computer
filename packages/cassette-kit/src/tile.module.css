@@ -163,6 +163,8 @@
      border box counts inside its height and the margin takes back */
   min-height: calc(var(--hold-caption-grid) * 1.05em + var(--pk-drop));
 }
+/* the line under a tile keeps one line and cuts, in a carousel and a grid: room for a second line would make every
+   carousel a line taller (the founder, 2026-12-18, of whole carousels: "Keep one line", card #1806) */
 .tileLine {
   margin-top: 2px;
   overflow: hidden;

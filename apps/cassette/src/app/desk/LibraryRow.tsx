@@ -5,12 +5,16 @@
  * a file of its own so the state plans draw the real row (library.states.tsx, play-keys.states.tsx) with a stand-in
  * side view, and library-row.test.mjs clicks and focuses it there.
  *
- * By the window's one rule (the founder, 2026-11-06: "things open in the center when you click on the title / word;
- * everything else is just a selection of an asset"): the name opens its page (a station, which has none, is selected),
- * the play symbol at the row's end plays it, and a click anywhere else selects it (the side view shows it): the art's
- * click reaches the whole row (desk.module.css; the founder, 2026-12-15: "I get hover states but I can't actually click
- * on any of these things except to play them"). Focused from the keyboard, the art rings the whole row. Folded to its
- * icons, the art selects. A playlist row takes songs or an album dragged onto it from anywhere in the window (drag.tsx).
+ * These rows are the one place the window's rule bends (the founder, 2026-11-06: "things open in the center when you
+ * click on the title / word; everything else is just a selection of an asset"). Here the name selects too, as a
+ * station's always did (the founder, 2026-12-18, on 0.5.62-dev.3: "Let's just always make that one go to the right
+ * rail, yeah?"): a click anywhere on the row shows it in the side view, and only the play symbol at the row's end does
+ * something else, it plays. The art's click reaches the whole row (desk.module.css; the founder, 2026-12-15: "I get
+ * hover states but I can't actually click on any of these things except to play them"). Opening the page lives in the
+ * row's right-click menu (Sidebar.tsx: "Open the playlist", "Go to the album"; a station has no page). Focused from the
+ * keyboard, the art rings the whole row and the name rings itself. Folded to its icons, the art selects. A playlist row
+ * takes songs or an album dragged onto it from anywhere in the window (drag.tsx). Everywhere else in the window the
+ * name still opens.
  */
 import type { MouseEvent, ReactNode } from "react";
 import { fromGlyph, PlayKey, Waveform, WithNames, type MenuEntry } from "@discovery/cassette-kit";
@@ -25,9 +29,8 @@ export type LibraryItem = {
   kind: LibraryKind;
   title: string;
   line: string;
-  /** what the side view looks into when the row is selected */
+  /** what the side view looks into when the row is selected (anywhere on the row but its play key, its name too) */
   look: Look;
-  open: () => void;
   /** a playlist takes songs dragged out of the side view */
   playlist?: { id: string; name: string };
   art: ReactNode;
@@ -64,7 +67,7 @@ export function LibraryRow({ i, slim, kindWord, onMenu }: { i: LibraryItem; slim
       {!slim && (
         <>
           <span className={d.libText}>
-            <button type="button" className={d.libTitle} onClick={() => (i.kind === "station" ? aside.select(i.look) : i.open())}>
+            <button type="button" className={d.libTitle} onClick={() => aside.select(i.look)}>
               {i.title}
             </button>
             <span className={d.libLine}>

@@ -118,6 +118,43 @@ func linkedRootFor(path string) string {
 // was added, so an empty one is a drive that's away (an unplugged disk's mount point, a sleeping share),
 // not a library someone emptied.
 func linkedFolderHere(path string) bool {
+	v, looking := folderLooks.LoadOrStore(path, &folderLook{done: make(chan struct{})})
+	l := v.(*folderLook)
+	if !looking {
+		goSafe("look at a read folder", func() {
+			defer close(l.done)
+			defer folderLooks.Delete(path)
+			l.here = folderAnswers(path)
+		})
+	}
+	t := time.NewTimer(folderLookTimeout)
+	defer t.Stop()
+	select {
+	case <-l.done:
+		return l.here
+	case <-t.C:
+		log.Printf("folders: %s hasn't answered in %s; counted as away", path, folderLookTimeout)
+		return false
+	}
+}
+
+// A network share that dropped without unmounting can hold a look at it for minutes (macOS SMB), and every sync and
+// the 15-minute look ask whether each read folder is here. So a look gets folderLookTimeout and is counted as away
+// after it; the look itself runs on until the system gives up, one at a time per folder, and anyone asking meanwhile
+// waits on that same look instead of starting another (BUG-1145, card 1167).
+var (
+	folderLookTimeout = 10 * time.Second
+	folderAnswers     = linkedFolderAnswers
+	folderLooks       sync.Map // path → *folderLook under way
+)
+
+type folderLook struct {
+	done chan struct{}
+	here bool
+}
+
+// linkedFolderAnswers is linkedFolderHere's look itself, with no time limit.
+func linkedFolderAnswers(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
 		return false
@@ -138,7 +175,7 @@ func linkedFolderHere(path string) bool {
 // (its drive is unplugged).
 func musicFolderHere() bool {
 	info, err := os.Stat(sidecarMusicDir)
-	return err == nil && info.IsDir()
+	return err == nil && info.IsDir() && !musicMountGone(liveState, sidecarMusicDir)
 }
 
 // awayFolders lists every folder of this library that can't be read right now. Empty when all are here.
@@ -172,10 +209,22 @@ func makeMusicFolder(dir string) error {
 	if info, err := os.Stat(dir); err == nil && info.IsDir() {
 		return nil
 	}
-	if info, err := os.Stat(filepath.Dir(filepath.Clean(dir))); err != nil || !info.IsDir() {
+	parent := filepath.Dir(filepath.Clean(dir))
+	if info, err := os.Stat(parent); (err != nil || !info.IsDir()) && !inHomeItself(parent) {
 		return fmt.Errorf("the place for %q isn't there (is its drive connected?)", dir)
 	}
 	return os.MkdirAll(dir, 0o755)
+}
+
+// inHomeItself reports whether dir sits directly in the person's home folder, as ~/Music does. Home never comes and
+// goes with a drive, so a Music folder missing there (a minimal Linux install makes none) is made, not waited for
+// (BUG-1270, card 1364).
+func inHomeItself(dir string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return false
+	}
+	return realClean(filepath.Dir(dir)) == realClean(home)
 }
 
 // ─── Navidrome's libraries ────────────────────────────────────────────────────
@@ -813,6 +862,20 @@ var (
 // folderMoveActive: the Cassette folder is being moved. Rips and adds wait for it.
 func folderMoveActive() bool { return moveBusy.Load() }
 
+// claimMove marks the Cassette folder as moving, then looks for a rip; claimRip (rip.go) marks a rip, then looks for a
+// move. Each marks itself before it looks, so of a move and a rip asked for at once one always sees the other: before,
+// the move looked for a rip first and marked itself some lines later, and a rip begun in between remade the old
+// folder and landed its album outside the library (BUG-1403, card 1563). False, and nothing marked, when a disc is
+// ripping.
+func claimMove() bool {
+	moveBusy.Store(true)
+	if ripActive.Load() {
+		moveBusy.Store(false)
+		return false
+	}
+	return true
+}
+
 func currentMove() *moveProgress {
 	moveMu.Lock()
 	defer moveMu.Unlock()
@@ -955,8 +1018,13 @@ func handleLibraryFoldersMove(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusConflict, "Music is still arriving. Move the folder when it's in.")
 		return
 	}
-	moveBusy.Store(true)
+	claimed := claimMove()
 	musicGate.Unlock()
+	if !claimed {
+		foldersMu.Unlock()
+		fail(http.StatusConflict, "A disc is ripping. Move the folder when it's done.")
+		return
+	}
 	moveMu.Lock()
 	moveNow = &moveProgress{From: from, To: dest, Phase: "copying"}
 	moveMu.Unlock()

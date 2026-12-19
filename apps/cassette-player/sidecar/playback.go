@@ -551,7 +551,7 @@ func handlePlaybackCover(w http.ResponseWriter, r *http.Request) {
 // startPlayLogger polls the output engine's state and, when the current track
 // crosses the scrobble threshold (~50% played or ~4 min), POSTs one play to the
 // existing /api/sync/plays. The host renders the audio, so the host logs the play,
-// tagged source_device="mac". Keyed on cassette_local_id (computed locally), which
+// tagged with the computer it runs on (hubDeviceTag). Keyed on cassette_local_id (computed locally), which
 // is what the endpoint expects.
 func startPlayLogger() {
 	const scrobbleSeconds = 240.0
@@ -662,7 +662,7 @@ func postPlay(meta queueTrack, st playbackState) error {
 		"played_at":               time.Now().UTC().Format(time.RFC3339),
 		"duration_played_seconds": int(st.PositionSeconds),
 		"completion_ratio":        ratio,
-		"source_device":           "mac",
+		"source_device":           hubDeviceTag(),
 	}
 	payload, err := json.Marshal(map[string]any{"plays": []any{play}})
 	if err != nil {

@@ -40,8 +40,8 @@
   --t-link: 500 12px / 1 var(--f-mono);
   --t-link-track: 0.16em;
   --t-link-case: uppercase;
-  --t-meta: 500 11px / 1.3 var(--f-mono);
-  --t-meta-track: 0.08em;
+  --t-meta: 500 14px / 1.3 var(--f-mono);
+  --t-meta-track: 0.02em;
   --t-poster: 800 clamp(60px, 11cqi, 148px) / 0.86 var(--f-display);
   --t-poster-case: uppercase;
   --t-poster-page: 800 clamp(60px, 10.443vw, 132px) / 0.86 var(--f-display);
@@ -92,7 +92,6 @@
 :global(html[data-surface="app"]) .base {
   --t-label: 500 13px / 1.3 var(--f-mono);
   --t-link: 500 13px / 1 var(--f-mono);
-  --t-meta: 500 13px / 1.3 var(--f-mono);
 }
 
 /* the dark stock: its paper, its ink in four steps, a wash for hover fills and a track for unfilled lines */
@@ -270,12 +269,7 @@
   --cs-radius-md: var(--r-small);
   --cs-radius-lg: var(--r-card);
   --cs-text-body: 17px;
-  --cs-text-meta: 11px;
-  --cs-text-micro: 11px;
+  --cs-text-meta: 14px;
+  --cs-text-micro: 14px;
   --cs-text-title: clamp(24px, 2.6cqi, 36px);
-}
-
-:global(html[data-surface="app"]) .cs {
-  --cs-text-meta: 13px;
-  --cs-text-micro: 13px;
 }

@@ -25,7 +25,7 @@ import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactE
 import { Dock, DockCue, DockExpand, DockKey, DockUpNext } from "./Dock";
 import { albumHref, artistHref } from "./links";
 import { Bars } from "./Bars";
-import { accentVars } from "./colour";
+import { accentVars, useCoverAccent } from "./colour";
 import { usePlayer, useCue, useFrameHooks, useRailHost, type PlayerState } from "./player";
 import { holdInPlace, notePresses, stepMs, useOnPage } from "./hold-in-place";
 import type { Playable } from "./play";
@@ -210,6 +210,13 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
   // a shared song waiting for its first press (wide only: along the top the page keeps it)
   const cued = !track && cue && !cue.started && mode === "rail" ? cue : null;
   const open = !!track || !!cued;
+  // the panel's play key is the transport's lead key (board card 1804, the founder, 2026-12-18: "It's a PRIMARY PRIMARY
+  // PRIMARY action", "it should feel like it matches the artist color"): a disc in the playing song's record colour, in
+  // the panel's own room down the right (48) and the card's along the top (40), the paper's ink while the colour is read
+  // or where the cover has none
+  const songColour = useCoverAccent((track ?? cued?.track)?.cover ?? null);
+  const leadJob = mode === "rail" ? "panel" : "card";
+  const leadInk = (accentVars(songColour) as Record<string, string>)["--accent-ink"];
   // Each ask for the video large is used once: the Dock (mounted on the first play, unmounted on Stop)
   // only sees an ask newer than the last one it acted on, so a later ordinary play never opens large.
   const askedBig = useRef(0);
@@ -282,7 +289,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
       frame={<DockCue videoId={cued.track.videoId} title={cued.track.title} onPlay={cued.start} />}
       title={cued.track.title}
       by={byLine(cued.track)}
-      keys={<PlayKey job="card" state="idle" label={`Play ${cued.track.title}`} onPress={cued.start} />}
+      keys={<PlayKey job={leadJob} lead ink={leadInk} state="idle" label={`Play ${cued.track.title}`} onPress={cued.start} />}
       dismiss={<DockKey glyph="close" label="Close" onClick={cued.dismiss} />}
       listRef={rail.setSlot}
     />
@@ -365,7 +372,7 @@ export function PlayerDock({ rootRef }: { rootRef: RefObject<HTMLDivElement | nu
           upNext ? undefined : (
             <>
               <DockKey glyph="previous" label={history.length ? `Back to ${history[history.length - 1].title}` : "Previous"} onClick={previous} disabled={history.length === 0} />
-              <PlayKey job="card" state={status} label={status === "playing" ? "Pause" : "Play"} onPress={toggle} />
+              <PlayKey job={leadJob} lead ink={leadInk} state={status} label={status === "playing" ? "Pause" : "Play"} onPress={toggle} />
               {queue.length > 0 && <DockKey glyph="next" label={`Next: ${queue[0].title}`} onClick={next} />}
             </>
           )

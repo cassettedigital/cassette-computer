@@ -40,6 +40,9 @@ type TrackRipStatus struct {
 	// local library by recording MBID / cassette-local-id), so the detect card can
 	// show "In your library" instead of "Queued". Set only on the detect preview.
 	InLibrary bool `json:"inLibrary,omitempty"`
+	// Uncorrected marks a track read through macOS's own CD reader after cd-paranoia hung on it: that read has no
+	// error correction, so a scratch can pass into the file unnoticed (BUG-1452, card 1642). Cleared by a fresh read.
+	Uncorrected bool `json:"uncorrected,omitempty"`
 }
 
 // RipCandidate is one scored release in the "confirm" pick-list, serialized for
@@ -312,12 +315,9 @@ func detectSeatedDisc() {
 			return
 		}
 		daDisc.Store(&discTruth{present: true, bsdName: bsd})
-		log.Println("startup: disc already seated — running the insert detect path (BUG-199)")
-		dr, err := detectAndResolve()
-		if err != nil {
-			return // detectAndResolve already published the structured failure state
-		}
-		publishDetected(dr)
+		// Through the one guarded insert detect (rip_disc_watch.go), so this and the disc watcher on Windows and
+		// Linux never read the same disc twice at once.
+		runInsertDetect("startup: disc already seated, running the insert detect path (BUG-199)")
 	}()
 }
 
@@ -435,6 +435,28 @@ func detectAndResolve() (*detectResult, error) {
 			// state and stop. State stays "idle" (not "error") for the expected
 			// no-drive / no-disc / permission-denied cases so the panel shows
 			// guidance rather than a failure.
+			//
+			// A disc that IS in the drive but couldn't be read (the track list
+			// stalled, or never parsed after the re-probes) is an error, never
+			// idle: the window draws "idle with a disc in" as still reading
+			// (desk/disc/look.ts isReading), so idle here left it on "Reading the
+			// disc" for good (BUG-1551). The error state has the way forward:
+			// Try again, Start over, Eject.
+			if probe.Stalled || (probe.DiscPresent && probe.PermissionState != "denied") {
+				// One message for every platform's "in, but unreadable" (Windows and
+				// Linux classify it as "Insert an audio CD", which is wrong with a
+				// disc in the drive).
+				msg := discUnreadableMessage
+				log.Printf("detect: a disc is in the drive but couldn't be read (%s); showing the error state", probe.Message)
+				publishRip(&RipProgress{
+					State:           "error",
+					Message:         msg,
+					DrivePresent:    true,
+					DiscPresent:     true,
+					PermissionState: "granted",
+				})
+				return nil, &DiscDetectError{msg: msg}
+			}
 			publishRip(&RipProgress{
 				State:           "idle",
 				Message:         probe.Message,
@@ -796,6 +818,20 @@ func candidateList(cands []*RipScoredCandidate) []RipCandidate {
 	return out
 }
 
+// claimRip marks a rip as running, then looks for a move of the Cassette folder (claimMove marks a move, then looks for
+// a rip), so a rip and a move asked for at once never both run (BUG-1403, card 1563). False, and nothing marked, when a
+// rip is already running or the folder is moving.
+func claimRip() bool {
+	if !ripActive.CompareAndSwap(false, true) {
+		return false
+	}
+	if folderMoveActive() {
+		ripActive.Store(false)
+		return false
+	}
+	return true
+}
+
 // ── Rip a whole disc ─────────────────────────────────────────────────────────
 
 // runRipJob rips every track of a matched release, then registers them with the
@@ -804,8 +840,15 @@ func candidateList(cands []*RipScoredCandidate) []RipCandidate {
 // CPU overlap instead of alternating idle (Job 2). Serialized via ripMu; safe to
 // call from an HTTP handler goroutine.
 func runRipJob(rel *MatchedRelease) {
-	if !ripActive.CompareAndSwap(false, true) {
-		return // a rip is already running
+	if !claimRip() {
+		// a rip is already running, or the Cassette folder began moving after the rip door looked (BUG-1403)
+		if folderMoveActive() && !ripActive.Load() {
+			prog := matchedProgress(rel, nil)
+			prog.State = "error"
+			prog.Message = "The Cassette folder is moving. Rip the disc when it's done."
+			publishRip(prog)
+		}
+		return
 	}
 	defer ripActive.Store(false)
 	ripStopRequested.Store(false) // fresh rip — clear any prior stop (J4)
@@ -944,7 +987,8 @@ func ripTrackSet(prog *RipProgress, rel *MatchedRelease, indices []int, destDir,
 			}
 			log.Printf("rip: track %d %q recovered via macOS CDDA after cd-paranoia hang (%v)", tr.Position, tr.Title, err)
 		}
-		progUpdate(prog, func() { prog.Tracks[i].Attempts = attempts })
+		uncorrected := err != nil
+		progUpdate(prog, func() { prog.Tracks[i].Attempts = attempts; prog.Tracks[i].Uncorrected = uncorrected })
 		jobs <- encodeJob{idx: i, wav: wav, tr: tr}
 	}
 	close(jobs)
@@ -1240,6 +1284,9 @@ func setTrack(p *RipProgress, i int, state string, attempts int, errMsg string) 
 		return
 	}
 	p.Tracks[i].State = state
+	if state == "ripping" {
+		p.Tracks[i].Uncorrected = false
+	}
 	if attempts >= 0 {
 		p.Tracks[i].Attempts = attempts
 	}
@@ -1275,6 +1322,27 @@ func flacThreads() int {
 	return n
 }
 
+// flacThreadArgs is "-j <n>" for a flac that can encode on several threads (1.4 and later), and nothing for an
+// older one, which refuses the option and fails every rip: Linux uses the system's flac, 1.3 on Ubuntu 22.04 and
+// Mint 21. Asked once, of flac's own help.
+func flacThreadArgs() []string {
+	flacThreadsOnce.Do(func() {
+		out, _ := exec.Command(flacBin, "--help").CombinedOutput()
+		flacCanThread = flacHelpHasThreads(string(out))
+	})
+	if !flacCanThread {
+		return nil
+	}
+	return []string{"-j", fmt.Sprintf("%d", flacThreads())}
+}
+
+var (
+	flacThreadsOnce sync.Once
+	flacCanThread   bool
+)
+
+func flacHelpHasThreads(help string) bool { return strings.Contains(help, "--threads") }
+
 // encodeTagLand encodes a WAV to FLAC, verifies integrity, writes the full tag
 // set, and moves it into the album folder. Lossless throughout — only the
 // compression LEVEL changed (8 → 5): identical decoded samples, much less CPU/
@@ -1285,8 +1353,8 @@ func encodeTagLand(wav string, rel *MatchedRelease, tr RippedTrackMeta, destDir 
 	flacTmp := strings.TrimSuffix(wav, ".wav") + ".flac"
 
 	// encode: level 5 (lossless), multithreaded, overwrite, silent
-	if out, err := exec.Command(flacBin, "-5", "-j", fmt.Sprintf("%d", flacThreads()),
-		"-s", "-f", "-o", flacTmp, wav).CombinedOutput(); err != nil {
+	args := append([]string{"-5"}, flacThreadArgs()...)
+	if out, err := exec.Command(flacBin, append(args, "-s", "-f", "-o", flacTmp, wav)...).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("flac encode: %v: %.200s", err, out)
 	}
 	// verify integrity (still done — it's the brand promise; just no longer on
@@ -1617,6 +1685,12 @@ func handleRipReset(w http.ResponseWriter, r *http.Request) {
 			DiscPresent:     probe.DiscPresent,
 			PermissionState: probe.PermissionState,
 		})
+		// "Start over" (a web button, no body) with the disc still in: read it again from the top, as an insert
+		// would. Left idle, the window draws a disc that's in as still reading, for good (desk/disc/look.ts
+		// isReading, BUG-1551).
+		if body == nil && probe.DiscPresent && probe.PermissionState != "denied" {
+			runInsertDetect("start over with the disc still in, reading it again")
+		}
 	}()
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"ok":true}`))
@@ -1874,8 +1948,12 @@ func handleRipRetryTrack(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "No such track."})
 		return
 	}
-	if !ripActive.CompareAndSwap(false, true) {
+	if folderMoveActive() || !claimRip() {
 		w.WriteHeader(http.StatusConflict)
+		if folderMoveActive() {
+			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "The Cassette folder is moving. Try again when it's done."})
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "alreadyRipping": true, "error": "A rip is already in progress."})
 		return
 	}

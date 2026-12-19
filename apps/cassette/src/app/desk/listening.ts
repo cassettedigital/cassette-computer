@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { aroundNow, onRepeat, type DayPart } from "@/lib/home-shelves/listening";
+import { aroundNow, onRepeat, onRepeatFill, type DayPart } from "@/lib/home-shelves/listening";
 import { useDesk } from "./DeskShell";
 import type { DeskAlbum } from "./types";
 
@@ -32,4 +32,18 @@ export function useListening() {
       aroundNow: around ? { part: around.part, albums: pick(around.keys) } : null,
     };
   }, [shelf, plays, now]);
+}
+
+/** On repeat's lower bars in the window (on-repeat.ts): the records played twice in 30 days, and once in 60, the most
+ *  played lately first, each as this computer holds it. Read at the moment Home was made (its answer's madeAt), the
+ *  clock its records on repeat were read by; none until it arrives. */
+export function useOnRepeatFill(madeAt: string | undefined) {
+  const { shelf, plays } = useDesk();
+  return useMemo(() => {
+    const now = madeAt ? Date.parse(madeAt) : NaN;
+    if (!Number.isFinite(now)) return { firstRow: [], secondRow: [] };
+    const byKey = new Map(shelf.map((a) => [a.key, a]));
+    const pick = (keys: string[]) => keys.flatMap((k) => byKey.get(k) ?? []);
+    return { firstRow: pick(onRepeatFill(plays, now, "firstRow")), secondRow: pick(onRepeatFill(plays, now, "secondRow")) };
+  }, [shelf, plays, madeAt]);
 }

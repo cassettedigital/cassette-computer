@@ -224,7 +224,7 @@ func sendReport(r diagnosticsReport) {
 		"app_version":     buildVersion,
 		"install_id":      installID,
 		"occurred_at":     time.Now().UTC().Format(time.RFC3339),
-		"os_name":         "macos",
+		"os_name":         hubOSName(),
 		"consent": map[string]interface{}{
 			// Auto crash/error reports carry user_consented=false (the locked
 			// opt-out model); a MANUAL user_feedback report is an explicit user

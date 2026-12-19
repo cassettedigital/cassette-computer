@@ -25,7 +25,7 @@
  */
 
 import { Bone } from "./Bone";
-import { Children, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { Children, isValidElement, memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { arrivals, arrive } from "./arrive";
 import { Glyph, ICON } from "./Glyph";
 import { useMenu, type MenuEntry } from "./Menu";
@@ -58,6 +58,26 @@ export type SongRow = {
 // the titles' widths in a waiting table, in the title's own letters (its cell is as wide as its words), so its rows
 // read as a list of songs and not a ruled pad
 const ROW_TITLES = [9, 7, 11, 8, 10, 6, 8.5, 10.5, 7.5, 9.5, 6.5, 10];
+
+/* A long list (a playlist of thousands, every saved song) draws its first rows at once and the rest a batch at a time
+   after, each batch between frames, so it opens as fast as a short one and answers a click while the rest come in. The
+   rest go below the fold: nothing the eye is on moves. Measured 2026-12-18 in the window's playlist page: 2,000 songs
+   froze the page for half a second as they drew, and a click or a drag step redrew every row (70 to 170 ms each on a
+   processor four times slower); now each row is drawn once and again only when its own song, place or marks change. */
+const FIRST_ROWS = 120;
+const MORE_ROWS = 400;
+
+/** What a row does, the same functions for every row and every draw (so a row's memo holds), each reading the table's
+    newest state when it runs. */
+type RowAct = {
+  press: (e: PointerEvent<HTMLDivElement>, i: number) => void;
+  move: (e: PointerEvent<HTMLDivElement>) => void;
+  end: () => void;
+  pick: (e: MouseEvent<HTMLDivElement>, i: number) => void;
+  key: (e: KeyboardEvent<HTMLDivElement>, i: number) => void;
+  menu: (e: MouseEvent<HTMLDivElement>, i: number) => void;
+  play: (i: number) => void;
+};
 
 export function SongTable({
   rows,
@@ -94,8 +114,15 @@ export function SongTable({
       songs arrive where their rows stood. */
   waiting?: number;
 }) {
-  const Link = useKitLink();
   const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
+  const pickedRows = useMemo(() => new Set(picked.rows), [picked.rows]);
+  const [upTo, setUpTo] = useState(() => (rows.length > FIRST_ROWS ? FIRST_ROWS : Infinity));
+  useEffect(() => {
+    if (upTo >= rows.length) return;
+    const t = window.setTimeout(() => startTransition(() => setUpTo((n) => (n + MORE_ROWS >= rows.length ? Infinity : n + MORE_ROWS))), 0);
+    return () => window.clearTimeout(t);
+  }, [upTo, rows.length]);
+  const shown = upTo >= rows.length ? rows : rows.slice(0, upTo);
   // a new list (another record, a playlist reordered) starts with nothing picked
   const listKey = rows.map((r) => r.key).join("\u0000");
   useEffect(() => setPicked(NOTHING_PICKED), [listKey]);
@@ -131,13 +158,20 @@ export function SongTable({
   const press = useRef<{ i: number; x: number; y: number; timer: number } | null>(null);
   // the long press has lifted the row to move it: a slide now moves it, never drags it out
   const lifted = useRef(false);
+  // the first row whose middle is below the pointer (the rows stand in order down the page, so halved each step: a few
+  // rows measured on each move, never every row)
   const dropAtFrom = (y: number) => {
-    const list = Array.from(body.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
-    for (let j = 0; j < list.length; j++) {
-      const r = list[j].getBoundingClientRect();
-      if (y < r.top + r.height / 2) return j;
+    const list = body.current?.querySelectorAll<HTMLElement>("[data-row]");
+    if (!list) return 0;
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const r = list[mid].getBoundingClientRect();
+      if (y < r.top + r.height / 2) hi = mid;
+      else lo = mid + 1;
     }
-    return list.length;
+    return lo;
   };
   const endPress = () => {
     if (press.current) window.clearTimeout(press.current.timer);
@@ -202,6 +236,26 @@ export function SongTable({
     setDragFrom(null);
     setDropAt(null);
   };
+  // each row's handlers, the same for every draw, reading what the table last drew when they run
+  const live = useRef({ onPressStart, onPressMove, onPressEnd, onKey, picked, menu, onPlay, cm });
+  useLayoutEffect(() => {
+    live.current = { onPressStart, onPressMove, onPressEnd, onKey, picked, menu, onPlay, cm };
+  });
+  const [act] = useState<RowAct>(() => ({
+    press: (e, i) => live.current.onPressStart(e, i),
+    move: (e) => live.current.onPressMove(e),
+    end: () => live.current.onPressEnd(),
+    pick: (e, i) => setPicked((was) => pick(was, i, pickHow(e))),
+    key: (e, i) => live.current.onKey(e, i),
+    menu: (e, i) => {
+      const { picked: was, menu: entries, cm: m } = live.current;
+      if (!entries) return;
+      const now = pickForMenu(was, i);
+      setPicked(now);
+      m.open(e, entries(i, now.rows));
+    },
+    play: (i) => live.current.onPlay(i),
+  }));
   return (
     <div className={tb.table} role="grid" aria-multiselectable="true" aria-label={label} data-album={showAlbum || undefined} data-artist={showArtist || undefined} data-look={look} aria-describedby={`${id}-help`}>
       <span id={`${id}-help`} hidden>
@@ -248,100 +302,142 @@ export function SongTable({
               </div>
             ))
           : null}
-        {rows.map((r, i) => (
-          <div
+        {shown.map((r, i) => (
+          <SongTableRow
             key={r.key}
-            role="row"
-            tabIndex={at === i || (at === null && i === 0) ? 0 : -1}
-            data-row={i}
-            aria-selected={picked.rows.includes(i)}
-            data-on={r.playing || undefined}
-            data-dim={!r.playable || undefined}
-            // pointed at, the row shows its play triangle where the number is (the one hover-play)
-            data-play-host={r.playable && !r.playing ? "" : undefined}
-            className={tb.tRow}
-            data-movable={onMove ? "" : undefined}
-            data-drag={dragFrom === i || undefined}
-            data-drop={dragFrom === null ? undefined : dropAt === i ? "before" : dropAt === i + 1 && i === rows.length - 1 ? "after" : undefined}
-            onPointerDown={onMove || dragOut ? (e) => onPressStart(e, i) : undefined}
-            onPointerMove={onMove || dragOut ? onPressMove : undefined}
-            onPointerUp={onMove || dragOut ? onPressEnd : undefined}
-            onPointerCancel={onMove || dragOut ? onPressEnd : undefined}
-            // the row's art and links never start the browser's own drag (it would take the pointer away)
-            onDragStart={dragOut ? (e) => e.preventDefault() : undefined}
-            onClick={(e) => setPicked((was) => pick(was, i, pickHow(e)))}
-            // Shift-click picks a run of rows, not the text between them
-            onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-            onKeyDown={(e) => onKey(e, i)}
-            onContextMenu={
-              menu
-                ? (e) => {
-                    const now = pickForMenu(picked, i);
-                    setPicked(now);
-                    cm.open(e, menu(i, now.rows));
-                  }
-                : undefined
-            }
-          >
-            <span role="gridcell" className={d.tNum}>
-              {r.playing ? (
-                <Waveform live={!!r.live} />
-              ) : (
-                <>
-                  <span className={tb.tIndex}>{i + 1}</span>
-                  {r.playable && (
-                    <button
-                      type="button"
-                      className={tb.tPlay}
-                      tabIndex={-1}
-                      aria-label={`Play ${r.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onPlay(i);
-                      }}
-                    >
-                      <PlayKey job="number" align="center" />
-                    </button>
-                  )}
-                </>
-              )}
-            </span>
-            <span role="gridcell" className={d.tTitle}>
-              {r.art && <span className={d.tArt}>{r.art}</span>}
-              <span className={tb.tTitleText}>{r.title}</span>
-            </span>
-            {showArtist && (
-              <span role="gridcell" className={d.tCell}>
-                {r.artistHref ? (
-                  <Link href={r.artistHref} className={d.tLink} tabIndex={-1}>
-                    {r.artist}
-                  </Link>
-                ) : (
-                  r.artist
-                )}
-              </span>
-            )}
-            {showAlbum && (
-              <span role="gridcell" className={d.tCell}>
-                {r.albumHref ? (
-                  <Link href={r.albumHref} className={d.tLink} tabIndex={-1}>
-                    {r.album}
-                  </Link>
-                ) : (
-                  r.album
-                )}
-              </span>
-            )}
-            <span role="gridcell" className={d.tLen}>
-              {r.length}
-            </span>
-          </div>
+            r={r}
+            i={i}
+            picked={pickedRows.has(i)}
+            tabbable={at === i || (at === null && i === 0)}
+            dragging={dragFrom === i}
+            drop={dragFrom === null ? undefined : dropAt === i ? "before" : dropAt === i + 1 && i === rows.length - 1 ? "after" : undefined}
+            movable={!!onMove}
+            pressable={!!(onMove || dragOut)}
+            dragsOut={!!dragOut}
+            hasMenu={!!menu}
+            showArtist={showArtist}
+            showAlbum={showAlbum}
+            act={act}
+          />
         ))}
       </div>
       {cm.menu}
     </div>
   );
 }
+
+/** One row of the song table, drawn again only when its own song, place or marks change (SongTable keeps the rest). */
+const SongTableRow = memo(function SongTableRow({
+  r,
+  i,
+  picked,
+  tabbable,
+  dragging,
+  drop,
+  movable,
+  pressable,
+  dragsOut,
+  hasMenu,
+  showArtist,
+  showAlbum,
+  act,
+}: {
+  r: SongRow;
+  i: number;
+  picked: boolean;
+  tabbable: boolean;
+  dragging: boolean;
+  drop: "before" | "after" | undefined;
+  movable: boolean;
+  pressable: boolean;
+  dragsOut: boolean;
+  hasMenu: boolean;
+  showArtist: boolean;
+  showAlbum: boolean;
+  act: RowAct;
+}) {
+  const Link = useKitLink();
+  return (
+    <div
+      role="row"
+      tabIndex={tabbable ? 0 : -1}
+      data-row={i}
+      aria-selected={picked}
+      data-on={r.playing || undefined}
+      data-dim={!r.playable || undefined}
+      // pointed at, the row shows its play triangle where the number is (the one hover-play)
+      data-play-host={r.playable && !r.playing ? "" : undefined}
+      className={tb.tRow}
+      data-movable={movable ? "" : undefined}
+      data-drag={dragging || undefined}
+      data-drop={drop}
+      onPointerDown={pressable ? (e) => act.press(e, i) : undefined}
+      onPointerMove={pressable ? act.move : undefined}
+      onPointerUp={pressable ? act.end : undefined}
+      onPointerCancel={pressable ? act.end : undefined}
+      // the row's art and links never start the browser's own drag (it would take the pointer away)
+      onDragStart={dragsOut ? (e) => e.preventDefault() : undefined}
+      onClick={(e) => act.pick(e, i)}
+      // Shift-click picks a run of rows, not the text between them
+      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+      onKeyDown={(e) => act.key(e, i)}
+      onContextMenu={hasMenu ? (e) => act.menu(e, i) : undefined}
+    >
+      <span role="gridcell" className={d.tNum}>
+        {r.playing ? (
+          <Waveform live={!!r.live} />
+        ) : (
+          <>
+            <span className={tb.tIndex}>{i + 1}</span>
+            {r.playable && (
+              <button
+                type="button"
+                className={tb.tPlay}
+                tabIndex={-1}
+                aria-label={`Play ${r.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  act.play(i);
+                }}
+              >
+                <PlayKey job="number" align="center" />
+              </button>
+            )}
+          </>
+        )}
+      </span>
+      <span role="gridcell" className={d.tTitle}>
+        {r.art && <span className={d.tArt}>{r.art}</span>}
+        <span className={tb.tTitleText}>{r.title}</span>
+      </span>
+      {showArtist && (
+        <span role="gridcell" className={d.tCell}>
+          {r.artistHref ? (
+            <Link href={r.artistHref} className={d.tLink} tabIndex={-1}>
+              {r.artist}
+            </Link>
+          ) : (
+            r.artist
+          )}
+        </span>
+      )}
+      {showAlbum && (
+        <span role="gridcell" className={d.tCell}>
+          {r.albumHref ? (
+            <Link href={r.albumHref} className={d.tLink} tabIndex={-1}>
+              {r.album}
+            </Link>
+          ) : (
+            r.album
+          )}
+        </span>
+      )}
+      <span role="gridcell" className={d.tLen}>
+        {r.length}
+      </span>
+    </div>
+  );
+});
 
 /* ── a shelf with paddles ── */
 

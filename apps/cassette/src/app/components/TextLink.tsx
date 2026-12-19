@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * TextLink — the canonical inline link atom (graduated from styleguide-next).
+ * TextLink: the old components kit, kept while its callers move; nothing new uses it. The one link is ArrowLink and
+ * its InlineLink (_taste/Button.tsx). Graduated from styleguide-next.
  *
  * One React Aria Link reskinned through `data-*` state attributes into three
  * voices, so every surface stops hand-rolling its own `.link` CSS:

@@ -90,6 +90,9 @@
 .disc[data-job="player"] {
   --disc: var(--key-player);
 }
+.disc[data-job="panel"] {
+  --disc: var(--key-action);
+}
 .disc[data-job="cover"] {
   --disc: var(--key-over-cover-max);
 }

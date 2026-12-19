@@ -58,13 +58,14 @@ export function disclosureText(id: DisclosureId): string {
 // words that change by surface (W9)
 
 /**
- * Record is the website's word on its keys, headings and search groups; album in the Mac and Windows windows and on
- * the phones (R-record-album, the founder 2026-10-28). Search-facing page titles are left alone.
+ * Album is the word on every surface; record only for the physical thing or the act, a vinyl record, putting a record
+ * on (R-record-album, the founder 2026-12-18, card #1786, replacing the 10-28 split). The website's words move in the
+ * copy round; search-facing page titles are left alone.
  */
 export const RECORD_WORD: Record<Surface, "record" | "album"> = {
-  website: "record",
-  panes: "record",
-  email: "record",
+  website: "album",
+  panes: "album",
+  email: "album",
   "desktop-mac": "album",
   "desktop-windows": "album",
   iphone: "album",

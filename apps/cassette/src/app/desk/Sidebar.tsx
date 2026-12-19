@@ -47,7 +47,7 @@ import { useStartRecord } from "./Player";
 import { useAddToPlaylist, useQueueLines, useRecordMenu } from "./Shelves";
 import { useOnline } from "./network";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
-import { DESK, deskAlbum, deskPlaylist, type OwnedTrack } from "./types";
+import { DESK, deskPlaylist, type OwnedTrack } from "./types";
 import { inDesktopApp, openOutside } from "@/lib/open-outside";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { DiscRow } from "./disc";
@@ -207,7 +207,6 @@ function Library({ slim }: { slim: boolean }) {
       title: p.name,
       line: `${p.songs} ${p.songs === 1 ? "song" : "songs"}`,
       look: { kind: "playlist", id: p.id },
-      open: () => router.push(deskPlaylist(p.id)),
       playlist: { id: p.id, name: p.name },
       art: p.cover ? <Art src={p.cover} sizes="40px" size={40} /> : <WordArt name={p.name} accent="#6B5A44" />,
       on: false,
@@ -235,7 +234,6 @@ function Library({ slim }: { slim: boolean }) {
           title: s.name,
           line: s.kicker,
           look: { kind: "station", slug: s.slug },
-          open: () => (online || on ? radio.toggle(s.slug) : showToast("Radio needs the internet")),
           art: s.image ? <Art src={s.image} sizes="40px" size={40} /> : <WordArt name={s.name} accent={s.accent} />,
           on,
           live: on && radio.status === "playing",
@@ -251,7 +249,6 @@ function Library({ slim }: { slim: boolean }) {
         title: a.title,
         line: a.artist,
         look: { kind: "record", key: a.key },
-        open: () => router.push(deskAlbum(a)),
         art: <Art src={albumCovers(a, 40)} sizes="40px" size={40} />,
         on,
         live: on && playing,

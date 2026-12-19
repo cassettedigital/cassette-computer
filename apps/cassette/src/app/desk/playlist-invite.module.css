@@ -41,7 +41,7 @@
 }
 .words {
   color: var(--pk-text-secondary);
-  font: var(--pk-t-body);
+  font: var(--t-line);
 }
 .words b {
   color: var(--pk-text-primary);

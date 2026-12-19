@@ -67,10 +67,7 @@ import { Bone, useWaiting } from "./Bone";
 import { Alone, Brief } from "./Brief";
 import { Marked, markedWords } from "./Marks";
 
-/** under its key short of room, a panel still lands there, shorter, while it has this much; less, it takes the roomier side */
-const ROOM_MIN = 200;
-/** a list shortened to fit the window keeps at least this much, two rows; past that the page itself has to scroll */
-const LIST_MIN = 96;
+import { LIST_MIN, panelUp } from "./menu-side";
 /** the first thing inside a panel that scrolls on its own: the list that gives up height when the window is short */
 const scrollsIn = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>("*")).find((n) => /auto|scroll/.test(getComputedStyle(n).overflowY)) ?? null;
 
@@ -167,6 +164,8 @@ export function Menu({
   // the panel's own scrolling list (Buy's stores), and its height while whole: shortened when the window hasn't room
   const scroller = useRef<HTMLElement | null>(null);
   const whole = useRef(0);
+  // the side, over or under its key, the panel took as it opened, kept while it stays open (menu-side.ts)
+  const upNow = useRef<boolean | null>(null);
   const focusRef = useRef(focusOnOpen);
   focusRef.current = focusOnOpen;
   // a key over a cover hangs its panel off the page itself, in the browser's top layer (a popover): inside the cover
@@ -195,7 +194,16 @@ export function Menu({
       if (!wrap.current?.contains(at) && !panel.current?.contains(at)) setOpen(false);
     };
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    // while it's open the page says so on its root (data-menu, a count): one row lit at a time, the one holding the
+    // menu, so a song row pointed at meanwhile stays dark (cover-actions.module.css; the founder, 2026-12-18)
+    const root = document.documentElement;
+    root.dataset.menu = String(Number(root.dataset.menu ?? 0) + 1);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      const left = Number(root.dataset.menu ?? 1) - 1;
+      if (left > 0) root.dataset.menu = String(left);
+      else delete root.dataset.menu;
+    };
   }, [open]);
 
   // off the page (a cover's key, a split key): the panel is placed on the window itself, hung from the key's own edge,
@@ -208,6 +216,7 @@ export function Menu({
     if (!open || !page || !el || !key) return;
     scroller.current?.style.removeProperty("max-height");
     scroller.current = null;
+    upNow.current = null;
     let frame = 0;
     // the top layer where the browser has one; elsewhere the panel is fixed to the window from where it sits
     const top = "showPopover" in el;
@@ -244,13 +253,17 @@ export function Menu({
       const below = window.innerHeight - room - (b.bottom + gap);
       const above = b.top - gap - room;
       const list = scroller.current ?? (scroller.current = scrollsIn(el));
-      // short of room both ways a panel with a list to shorten stays under its key, unless under has hardly any room at
-      // all; one with nothing to shorten (a station's Give) keeps the old rule, under unless it fits over
-      const up = h > below && (h <= above || (list !== null && below < ROOM_MIN && above > below));
+      // its list's own height with nothing held back, kept while it's whole, is as tall as it ever grows back to
+      if (list && !list.style.maxHeight) whole.current = list.clientHeight;
+      // the side it opened on it keeps while open, its list giving up height first; it changes side only when that
+      // side can't hold it with its list at two rows, its last row out of reach (menu-side.ts; the founder, 2026-12-18:
+      // "VERY quick to pick a different side ... make it a bit less eager")
+      const least = list ? h - list.clientHeight + Math.min(LIST_MIN, whole.current) : h;
+      const was = upNow.current;
+      const up = panelUp({ was, h, least, below, above, list: list !== null });
+      upNow.current = up;
       const over = h - (up ? above : below);
       if (list) {
-        // its own height with nothing held back, kept while it's whole, is as tall as it ever grows back to
-        if (!list.style.maxHeight) whole.current = list.clientHeight;
         if (over > 0 || list.style.maxHeight) {
           const fit = Math.floor(list.clientHeight - over);
           if (fit >= whole.current) list.style.removeProperty("max-height");
@@ -264,6 +277,8 @@ export function Menu({
       el.style.transformOrigin = `${Math.round((split ? Math.min(Math.max(edge, left), left + w) : b.left + b.width / 2) - left)}px ${up ? "100%" : "0"}`;
       if (up) el.dataset.up = "";
       else delete el.dataset.up;
+      // a change of side is never a jump: it grows out of its key on the new side as it opened
+      if (was !== null && was !== up) regrow(el);
     };
     const soon = () => {
       cancelAnimationFrame(frame);
@@ -279,7 +294,16 @@ export function Menu({
       grows?.disconnect();
       window.removeEventListener("scroll", soon, true);
       window.removeEventListener("resize", soon);
-      if (top && el.matches(":popover-open")) el.hidePopover();
+      // it leaves the top layer once it has gone back into its key (menu.module.css: closing takes the quick move),
+      // unless it opened again meanwhile
+      if (top && el.matches(":popover-open")) {
+        const ms = motionMs(el, "--motion-quick");
+        if (ms)
+          window.setTimeout(() => {
+            if (el.isConnected && el.hidden && el.matches(":popover-open")) el.hidePopover();
+          }, ms);
+        else el.hidePopover();
+      }
     };
   }, [open, page, side]);
 
@@ -459,6 +483,26 @@ export function Menu({
   );
 }
 
+/** One of the kit's motion durations as this element reads it, in ms: 0 for someone who asks for less motion, as
+    system.css stills every one of them. */
+function motionMs(el: HTMLElement, name: string): number {
+  const v = getComputedStyle(el).getPropertyValue(name).trim();
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? (v.endsWith("ms") ? n : n * 1000) : 0;
+}
+
+/** A panel changing side grows out of its key there as it does opening (menu.module.css .panel: in on the quick
+    move, settling on the move), so it never jumps from one side to the other. */
+function regrow(el: HTMLElement) {
+  const fade = motionMs(el, "--motion-quick");
+  const move = motionMs(el, "--motion-move");
+  if (!move || typeof el.animate !== "function") return;
+  const easing = getComputedStyle(el).getPropertyValue("--curve-move").trim() || "ease-out";
+  const from = "up" in el.dataset ? "0 6px" : "0 -6px";
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade, easing });
+  el.animate([{ scale: "0.96", translate: from }, { scale: "1", translate: "0 0" }], { duration: move, easing });
+}
+
 /** The class for a split trigger's main half (the page draws the link itself). */
 export const splitMainClass = m.splitMain;
 
@@ -564,7 +608,7 @@ export function MenuLink({
 }: {
   href: string;
   external: boolean;
-  /** A store copy's own picture leading the row (a special copy in Buy's Rough Trade fold), drawn by the kit's Picture
+  /** A store copy's own picture leading the row (a copy in Buy's Rough Trade fold, special or standard), drawn by the kit's Picture
       at the frame bar.css gives it (data-store-picture), with no shadow: one of the row's words, not an object. */
   picture?: ReactNode;
   sponsored?: boolean;

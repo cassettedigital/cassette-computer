@@ -397,7 +397,7 @@ func pinnedClient(pin string, timeout time.Duration) *http.Client {
 	}
 	tr := &http.Transport{
 		TLSClientConfig:     cfg,
-		DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+		DialContext:         mainDialer(10 * time.Second), // finds a .local name on Linux too (main-name.go)
 		TLSHandshakeTimeout: 10 * time.Second,
 		MaxIdleConnsPerHost: satelliteCopyWorkers + 1,
 	}
@@ -437,7 +437,7 @@ func theMain() (*mainLink, error) {
 		l.base, l.client, l.pinned = "https://"+host, pinnedClient(*me.LanTLSPin, satelliteCopyTimeout), true
 	} else {
 		// A main computer from before the encrypted gateway: plain, as its phones do.
-		l.base, l.client = "http://"+host, &http.Client{Timeout: satelliteCopyTimeout}
+		l.base, l.client = "http://"+host, &http.Client{Timeout: satelliteCopyTimeout, Transport: &http.Transport{DialContext: mainDialer(10 * time.Second)}}
 	}
 	mainLinkV = l
 	return l, nil

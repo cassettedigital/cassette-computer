@@ -39,6 +39,11 @@ export type Store = {
   sells: "physical" | "digital";
   /** Built but held off the site, with why and whose word lifts it: Buy never offers it and no Stores page lists it. */
   held?: string;
+  /** The program a store's link can pay Cassette through, once its tag is set (lib/affiliates). A store whose link can
+   *  earn and has no line here fails stores-pay.test.ts, so it can't pay us without the Help article ("Commissions,
+   *  and you still import the music") naming it: the founder, 2026-12-18, "we should mandate that agents never update
+   *  our affiliate links without double checking our documentation to be transparent about incoming money". */
+  pays?: string;
 };
 
 const defineStores = <T extends Record<string, Store>>(stores: T) => stores;
@@ -47,20 +52,21 @@ const defineStores = <T extends Record<string, Store>>(stores: T) => stores;
 export const STORES = defineStores({
   direct: { name: "Cassette Direct", kind: "artist", sells: "digital" },
   bandcamp: { name: "Bandcamp", kind: "artist", sells: "digital" },
-  amazon: { name: "Amazon", kind: "bigbox", sells: "physical" },
-  bn: { name: "Barnes & Noble", kind: "bigbox", sells: "physical" },
+  amazon: { name: "Amazon", kind: "bigbox", sells: "physical", pays: "Amazon Associates" },
+  bn: { name: "Barnes & Noble", kind: "bigbox", sells: "physical", pays: "Impact, or a hand-made Sovrn link" },
   bam: {
     name: "Books-A-Million",
     kind: "bigbox",
     sells: "physical",
+    pays: "CJ",
     // the founder, 2026-12-18: "let's hold Books a million for now and push with Rough Trade live". Its CJ catalogue
     // carries few of its records (3 of 18 Bon Iver) and some stale stock; the founder wrote to them. Lifted on his word.
     held: "until Books-A-Million's catalogue on CJ is sorted",
   },
-  roughtrade: { name: "Rough Trade", kind: "shops", sells: "physical" },
-  ebay: { name: "eBay", kind: "used", sells: "physical" },
+  roughtrade: { name: "Rough Trade", kind: "shops", sells: "physical", pays: "CJ" },
+  ebay: { name: "eBay", kind: "used", sells: "physical", pays: "eBay Partner Network or Impact" },
   apple: { name: "Apple", kind: "downloads", sells: "digital" },
-  qobuz: { name: "Qobuz", kind: "downloads", sells: "digital" },
+  qobuz: { name: "Qobuz", kind: "downloads", sells: "digital", pays: "Awin" },
 });
 
 export type StoreKey = keyof typeof STORES;
@@ -89,4 +95,33 @@ export function storeGroups(leave: readonly string[] = []): Array<StoreKind & { 
       .map((k) => ({ key: k, name: STORES[k].name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   })).filter((g) => g.stores.length > 0);
+}
+
+/** Where Help says which stores can pay Cassette: the commissions section of "Buying an album from a store"
+ *  (bodies.ts; its fourth section, s3). Buy's foot "?" links here. */
+export const COMMISSIONS_HELP = "/help/buy-from-amazon-stores#s3";
+
+/** "A, B and C", the stores' own names. */
+const namesOf = (keys: readonly StoreKey[]) => {
+  const names = keys.map((k) => STORES[k].name).sort((a, b) => a.localeCompare(b));
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+};
+
+/** Help's commissions paragraph, naming the stores whose links can pay Cassette on this build (payingStores in
+ *  lib/affiliates/physical-stores.ts), so a new partner is named the day its tag goes in. */
+export function commissionWords(paying: readonly StoreKey[]): string {
+  if (!paying.length) {
+    return "No store link in Buy pays Cassette anything today. If a store starts to, it will be named here, and Buy and the site footer will say so; the price you pay would not change.";
+  }
+  return `Some stores in Buy can pay Cassette a small commission when you buy through their link: ${namesOf(paying)}. You pay the store's price either way, and whether a store pays never changes where it sits in the menu. Buy says so at its foot, and so does the site footer.`;
+}
+
+/** Help's list of the stores in Buy, one line a kind in the Stores page's order ("**Used copies**: eBay."), naming the
+ *  stores Buy offers on this build (liveStores in lib/affiliates/physical-stores.ts), so a new store is listed the day
+ *  it goes in. */
+export function storeKindsWords(live: readonly StoreKey[]): string[] {
+  return storeGroups()
+    .map((g) => ({ title: g.title, keys: g.stores.map((s) => s.key).filter((k) => live.includes(k)) }))
+    .filter((g) => g.keys.length > 0)
+    .map((g) => `**${g.title}**: ${namesOf(g.keys)}.`);
 }

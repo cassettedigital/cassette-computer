@@ -93,7 +93,7 @@ button.stBody {
 .stDesc {
   display: -webkit-box;
   overflow: hidden;
-  font: 400 13px/1.35 var(--pk-f-body);
+  font: 400 13px/1.35 var(--pk-f-answer);
   color: var(--pk-text-tertiary);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

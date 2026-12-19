@@ -14,7 +14,6 @@
 package main
 
 import (
-	"os/exec"
 	"strings"
 )
 
@@ -71,9 +70,14 @@ func readCDText() *CDText {
 	// CD probe, and suppress the device/disc-mode banners. Track + CD-TEXT info
 	// (what we want) is still printed. cd-info may exit non-zero yet still print
 	// the table, so we parse the output regardless of the exit code.
-	out, _ := exec.Command(cdInfoBin, "-A", "-I", "-v",
-		"--no-device-info", "--no-disc-mode", "--no-header").CombinedOutput()
-	ct := parseCDText(string(out))
+	//
+	// It runs under discTextReadLimit (rip_helper_limit.go): a stalled read costs only the CD-TEXT, never the
+	// detect. On Windows and Linux it names the drive the disc was seen in (--cdrom-device=), as the other reads
+	// do; otherwise libcdio picks a drive itself.
+	args := append([]string{"-A", "-I", "-v", "--no-device-info", "--no-disc-mode", "--no-header"},
+		discHelperDeviceArgs("--cdrom-device", true)...)
+	out, _ := runDiscHelperFn(discTextReadLimit, cdInfoBin, args...)
+	ct := parseCDText(out)
 	if !ct.HasAny() {
 		return nil
 	}

@@ -428,6 +428,9 @@ const PK = t.play;
   for (const k of ["aspect", "round", "share", "anchor", "line"]) if (!(T3[k] > 0 && T3[k] < 1)) throw new Error(`play.triangle.${k} is a share between 0 and 1`);
   if (T3.round * 2 >= T3.aspect) throw new Error("play.triangle.round leaves no triangle");
   for (const k of ["height", "bar", "gap"]) if (!(PK.pause[k] > 0 && PK.pause[k] <= 1)) throw new Error(`play.pause.${k} is a share of the triangle's height`);
+  if (!PK.lead) throw new Error("tokens.json play.lead is missing (the transport's lead key, card 1804)");
+  for (const k of ["tint", "playing"]) if (!(PK.lead[k] > 0 && PK.lead[k] <= 1)) throw new Error(`play.lead.${k} is a share between 0 and 1`);
+  if (!(PK.lead.grow >= 1 && PK.lead.grow < 1.2)) throw new Error("play.lead.grow is a small grow, 1 to 1.2");
   for (const p of ["light", "dark"]) for (const k of ["wash", "shadow"]) if (!/^#[0-9A-Fa-f]{6}$/.test(PK.glass[p][k].hex) || !(PK.glass[p][k].alpha > 0 && PK.glass[p][k].alpha <= 1)) throw new Error(`play.glass.${p}.${k} is a #rrggbb hex and an alpha`);
 }
 const fx = (v) => String(+v.toFixed(3));
@@ -507,6 +510,8 @@ const playCss = [
   }),
   `  --play-loading-stroke: ${PK.loading.stroke}px;`,
   `  --play-loading-turn: ${PK.loading.turn}ms;`,
+  `  --play-lead-grow: ${PK.lead.grow};`,
+  `  --play-lead-drop: 0 ${PK.lead.shadowY}px ${PK.lead.shadowBlur}px ${PK.lead.shadowSpread}px rgb(${[1, 3, 5].map((i) => parseInt(PK.lead.shadow.hex.slice(i, i + 2), 16)).join(" ")} / ${PK.lead.shadow.alpha});`,
 ];
 const DN = t.density;
 const CR = t.corner;
@@ -643,6 +648,8 @@ const sys = [
   ...Object.keys(M.durations).map((k) => `    --motion-${kebab(k)}: 0ms;`),
   "    --rise-by: 0px;",
   "    --wash-lift: 0ms;",
+  // the ambient wash changes colour at once too (BUG-1530, card #1768); a loading turn keeps its time: at none it would spin without end
+  "    --wash-change: 0ms;",
   "  }",
   "}",
   "",
@@ -825,6 +832,15 @@ sw.push(
   `    public static let hover: CGFloat = ${PK.hover}`,
   `    public static let loadingStroke: CGFloat = ${PK.loading.stroke}`,
   `    public static let loadingTurn: Double = ${swNum(PK.loading.turn / 1000)}`,
+  "    /// The transport's lead key (play.lead, card 1804): the record's colour on a disc its room's size, Apple's glass tinted with it at `tint`.",
+  "    public enum Lead {",
+  `      public static let grow: CGFloat = ${PK.lead.grow}`,
+  `      public static let tint: CGFloat = ${PK.lead.tint}`,
+  `      public static let shadowY: CGFloat = ${PK.lead.shadowY}`,
+  `      public static let shadowBlur: CGFloat = ${PK.lead.shadowBlur}`,
+  `      public static let shadowAlpha: CGFloat = ${PK.lead.shadow.alpha}`,
+  `      public static let shadowHex = "${PK.lead.shadow.hex}"`,
+  "    }",
   `    public static let roomPath = "${PLAY_ROOM.play}"`,
   `    public static let roomPausePath = "${PLAY_ROOM.pause}"`,
   `    public static let roomStopPath = "${PLAY_ROOM.stop}"`,
@@ -942,6 +958,15 @@ kt.push(
   `        const val hover: Float = ${PK.hover}f`,
   `        const val loadingStroke: Float = ${PK.loading.stroke}f`,
   `        const val loadingTurnMs: Int = ${PK.loading.turn}`,
+  "        /** The transport's lead key (play.lead, card 1804): the record's colour on a disc its room's size; Material's filled key, round while paused, its corners `playing` of its side while it plays. */",
+  "        object Lead {",
+  `            const val grow: Float = ${PK.lead.grow}f`,
+  `            const val playing: Float = ${PK.lead.playing}f`,
+  `            const val shadowY: Float = ${PK.lead.shadowY}f`,
+  `            const val shadowBlur: Float = ${PK.lead.shadowBlur}f`,
+  `            const val shadowAlpha: Float = ${PK.lead.shadow.alpha}f`,
+  `            const val shadowHex: String = "${PK.lead.shadow.hex}"`,
+  "        }",
   `        const val roomPath: String = "${PLAY_ROOM.play}"`,
   `        const val roomPausePath: String = "${PLAY_ROOM.pause}"`,
   `        const val roomStopPath: String = "${PLAY_ROOM.stop}"`,
@@ -1204,6 +1229,8 @@ put(`${FORK}/CassetteKitTokens.swift`, sw.join("\n"));
   light.push(`    <item name="kit_play_hover" format="float" type="dimen">${num(PK.hover)}</item>`);
   light.push(`    <dimen name="kit_play_glass_blur">${num(PG.blur)}dp</dimen>`);
   light.push(`    <dimen name="kit_play_loading_stroke">${num(PK.loading.stroke)}dp</dimen>`);
+  light.push(`    <item name="kit_play_lead_grow" format="float" type="dimen">${num(PK.lead.grow)}</item>`);
+  light.push(`    <item name="kit_play_lead_playing" format="float" type="dimen">${num(PK.lead.playing)}</item>`);
   for (const [list, p] of [[light, "light"], [dark, "dark"]]) {
     list.push(`    <color name="kit_play_glass_wash">${argb(PG[p].wash)}</color>`);
     list.push(`    <color name="kit_play_glass_shadow">${argb(PG[p].shadow)}</color>`);

@@ -106,7 +106,6 @@ pub fn clear_device_token(#[allow(unused)] app: tauri::AppHandle) -> Result<(), 
     }
     #[cfg(not(debug_assertions))]
     crate::relaunch(&app);
-    #[allow(unreachable_code)]
     Ok(())
 }
 
@@ -176,7 +175,6 @@ pub async fn begin_pairing(app: tauri::AppHandle, base_url: String) -> Result<()
     // signed in. A dev build runs on the dev server's session and stays put.
     #[cfg(not(debug_assertions))]
     crate::relaunch(&app);
-    #[allow(unreachable_code)]
     Ok(())
 }
 

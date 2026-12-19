@@ -10,10 +10,13 @@
  *   2. The person comes off any sale they bought; the sale itself stays for the artist's accounts and tax.
  *   3. The account is erased to a tombstone: name, email, photo and username gone, deletedAt set,
  *      sessionVersion moved on. The email becomes one nobody can sign in with.
- *   4. The website's own ways in go: the password, and the link to their Google account (which holds what
- *      Google sent about them, and would otherwise sign a later Google sign-in straight back into the
- *      tombstone).
- *   5. The pictures they uploaded as their account picture (their own folder of the store, avatars/<id>/) are
+ *   4. Apple is told to revoke the tokens it gave us at their Sign in with Apple (App Store rule 5.1.1(v),
+ *      lib/apple-revoke.ts). Never fatal: Apple refusing or not answering sets that row aside for the weekly
+ *      retry and is logged; the delete goes on.
+ *   5. The website's own ways in go: the password, and the links to their Google and Apple accounts (which hold
+ *      what each sent about them, and would otherwise sign a later Google or Apple sign-in straight back into the
+ *      tombstone). Apple's go only after step 4 has had its turn with their tokens.
+ *   6. The pictures they uploaded as their account picture (their own folder of the store, avatars/<id>/) are
  *      removed. Until 2026-12-13 they stayed there after the account was erased. Last and never fatal: the
  *      account is already erased by then, so a store that can't be reached is reported, not retried by hand.
  * Device sign-ins end first, so a failure part way never leaves an erased account a phone can still use. The
@@ -45,6 +48,10 @@ export function tombstoneEmail(userId: string): string {
   return `deleted-${userId}@cassette.invalid`;
 }
 
+/** What Apple said to the revoke step: tokens revoked, rows set aside for the retry, rows with nothing to revoke.
+ * Here, not in apple-revoke.ts, so the Delete key's import of this file reaches nothing of the sign-in package. */
+export type AppleRevokeTally = { revoked: number; setAside: number; nothingHeld: number };
+
 export type DeleteAccountSteps = {
   /** End every live computer and phone sign-in; how many there were. */
   endDeviceSignIns: (userId: string) => Promise<number>;
@@ -52,7 +59,9 @@ export type DeleteAccountSteps = {
   anonymiseSales: (userId: string) => Promise<void>;
   /** Erase name, email, photo and username; set deletedAt; move sessionVersion on. */
   tombstone: (userId: string) => Promise<void>;
-  /** Remove the password and the Google link. */
+  /** Ask Apple to revoke every Apple token held for the person; a refused one is set aside, never thrown. */
+  revokeApple: (userId: string) => Promise<AppleRevokeTally>;
+  /** Remove the password and the Google and Apple links (never a row set aside for the Apple retry). */
   endWebSignIns: (userId: string) => Promise<void>;
   /** Remove the pictures in their own folder of the store; how many went. */
   removePictures: (userId: string) => Promise<number>;
@@ -62,13 +71,19 @@ export type DeleteAccountResult = {
   signInsEnded: number;
   /** Pictures removed from their folder, or null when the store couldn't be reached (the account is erased anyway). */
   picturesRemoved: number | null;
+  /** What Apple said, or null when the step itself failed (logged; the account is erased anyway). */
+  apple: AppleRevokeTally | null;
 };
 
 export async function deleteAccount(userId: string, steps: DeleteAccountSteps): Promise<DeleteAccountResult> {
   const signInsEnded = await steps.endDeviceSignIns(userId);
   await steps.anonymiseSales(userId);
   await steps.tombstone(userId);
+  const apple = await steps.revokeApple(userId).catch((e: unknown) => {
+    console.error(JSON.stringify({ event: "apple.revoke.step-failed", userId, error: String((e as Error)?.message ?? e) }));
+    return null;
+  });
   await steps.endWebSignIns(userId);
   const picturesRemoved = await steps.removePictures(userId).catch(() => null);
-  return { signInsEnded, picturesRemoved };
+  return { signInsEnded, picturesRemoved, apple };
 }

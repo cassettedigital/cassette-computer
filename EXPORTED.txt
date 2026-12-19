@@ -1,4 +1,4 @@
-# Cassette for your computer 0.5.62, exported from Cassette's own repository at 0a88a38526a441281f1a02631f24a9a081cc05f4.
+# Cassette for your computer 0.5.63, exported from Cassette's own repository at bc757d5700e077946b48b68b71e072bdcf089e39.
 # One line per file: where it came from, then its path.
 #   engine: the computer app's own folder; desk: a player screen or what it imports, as the website runs it;
 #   stand-in / public copy: the public copy's own file in place of the website's; package, config, asset, made.
@@ -183,8 +183,10 @@ engine	apps/cassette-player/desktop/src-tauri/src/add_music.rs
 engine	apps/cassette-player/desktop/src-tauri/src/lib.rs
 engine	apps/cassette-player/desktop/src-tauri/src/main.rs
 engine	apps/cassette-player/desktop/src-tauri/src/pairing.rs
+engine	apps/cassette-player/desktop/src-tauri/src/reopen.rs
 engine	apps/cassette-player/desktop/src-tauri/src/update_channel.rs
 engine	apps/cassette-player/desktop/src-tauri/src/win.rs
+engine	apps/cassette-player/desktop/src-tauri/src/xdg_music.rs
 engine	apps/cassette-player/desktop/src-tauri/tauri.conf.json
 engine	apps/cassette-player/desktop/src-tauri/tauri.dev.conf.json
 engine	apps/cassette-player/desktop/src-tauri/tauri.linux.conf.json
@@ -256,11 +258,13 @@ engine	apps/cassette-player/sidecar/file-metadata_darwin.go
 engine	apps/cassette-player/sidecar/file-metadata_other.go
 engine	apps/cassette-player/sidecar/file-metadata_windows.go
 engine	apps/cassette-player/sidecar/flac-open-files_test.go
+engine	apps/cassette-player/sidecar/flac-threads_test.go
 engine	apps/cassette-player/sidecar/folder-art-forward_test.go
 engine	apps/cassette-player/sidecar/folder-art-forward.go
 engine	apps/cassette-player/sidecar/folder-born_darwin.go
 engine	apps/cassette-player/sidecar/folder-born_other.go
 engine	apps/cassette-player/sidecar/folder-born_windows.go
+engine	apps/cassette-player/sidecar/folder-look-timeout_test.go
 engine	apps/cassette-player/sidecar/fsevents_darwin_test.go
 engine	apps/cassette-player/sidecar/fsevents_darwin.c
 engine	apps/cassette-player/sidecar/fsevents_darwin.go
@@ -269,6 +273,8 @@ engine	apps/cassette-player/sidecar/go.mod
 engine	apps/cassette-player/sidecar/go.sum
 engine	apps/cassette-player/sidecar/http-guards_test.go
 engine	apps/cassette-player/sidecar/http-guards.go
+engine	apps/cassette-player/sidecar/hub-device_test.go
+engine	apps/cassette-player/sidecar/hub-device.go
 engine	apps/cassette-player/sidecar/image_ladder_generated.go
 engine	apps/cassette-player/sidecar/ingest_test.go
 engine	apps/cassette-player/sidecar/ingest-progress_test.go
@@ -298,9 +304,17 @@ engine	apps/cassette-player/sidecar/library-upload.go
 engine	apps/cassette-player/sidecar/local_id_test.go
 engine	apps/cassette-player/sidecar/local-id.go
 engine	apps/cassette-player/sidecar/local-key.go
+engine	apps/cassette-player/sidecar/mac-drive-note_test.go
+engine	apps/cassette-player/sidecar/main-name_linux.go
+engine	apps/cassette-player/sidecar/main-name_other.go
+engine	apps/cassette-player/sidecar/main-name_test.go
+engine	apps/cassette-player/sidecar/main-name.go
 engine	apps/cassette-player/sidecar/main.go
 engine	apps/cassette-player/sidecar/mbid_resolver_test.go
 engine	apps/cassette-player/sidecar/mbid-resolver.go
+engine	apps/cassette-player/sidecar/music-mount_linux.go
+engine	apps/cassette-player/sidecar/music-mount_test.go
+engine	apps/cassette-player/sidecar/music-mount.go
 engine	apps/cassette-player/sidecar/music-server_test.go
 engine	apps/cassette-player/sidecar/music-server.go
 engine	apps/cassette-player/sidecar/network-folder_darwin.go
@@ -309,6 +323,8 @@ engine	apps/cassette-player/sidecar/network-folder_other.go
 engine	apps/cassette-player/sidecar/network-folder_unix.go
 engine	apps/cassette-player/sidecar/network-folder_windows.go
 engine	apps/cassette-player/sidecar/pairing-callback_test.go
+engine	apps/cassette-player/sidecar/pairing-offline_test.go
+engine	apps/cassette-player/sidecar/pairing-offline.go
 engine	apps/cassette-player/sidecar/picture-ladder_test.go
 engine	apps/cassette-player/sidecar/picture-ladder.go
 engine	apps/cassette-player/sidecar/playback_platform_darwin.go
@@ -348,10 +364,15 @@ engine	apps/cassette-player/sidecar/rip_contrib.go
 engine	apps/cassette-player/sidecar/rip_cover_test.go
 engine	apps/cassette-player/sidecar/rip_cover.go
 engine	apps/cassette-player/sidecar/rip_detect_extras_test.go
+engine	apps/cassette-player/sidecar/rip_disc_watch_test.go
+engine	apps/cassette-player/sidecar/rip_disc_watch.go
 engine	apps/cassette-player/sidecar/rip_discid_test.go
 engine	apps/cassette-player/sidecar/rip_discid.go
 engine	apps/cassette-player/sidecar/rip_gnudb_test.go
 engine	apps/cassette-player/sidecar/rip_gnudb.go
+engine	apps/cassette-player/sidecar/rip_helper_limit_darwin_test.go
+engine	apps/cassette-player/sidecar/rip_helper_limit_test.go
+engine	apps/cassette-player/sidecar/rip_helper_limit.go
 engine	apps/cassette-player/sidecar/rip_identity_test.go
 engine	apps/cassette-player/sidecar/rip_identity.go
 engine	apps/cassette-player/sidecar/rip_iotoc_test.go
@@ -389,6 +410,8 @@ engine	apps/cassette-player/sidecar/rip_test.go
 engine	apps/cassette-player/sidecar/rip_titles_test.go
 engine	apps/cassette-player/sidecar/rip_toc_test.go
 engine	apps/cassette-player/sidecar/rip_toc.go
+engine	apps/cassette-player/sidecar/rip-move-claim_test.go
+engine	apps/cassette-player/sidecar/rip-uncorrected_test.go
 engine	apps/cassette-player/sidecar/rip.go
 engine	apps/cassette-player/sidecar/safe-go.go
 engine	apps/cassette-player/sidecar/same-volume_unix.go
@@ -401,6 +424,7 @@ engine	apps/cassette-player/sidecar/send-home-check4_test.go
 engine	apps/cassette-player/sidecar/send-home-copy_test.go
 engine	apps/cassette-player/sidecar/send-home-empty_test.go
 engine	apps/cassette-player/sidecar/send-home-late_test.go
+engine	apps/cassette-player/sidecar/send-home-mixed-spelling_test.go
 engine	apps/cassette-player/sidecar/send-home-read3_darwin_test.go
 engine	apps/cassette-player/sidecar/send-home-read3_test.go
 engine	apps/cassette-player/sidecar/send-home-read4_test.go
@@ -426,6 +450,7 @@ engine	apps/cassette-player/sidecar/trash_linux_test.go
 engine	apps/cassette-player/sidecar/trash_linux.go
 engine	apps/cassette-player/sidecar/trash_stub.go
 engine	apps/cassette-player/sidecar/trash_windows.go
+engine	apps/cassette-player/sidecar/upload-part-sweep_test.go
 engine	apps/cassette-player/sidecar/usb_converge_test.go
 engine	apps/cassette-player/sidecar/usb_cover_test.go
 engine	apps/cassette-player/sidecar/usb_freshness_test.go
@@ -617,6 +642,7 @@ desk	apps/cassette/src/app/_taste/searchform.module.css
 desk	apps/cassette/src/app/_taste/SearchForm.tsx
 desk	apps/cassette/src/app/_taste/searchpanel.module.css
 desk	apps/cassette/src/app/_taste/SearchPanel.tsx
+desk	apps/cassette/src/app/_taste/SendArrow.tsx
 desk	apps/cassette/src/app/_taste/share.module.css
 desk	apps/cassette/src/app/_taste/ShareSong.tsx
 desk	apps/cassette/src/app/_taste/site-menu.ts
@@ -662,6 +688,7 @@ desk	apps/cassette/src/app/(taste)/album/[slug]/RecordWords.tsx
 desk	apps/cassette/src/app/(taste)/album/[slug]/SaveRecord.tsx
 desk	apps/cassette/src/app/(taste)/album/[slug]/shape.ts
 desk	apps/cassette/src/app/(taste)/album/[slug]/Sources.tsx
+desk	apps/cassette/src/app/(taste)/album/[slug]/StoreCopyPicture.tsx
 desk	apps/cassette/src/app/(taste)/album/[slug]/Tracklist.tsx
 desk	apps/cassette/src/app/(taste)/album/[slug]/types.ts
 desk	apps/cassette/src/app/(taste)/artist/_lib/display-widths.ts
@@ -810,7 +837,9 @@ desk	apps/cassette/src/app/desk/actions.ts
 desk	apps/cassette/src/app/desk/album/[id]/loading.tsx
 desk	apps/cassette/src/app/desk/album/[id]/page.tsx
 desk	apps/cassette/src/app/desk/album/[id]/RecordHead.tsx
+desk	apps/cassette/src/app/desk/albums/loading.tsx
 desk	apps/cassette/src/app/desk/albums/page.tsx
+desk	apps/cassette/src/app/desk/albums/query.ts
 desk	apps/cassette/src/app/desk/Art.tsx
 desk	apps/cassette/src/app/desk/artist-follows.ts
 desk	apps/cassette/src/app/desk/Artist.tsx
@@ -824,7 +853,9 @@ desk	apps/cassette/src/app/desk/DeskDrop.tsx
 desk	apps/cassette/src/app/desk/DeskShell.tsx
 desk	apps/cassette/src/app/desk/device-map.tsx
 desk	apps/cassette/src/app/desk/device-remove.ts
+desk	apps/cassette/src/app/desk/device-rings.ts
 desk	apps/cassette/src/app/desk/devices/DeviceStates.tsx
+desk	apps/cassette/src/app/desk/devices/loading.tsx
 desk	apps/cassette/src/app/desk/devices/page.tsx
 desk	apps/cassette/src/app/desk/devices/states.module.css
 desk	apps/cassette/src/app/desk/disc.tsx
@@ -846,6 +877,7 @@ desk	apps/cassette/src/app/desk/heads.tsx
 desk	apps/cassette/src/app/desk/home.ts
 desk	apps/cassette/src/app/desk/in-app-links.ts
 desk	apps/cassette/src/app/desk/keep-playing.tsx
+desk	apps/cassette/src/app/desk/kept-first.ts
 desk	apps/cassette/src/app/desk/layout.tsx
 desk	apps/cassette/src/app/desk/LeftTheApp.tsx
 desk	apps/cassette/src/app/desk/LibraryRow.tsx
@@ -857,9 +889,11 @@ desk	apps/cassette/src/app/desk/music-server.ts
 desk	apps/cassette/src/app/desk/MusicServer.tsx
 desk	apps/cassette/src/app/desk/network.ts
 desk	apps/cassette/src/app/desk/not-found.tsx
+desk	apps/cassette/src/app/desk/on-repeat.ts
 desk	apps/cassette/src/app/desk/owned.tsx
 desk	apps/cassette/src/app/desk/page.tsx
 desk	apps/cassette/src/app/desk/PageBar.tsx
+desk	apps/cassette/src/app/desk/phone-held.ts
 desk	apps/cassette/src/app/desk/phones.ts
 desk	apps/cassette/src/app/desk/picks.ts
 desk	apps/cassette/src/app/desk/Player.tsx
@@ -869,7 +903,9 @@ desk	apps/cassette/src/app/desk/playlist-invite.module.css
 desk	apps/cassette/src/app/desk/playlist-played.ts
 desk	apps/cassette/src/app/desk/PlaylistInvite.tsx
 desk	apps/cassette/src/app/desk/playlists.ts
+desk	apps/cassette/src/app/desk/playlists/[id]/loading.tsx
 desk	apps/cassette/src/app/desk/playlists/[id]/page.tsx
+desk	apps/cassette/src/app/desk/playlists/[id]/PlaylistHead.tsx
 desk	apps/cassette/src/app/desk/playlists/page.tsx
 desk	apps/cassette/src/app/desk/queue-source.ts
 desk	apps/cassette/src/app/desk/QuickGrid.tsx
@@ -902,6 +938,7 @@ desk	apps/cassette/src/app/desk/songs.ts
 desk	apps/cassette/src/app/desk/source.ts
 desk	apps/cassette/src/app/desk/starts.ts
 desk	apps/cassette/src/app/desk/station-menu.ts
+desk	apps/cassette/src/app/desk/steady-view.ts
 desk	apps/cassette/src/app/desk/ThisComputer.tsx
 desk	apps/cassette/src/app/desk/toolbar-title.ts
 desk	apps/cassette/src/app/desk/types.ts
@@ -1257,6 +1294,7 @@ desk	packages/cassette-kit/src/images.ts
 desk	packages/cassette-kit/src/index.ts
 desk	packages/cassette-kit/src/KitProvider.tsx
 desk	packages/cassette-kit/src/Marks.tsx
+desk	packages/cassette-kit/src/menu-side.ts
 desk	packages/cassette-kit/src/menu.module.css
 desk	packages/cassette-kit/src/Menu.tsx
 desk	packages/cassette-kit/src/names.ts
@@ -1266,6 +1304,8 @@ desk	packages/cassette-kit/src/nowplaying.module.css
 desk	packages/cassette-kit/src/NowPlaying.tsx
 desk	packages/cassette-kit/src/pages.module.css
 desk	packages/cassette-kit/src/Pages.tsx
+desk	packages/cassette-kit/src/pageswitch.module.css
+desk	packages/cassette-kit/src/PageSwitch.tsx
 desk	packages/cassette-kit/src/PageTitle.tsx
 desk	packages/cassette-kit/src/pane.module.css
 desk	packages/cassette-kit/src/Pane.tsx

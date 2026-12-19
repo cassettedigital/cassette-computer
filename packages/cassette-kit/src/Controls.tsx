@@ -4,7 +4,8 @@
  * The player's controls, one per iPhone component (the play disc, the pills and their pair fold into PlayKey, Button
  * and ActionRow at design wave 4):
  *
- *   PlayerTransport  PlayerControlView: previous, the big disc (PlayKey's player job), next, spread across the row
+ *   PlayerTransport  PlayerControlView: previous, the big disc (PlayKey's player job, the transport's lead key: a disc in
+ *                    the record's colour, board card 1804), next, spread across the row
  *                    (ActionRow's transport form, D44; its sizes provisional: never seen playing); previous and next
  *                    are bare glyphs
  *   PlayerFoot       the foot row: AirPlay on the left, the queue on the right (a filled capsule while
@@ -49,6 +50,7 @@ export function PlayerTransport({
       </button>
       <PlayKey
         job="player"
+        lead
         state={state === "play" ? "idle" : "playing"}
         live={state === "stop"}
         label={state === "play" ? "Play" : state === "pause" ? "Pause" : "Stop"}

@@ -64,11 +64,10 @@ a.art:focus-visible {
 .mark + .title {
   margin-top: 8px;
 }
+/* the typewriter line at 14px (card #1799) wraps a long name onto a second line, never cuts it (lines fill, 12-16) */
 .meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  margin-top: 5px;
+  text-wrap: pretty;
+  margin-top: 7px;
   font: var(--t-meta);
   letter-spacing: var(--t-meta-track);
   font-variant-numeric: tabular-nums;

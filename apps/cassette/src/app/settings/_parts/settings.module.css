@@ -118,7 +118,7 @@ button.quiet {
 }
 .emptyLine {
   margin: 0;
-  font: var(--pk-t-body);
+  font: var(--t-line);
   line-height: 1.5;
   color: var(--pk-text-secondary);
   text-wrap: pretty;

@@ -2,125 +2,173 @@
 
 /**
  * The Devices page's map in the Mac and Windows window (Shelves.tsx Devices): the computer in the middle, every other
- * device on a ring for when it was last seen, each one a key that selects it and opens its own menu on a right click
+ * device in a band for when it was last seen, each one a key that selects it and opens its own menu on a right click
  * (the computer's: Check for new music; a phone's, a drive's or another computer's: Remove device…, device-remove.ts).
  * Kept apart from Shelves.tsx, which reaches the desk's server code, so the state pages can draw it from made-up devices
  * (/proto/states/devices).
+ *
+ * A crowd takes the room it needs (the founder, 2026-12-18, of six on one ring while testing: "it looked AWFUL"; of
+ * piles on a map with room beside them: "limited to the confines of one little rung"; and "why not have them be bands
+ * the devices can live IN"): the bands grow and shrink with their devices, then the map grows taller, and only past a
+ * screen is the rest of a band a pile (device-rings.ts). A pile opens its band as a list under the map (Shelves.tsx
+ * RingList), and its right-click removes them all at once.
  */
 
-import { useMemo, type CSSProperties, type MouseEvent } from "react";
-import { Glyph } from "@discovery/cassette-kit";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { Bone, Glyph } from "@discovery/cassette-kit";
 import d from "./desk.module.css";
 import type { DeskDevice, DeskDevices } from "./types";
+import { PLAN, RINGS, USUAL_ROOM, bandPath, layoutRings, pileKey, seenRange, seenWords, type MeasureName, type Ring } from "./device-rings";
 
-/* The map: rings around the computer (the founder, 2026-11-07, from round 2: "rings around the computer
-   looks awesome"). Every device stays on the map; its ring says when it was last seen (today, this
-   month, longer) and it draws smaller and quieter the further out it sits. No lines: distance is the
-   whole message. Laid out on a fixed 640 x 360 plan that scales with the column. */
-const PLAN = { w: 640, h: 360, x: 96, y: 180 };
-const RINGS = [
-  { r: 165, word: "Today", span: [-55, 39], one: 0 },
-  { r: 320, word: "This month", span: [-25, 14], one: -14 },
-  { r: 470, word: "Longer", span: [-16, 8], one: 4 },
-] as const;
-const DAY = 86_400_000;
-
-/** Which ring a device sits on: 0 seen today (or connected), 1 within a month, 2 longer. */
-function ringOf(dev: DeskDevice): 0 | 1 | 2 {
-  if (dev.light !== "offline") return 0;
-  const at = dev.seenAt ? Date.parse(dev.seenAt) : NaN;
-  if (Number.isNaN(at)) return dev.stale ? 2 : 1;
-  return Date.now() - at <= 31 * DAY ? 1 : 2;
+const pct = (p: { x: number; y: number }, h: number): CSSProperties => ({ left: `${(p.x / PLAN.w) * 100}%`, top: `${(p.y / h) * 100}%` });
+// the width the map is drawn at before it's measured: the window's usual page column
+const USUAL_WIDTH = 684;
+// each band's name size (desk.module.css .ringName)
+const NAME_SIZE = [18, 15, 13.5];
+/** How wide a name draws, in the map's own letters, once they've come (else the layout tells by its letters) */
+function useNameMeasure(map: { current: HTMLElement | null }): MeasureName | undefined {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void document.fonts?.ready.then(() => on && setReady(true));
+    return () => {
+      on = false;
+    };
+  }, []);
+  return useMemo(() => {
+    if (!ready || !map.current) return undefined;
+    const family = getComputedStyle(map.current).getPropertyValue("--pk-f-display").trim() || "sans-serif";
+    const pen = document.createElement("canvas").getContext("2d");
+    if (!pen) return undefined;
+    const seen = new Map<string, number>();
+    return (name: string, ring: Ring) => {
+      const key = `${ring}${name}`;
+      let w = seen.get(key);
+      if (w == null) {
+        pen.font = `600 ${NAME_SIZE[ring]}px ${family}`;
+        w = pen.measureText(name).width;
+        seen.set(key, w);
+      }
+      return w;
+    };
+  }, [ready, map]);
 }
 
-/** When a device was last seen, in a word or two: now, today, yesterday, 10 days, 7 weeks, 3 months. */
-function seenWords(dev: DeskDevice): string {
-  if (dev.light === "live") return "now";
-  const at = dev.seenAt ? Date.parse(dev.seenAt) : NaN;
-  if (Number.isNaN(at)) return dev.light === "idle" ? "today" : "away";
-  const days = Math.floor((Date.now() - at) / DAY);
-  if (days < 1) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days`;
-  if (days < 70) return `${Math.round(days / 7)} weeks`;
-  return `${Math.round(days / 30)} months`;
-}
-
-const onRing = (r: number, deg: number) => ({ x: PLAN.x + r * Math.cos((deg * Math.PI) / 180), y: PLAN.y + r * Math.sin((deg * Math.PI) / 180) });
-const pct = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x / PLAN.w) * 100}%`, top: `${(p.y / PLAN.h) * 100}%` });
-
-function RingNode({ dev, ring, hub, selected, onSelect, onMenu, line }: { dev: DeskDevice; ring: 0 | 1 | 2 | "hub"; hub?: boolean; selected: boolean; onSelect: () => void; onMenu?: (e: MouseEvent) => void; line: string }) {
+/** A device on the map. With no device given (the map waiting for the cloud) its picture is a bone of the picture's size
+    in its tile, and its name the one the window already has, else a bone. A pile (`pile`) is the rest of a ring: the
+    newest of them in front, two tiles fanned behind, `name` how many and `line` how long ago. */
+// bones: own slots (waiting, the picture a bone in its tile and the name the window's own or a bone)
+function RingNode({ dev, name, ring, hub, pile, lines, selected, onSelect, onMenu, line }: { dev?: DeskDevice; name?: string; ring: Ring | "hub"; hub?: boolean; pile?: boolean; lines?: 1 | 2; selected: boolean; onSelect: () => void; onMenu?: (e: MouseEvent) => void; line: string }) {
+  const glyphSize = hub ? 31 : ring === 0 ? 26 : ring === 1 ? 19 : 16;
   return (
-    <button type="button" className={d.ringNode} data-ring={ring} aria-pressed={selected} onClick={onSelect} onContextMenu={onMenu}>
+    <button type="button" className={d.ringNode} data-ring={ring} data-pile={pile ? "" : undefined} data-lines={lines === 2 ? "2" : undefined} aria-pressed={selected} onClick={onSelect} onContextMenu={onMenu}>
       <span className={d.ringTile}>
-        <Glyph name={dev.glyph} size={hub ? 31 : ring === 0 ? 26 : ring === 1 ? 19 : 16} />
-        {(hub || ring === 0) && <i className={d.nodeLight} data-light={dev.light} aria-hidden="true" />}
+        {dev ? <Glyph name={dev.glyph} size={glyphSize} /> : <Bone shape="cover" w={glyphSize} h={glyphSize} />}
+        {dev && !pile && (hub || ring === 0) && <i className={d.nodeLight} data-light={dev.light} aria-hidden="true" />}
       </span>
-      <span className={d.ringName}>{dev.name}</span>
+      <span className={d.ringName}>{pile ? name : (dev?.name ?? name ?? <Bone shape="text" w="6em" />)}</span>
       <span className={d.ringWhen}>{line}</span>
     </button>
   );
 }
 
-/** `onHubMenu`: the computer's right-click; `onDeviceMenu`: every other device's (Remove device…). */
+/** `onHubMenu`: the computer's right-click; `onDeviceMenu`: every other device's (Remove device…); `onPileMenu`: a
+    pile's, with its ring's every device (Remove all…). */
+/** The map. Waiting for the cloud (`devices` null: Devices' loading screen), its rings and the computer in the middle are
+    drawn, the computer by the name the window already has (`hub`), its counts a bone; every other device comes with the
+    answer. */
+// bones: own slots (waiting, the computer's counts a bone in their line)
 export function DeviceMap({
   devices,
+  hub,
   selected,
   onSelect,
   onHubMenu,
   onDeviceMenu,
+  onPileMenu,
 }: {
-  devices: DeskDevices;
+  devices: DeskDevices | null;
+  hub?: string | null;
   selected: string;
   onSelect: (id: string) => void;
   onHubMenu?: (e: MouseEvent) => void;
   onDeviceMenu?: (e: MouseEvent, dev: DeskDevice) => void;
+  onPileMenu?: (e: MouseEvent, ring: Ring, devs: DeskDevice[]) => void;
 }) {
-  // each ring's devices, newest seen first (the read already sorts them so), spread over the ring's room
-  const placed = useMemo(() => {
-    const by: DeskDevice[][] = [[], [], []];
-    for (const p of devices.phones) by[ringOf(p)].push(p);
-    return by.flatMap((list, i) => {
-      const { r, span, one } = RINGS[i];
-      return list.map((p, k) => {
-        const deg = list.length === 1 ? one : span[0] + ((span[1] - span[0]) * k) / (list.length - 1);
-        return { p, ring: i as 0 | 1 | 2, pos: onRing(r, deg) };
-      });
-    });
-  }, [devices.phones]);
+  // its width and the window's height, read where it's drawn: a crowd's room is in px (a device's height, about a screen
+  // of the window), the plan's in its own units
+  const map = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: USUAL_WIDTH, room: USUAL_ROOM });
+  useLayoutEffect(() => {
+    const el = map.current;
+    if (!el) return;
+    const read = () => {
+      const width = Math.round(el.getBoundingClientRect().width) || USUAL_WIDTH;
+      const room = Math.max(320, window.innerHeight - 120);
+      setSize((was) => (was.width === width && was.room === room ? was : { width, room }));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    window.addEventListener("resize", read);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  }, []);
+  const measure = useNameMeasure(map);
+  const stat = devices ? `${devices.albumTotal} albums · ${devices.songs.toLocaleString()} songs` : "";
+  const hubName = devices?.mac?.name ?? hub ?? "";
+  // the map never gets shorter while it's looked at: a device removed, or the cloud's answer over the Mac's copy,
+  // leaves the bands their room rather than pulling everything under the map up. A new window size starts afresh.
+  const tallest = useRef({ size, h: 0 });
+  if (tallest.current.size !== size) tallest.current = { size, h: 0 };
+  const atLeast = tallest.current.h;
+  const { h, bands, placed } = useMemo(
+    () => layoutRings(devices?.phones ?? [], size.width, size.room, { measure, hub: { name: hubName, stat }, atLeast }),
+    [devices?.phones, size, measure, hubName, stat, atLeast],
+  );
+  tallest.current.h = Math.max(tallest.current.h, h);
   return (
-    <div className={d.rings}>
-      <svg className={d.ringsArt} viewBox={`0 0 ${PLAN.w} ${PLAN.h}`} aria-hidden="true">
-        {RINGS.map(({ r }, i) => {
-          // as much of the ring as stays inside the plan, top to bottom
-          const a = Math.min(70, (Math.asin(Math.min(1, (PLAN.h / 2 - 12) / r)) * 180) / Math.PI);
-          const s0 = onRing(r, -a);
-          const s1 = onRing(r, a);
-          return <path key={r} className={d.ringLine} data-ring={i} d={`M${s0.x} ${s0.y} A${r} ${r} 0 0 1 ${s1.x} ${s1.y}`} />;
-        })}
+    <div ref={map} className={d.rings} style={{ "--plan-h": h } as CSSProperties}>
+      <svg className={d.ringsArt} viewBox={`0 0 ${PLAN.w} ${h}`} aria-hidden="true">
+        {/* the farthest first, so each nearer band lies over the one around it */}
+        {[...bands].reverse().map((band) => (
+          <path key={band.ring} className={d.band} data-ring={band.ring} d={bandPath(band, h)} fillRule="evenodd" />
+        ))}
       </svg>
-      {RINGS.map(({ r, word }) => {
-        const a = Math.min(70, (Math.asin(Math.min(1, (PLAN.h / 2 - 12) / r)) * 180) / Math.PI);
-        const end = onRing(r, a);
-        return (
-          <span key={word} className={d.ringWord} style={pct({ x: end.x + 8, y: end.y - 6 })} aria-hidden="true">
-            {word}
-          </span>
-        );
-      })}
-      {devices.mac && (
-        <span className={d.ringAt} style={pct(PLAN)}>
-          <RingNode dev={devices.mac} ring="hub" hub selected={selected === "mac"} onSelect={() => onSelect("mac")} onMenu={onHubMenu} line="serving" />
-          <span className={d.ringStat}>
-            {devices.albumTotal} albums · {devices.songs.toLocaleString()} songs
-          </span>
-        </span>
-      )}
-      {placed.map(({ p, ring, pos }) => (
-        <span key={p.id} className={d.ringAt} style={pct(pos)}>
-          <RingNode dev={p} ring={ring} selected={selected === p.id} onSelect={() => onSelect(p.id)} onMenu={onDeviceMenu ? (e) => onDeviceMenu(e, p) : undefined} line={seenWords(p)} />
+      {bands.map((band) => (
+        <span key={band.ring} className={d.ringWord} style={pct(band.word, h)} aria-hidden="true">
+          {RINGS[band.ring].word}
         </span>
       ))}
+      {(devices ? devices.mac : true) && (
+        <span className={d.ringAt} style={pct({ x: PLAN.x, y: h / 2 }, h)}>
+          <RingNode dev={devices?.mac ?? undefined} name={hub ?? undefined} ring="hub" hub selected={selected === "mac"} onSelect={() => onSelect("mac")} onMenu={onHubMenu} line="serving" />
+          <span className={d.ringStat}>{devices ? `${devices.albumTotal} albums · ${devices.songs.toLocaleString()} songs` : <Bone shape="text" w="9em" />}</span>
+        </span>
+      )}
+      {placed.map((at) =>
+        "p" in at ? (
+          <span key={at.p.id} className={d.ringAt} style={pct(at.pos, h)}>
+            <RingNode dev={at.p} ring={at.ring} lines={at.lines} selected={selected === at.p.id} onSelect={() => onSelect(at.p.id)} onMenu={onDeviceMenu ? (e) => onDeviceMenu(e, at.p) : undefined} line={seenWords(at.p)} />
+          </span>
+        ) : (
+          <span key={pileKey(at.ring)} className={d.ringAt} style={pct(at.pos, h)}>
+            {/* pressed while its list is open, or one of its own is */}
+            <RingNode
+              dev={at.pile[0]}
+              pile
+              name={`${at.pile.length} more`}
+              line={seenRange(at.pile)}
+              ring={at.ring}
+              selected={selected === pileKey(at.ring) || at.pile.some((p) => p.id === selected)}
+              onSelect={() => onSelect(pileKey(at.ring))}
+              onMenu={onPileMenu ? (e) => onPileMenu(e, at.ring, at.all) : undefined}
+            />
+          </span>
+        ),
+      )}
     </div>
   );
 }
