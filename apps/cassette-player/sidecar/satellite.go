@@ -983,6 +983,10 @@ func satellitePass(state *SidecarState, folder string, reconcile bool) {
 	satMu.Lock()
 	satLive.Pending = len(intents)
 	satMu.Unlock()
+	// What has landed is read in as it lands, at most once a minute, so albums show and play while the rest
+	// copy, rather than all at once when the queue is done (the founder, 2026-12-19, 220 albums waiting).
+	unread := changed
+	var readAt time.Time
 	for _, it := range intents {
 		isRemove := it.IntentKind == "remove" || strings.HasPrefix(it.TargetID, "localid@")
 		satMu.Lock()
@@ -991,12 +995,22 @@ func satellitePass(state *SidecarState, folder string, reconcile bool) {
 		if held && !isRemove {
 			continue // out of room: adds wait, removes are what make room
 		}
-		if satProcessIntent(state, folder, rec, it) {
-			changed = true
+		moved, away := satProcessIntent(state, folder, rec, it)
+		if moved {
+			changed, unread = true, true
+		}
+		if away {
+			break // the main computer stopped answering: the rest wait in the queue, none of them fail
+		}
+		if unread && time.Since(readAt) >= satReadInEvery {
+			finishSatChanges(folder)
+			unread, readAt = false, time.Now()
 		}
 	}
 	if changed {
-		finishSatChanges(folder)
+		if unread {
+			finishSatChanges(folder)
+		}
 		satMu.Lock()
 		held := satLive.Full
 		satMu.Unlock()
@@ -1017,12 +1031,12 @@ func finishSatChanges(folder string) {
 
 // satProcessIntent applies one instruction. Removes take out only what this computer received; adds copy
 // the original files from the main computer, recording each one's version first.
-func satProcessIntent(state *SidecarState, folder string, rec *usbDeviceRecord, it usbIntentJSON) bool {
+func satProcessIntent(state *SidecarState, folder string, rec *usbDeviceRecord, it usbIntentJSON) (moved, away bool) {
 	usbPutIntentState(it.ID, "syncing", "")
 	tracks, err := usbFetchIntentTracks(it.ID)
 	if err != nil {
 		usbPutIntentState(it.ID, "failed", "Could not resolve tracks: "+err.Error())
-		return false
+		return false, false
 	}
 	m := readSatManifest(folder)
 
@@ -1049,7 +1063,7 @@ func satProcessIntent(state *SidecarState, folder string, rec *usbDeviceRecord, 
 			log.Printf("satellite: report (remove) failed: %v", err)
 		}
 		usbPutIntentState(it.ID, "complete", "")
-		return len(removed) > 0
+		return len(removed) > 0, false
 	}
 
 	var want []string
@@ -1063,27 +1077,31 @@ func satProcessIntent(state *SidecarState, folder string, rec *usbDeviceRecord, 
 	}
 	if len(want) == 0 {
 		usbPutIntentState(it.ID, "complete", "")
-		return false
+		return false, false
 	}
 	// The main computer's version of each song, read before its copy is made: that is what the copy is of.
 	versions, err := versionsFor(want)
 	if err != nil {
 		usbPutIntentState(it.ID, "pending", "")
 		log.Printf("satellite: versions unavailable (will retry): %v", err)
-		return false
+		return false, false
 	}
 	link, err := theMain()
 	if err != nil {
 		usbPutIntentState(it.ID, "pending", "")
 		satNote(state, "Can't reach the main computer: "+err.Error())
-		return false
+		return false, true
 	}
 	byID := map[string]usbIntentTrackJSON{}
 	for _, t := range tracks {
 		byID[t.CassetteLocalID] = t
 	}
-	jobs, failed, roomOut, lastErr := satPlan(folder, link, want, byID, versions, m)
-	added, copiedOK, fails := satRunCopies(folder, link, jobs, versions, &m, "copying")
+	jobs, failed, roomOut, lastErr, gone := satPlan(folder, link, want, byID, versions, m)
+	if gone != nil {
+		satMainGone(state, it, gone)
+		return false, true
+	}
+	added, copiedOK, fails, lost := satRunCopies(folder, link, jobs, versions, &m, "copying")
 	failed += fails
 	if copiedOK > 0 {
 		if err := usbPostInventoryDiff(rec, added, nil); err != nil {
@@ -1098,12 +1116,38 @@ func satProcessIntent(state *SidecarState, folder string, rec *usbDeviceRecord, 
 		msg := fmt.Sprintf("Not enough room on this computer (%d GB free)", satelliteFreeBytes(folder)>>30)
 		satNote(state, msg)
 		usbPutIntentState(it.ID, "failed", msg)
+	case lost > 0:
+		// Cut off part way: what arrived stays, and the album waits in the queue for the rest.
+		satMainGone(state, it, lostErr)
+		return copiedOK > 0, true
 	case failed > 0:
 		usbPutIntentState(it.ID, "failed", fmt.Sprintf("%d of %d songs did not arrive: %s", failed, len(want), lastErr))
 	default:
 		usbPutIntentState(it.ID, "complete", "")
 	}
-	return copiedOK > 0
+	return copiedOK > 0, false
+}
+
+// satReadInEvery is how often, while a queue copies, the music server reads in what has landed.
+const satReadInEvery = time.Minute
+
+var lostErr = errors.New("the copy was cut off")
+
+// satUnreachable is a request the main computer never answered (asleep, off, on another network, the
+// connection dropped), as against an answer that says no. Only an answer may fail an album; no answer leaves
+// it queued, so a computer that couldn't find the main one never burns through the queue (BUG-1580's 220
+// albums, each failed four times while the Linux build couldn't find the Mac, 2026-12-19).
+func satUnreachable(err error) bool {
+	var ue *url.Error
+	var ne net.Error
+	return errors.As(err, &ue) || errors.As(err, &ne) || errors.Is(err, io.ErrUnexpectedEOF)
+}
+
+// satMainGone puts the album back in the queue and says the main computer is away, which pauses the line.
+func satMainGone(state *SidecarState, it usbIntentJSON, err error) {
+	usbPutIntentState(it.ID, "pending", "")
+	forgetMain()
+	satNote(state, "Can't reach the main computer: "+err.Error())
 }
 
 type satJob struct {
@@ -1113,7 +1157,7 @@ type satJob struct {
 }
 
 // satPlan asks the main computer for each song and sizes it against the room left, before anything copies.
-func satPlan(folder string, link *mainLink, want []string, byID map[string]usbIntentTrackJSON, versions map[string]satVersion, m satManifest) (jobs []satJob, failed int, roomOut bool, lastErr string) {
+func satPlan(folder string, link *mainLink, want []string, byID map[string]usbIntentTrackJSON, versions map[string]satVersion, m satManifest) (jobs []satJob, failed int, roomOut bool, lastErr string, gone error) {
 	free := satelliteFreeBytes(folder)
 	taken := map[string]string{}
 	for id, t := range m.Tracks {
@@ -1125,6 +1169,9 @@ func satPlan(folder string, link *mainLink, want []string, byID map[string]usbIn
 			mainID = v.MainID
 		}
 		s, err := link.song(mainID)
+		if err != nil && satUnreachable(err) {
+			return nil, 0, false, "", redactURLError(err)
+		}
 		if err != nil {
 			failed++
 			lastErr = "the main computer couldn't find one"
@@ -1150,14 +1197,14 @@ func satPlan(folder string, link *mainLink, want []string, byID map[string]usbIn
 		taken[rel] = id
 		jobs = append(jobs, satJob{localID: id, song: s, rel: rel})
 	}
-	return jobs, failed, roomOut, lastErr
+	return jobs, failed, roomOut, lastErr, nil
 }
 
 // satRunCopies copies jobs a couple at a time, writing the manifest from one goroutine as each lands,
 // with the version read before the copy. Album covers follow their songs.
-func satRunCopies(folder string, link *mainLink, jobs []satJob, versions map[string]satVersion, m *satManifest, phase string) (added []usbInventoryItem, ok int, failed int) {
+func satRunCopies(folder string, link *mainLink, jobs []satJob, versions map[string]satVersion, m *satManifest, phase string) (added []usbInventoryItem, ok int, failed int, lost int) {
 	if len(jobs) == 0 {
-		return nil, 0, 0
+		return nil, 0, 0, 0
 	}
 	byLocal := map[string]satJob{}
 	usbJobs := make([]usbCopyJob, 0, len(jobs))
@@ -1175,6 +1222,9 @@ func satRunCopies(folder string, link *mainLink, jobs []satJob, versions map[str
 		satSetProgress(done, len(jobs), r.job.title, phase)
 		if r.err != nil {
 			failed++
+			if satUnreachable(r.err) {
+				lost++
+			}
 			log.Printf("satellite: copy of %q failed: %v", r.job.rel, r.err)
 			return
 		}
@@ -1193,7 +1243,7 @@ func satRunCopies(folder string, link *mainLink, jobs []satJob, versions map[str
 		ok++
 	})
 	satSetProgress(len(jobs), len(jobs), "", "")
-	return added, ok, failed
+	return added, ok, failed, lost
 }
 
 // satEnsureCover brings the album's folder cover over when the main computer's album has one (the cloud
@@ -1343,8 +1393,13 @@ func satRefresh(state *SidecarState, folder string) int {
 	for _, id := range stale {
 		byID[id] = usbIntentTrackJSON{CassetteLocalID: id, SubsonicTrackID: m.Tracks[id].MainID}
 	}
-	jobs, _, roomOut, _ := satPlan(folder, link, stale, byID, versions, m)
-	_, ok, _ := satRunCopies(folder, link, jobs, versions, &m, "refreshing")
+	jobs, _, roomOut, _, gone := satPlan(folder, link, stale, byID, versions, m)
+	if gone != nil {
+		forgetMain()
+		log.Printf("satellite: the main computer stopped answering while refreshing changed songs: %v", gone)
+		return refreshed
+	}
+	_, ok, _, _ := satRunCopies(folder, link, jobs, versions, &m, "refreshing")
 	if roomOut {
 		satNote(state, "Not enough room on this computer to bring changed songs over")
 	}
