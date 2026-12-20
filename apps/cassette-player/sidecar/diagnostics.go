@@ -32,10 +32,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -101,19 +99,6 @@ func diagnosticsIdentity() (installID, token string) {
 	return ensureInstallID(s), s.BearerToken
 }
 
-// macOSVersion returns the product version (e.g. "15.4") best-effort, empty off
-// darwin or on any failure.
-func macOSVersion() string {
-	if runtime.GOOS != "darwin" {
-		return ""
-	}
-	out, err := exec.Command("sw_vers", "-productVersion").Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out))
-}
-
 // diagnosticsReport is the small internal shape a caller fills; sendReport maps
 // it to the snake_case wire body and stamps the shared fields (schema_version,
 // idempotency_key, platform, install_id, consent, …).
@@ -134,6 +119,9 @@ type diagnosticsReport struct {
 	// lives in that tail. Screenshots are NOT meaningful for this headless
 	// process, so only the log tail is attached.
 	AttachLogTail bool
+	// LogNeedsConsent holds an automatic report's log back unless the person's diagnostics switch was read and is on
+	// (a disc report, rip_trouble_report.go). A note's log always needs it; a crash report's never has.
+	LogNeedsConsent bool
 }
 
 // isAutoReport reports whether a report type is auto-generated telemetry
@@ -148,6 +136,14 @@ func isAutoReport(reportType string) bool {
 	return false
 }
 
+// noteLogAllowed says whether a note may carry the hub's log: only when the person's diagnostics switch was read and
+// is on. It fails closed: no sign-in, a failed or slow read, or an answer without the switch sends the note without
+// the log. Asked with a note's shorter time limit (they're waiting on the note box). A var so tests can answer it.
+var noteLogAllowed = func(token string) bool {
+	on, known := readDiagnosticsConsent(token, 3*time.Second)
+	return known && on
+}
+
 // fetchDiagnosticsConsent reads users.diagnosticsConsent from the cloud account
 // (GET /api/sync/account) using the sidecar's bearer — the same cross-device
 // rail the appearance theme_id/icon_id ride. It ONLY governs a signed-in
@@ -156,35 +152,44 @@ func isAutoReport(reportType string) bool {
 // fails OPEN (true): the flag is a deliberate USER opt-out, so a flaky network
 // must never silently swallow crash telemetry by defaulting off.
 func fetchDiagnosticsConsent(token string) bool {
+	on, known := readDiagnosticsConsent(token, 8*time.Second)
+	return !known || on
+}
+
+// readDiagnosticsConsent reads the person's diagnostics switch under the caller's time limit. known is true only when
+// the cloud answered with the switch itself; with no sign-in, a failed or slow read, or an answer without it, known is
+// false and the caller picks: a crash report sends anyway (fetchDiagnosticsConsent fails open), a log goes only on a
+// known yes (noteLogAllowed, sendReport's LogNeedsConsent: fails closed).
+func readDiagnosticsConsent(token string, limit time.Duration) (on, known bool) {
 	if token == "" {
-		return true // anonymous → always-on
+		return false, false // anonymous: no switch to read
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cassetteBase+"/api/sync/account", nil)
 	if err != nil {
-		return true
+		return false, false
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return true
+		return false, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return true
+		return false, false
 	}
 	var parsed struct {
 		DiagnosticsConsent *bool `json:"diagnosticsConsent"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&parsed); err != nil {
-		return true
+		return false, false
 	}
 	if parsed.DiagnosticsConsent == nil {
-		return true // field absent → default true
+		return false, false
 	}
-	return *parsed.DiagnosticsConsent
+	return *parsed.DiagnosticsConsent, true
 }
 
 // sendReport POSTs one report to the spine. SYNCHRONOUS + best-effort: it blocks
@@ -207,8 +212,10 @@ func sendReport(r diagnosticsReport) {
 	// it. MANUAL user_feedback is user-initiated and always sends.
 	auto := isAutoReport(r.ReportType)
 	uploadEnabled := true
+	consentOn, consentKnown := false, false
 	if auto {
-		uploadEnabled = fetchDiagnosticsConsent(token)
+		consentOn, consentKnown = readDiagnosticsConsent(token, 8*time.Second)
+		uploadEnabled = !consentKnown || consentOn // fails open, as fetchDiagnosticsConsent does
 		if !uploadEnabled {
 			log.Printf("diagnostics: %s report suppressed (diagnosticsConsent=false)", r.ReportType)
 			return
@@ -221,7 +228,8 @@ func sendReport(r diagnosticsReport) {
 		"report_type":     r.ReportType,
 		"platform":        "macos-agent",
 		"component":       component,
-		"app_version":     buildVersion,
+		"app_version":     hubAppVersion(),
+		"app_build":       buildVersion,
 		"install_id":      installID,
 		"occurred_at":     time.Now().UTC().Format(time.RFC3339),
 		"os_name":         hubOSName(),
@@ -243,8 +251,21 @@ func sendReport(r diagnosticsReport) {
 	// Feature C: declare the sidecar.log tail as a rolling_trace attachment so
 	// the two-step R2 upload runs after the report is accepted. Read once here
 	// so the declared byte_size matches exactly what we PUT.
-	var logTail []byte
+	// A crash report's log goes as it always has. A note's (user_feedback) and a disc report's (LogNeedsConsent) go
+	// only when the person's switch was read and is on: fails closed, so an unknown switch sends no log.
+	logAllowed := false
 	if r.AttachLogTail {
+		switch {
+		case auto && !r.LogNeedsConsent:
+			logAllowed = true
+		case auto:
+			logAllowed = consentKnown && consentOn
+		default:
+			logAllowed = noteLogAllowed(token)
+		}
+	}
+	var logTail []byte
+	if logAllowed {
 		if logTail = redactLogTail(readLogTail(256 * 1024)); len(logTail) > 0 {
 			// Home paths and secrets are masked, but song and folder names stay
 			// in the log, so a report carrying one says it holds personal data
@@ -261,7 +282,7 @@ func sendReport(r diagnosticsReport) {
 	if r.UserMessage != "" {
 		body["user_message"] = r.UserMessage
 	}
-	if v := macOSVersion(); v != "" {
+	if v := hubOSVersion(); v != "" {
 		body["os_version"] = v
 	}
 	if r.Severity != "" {
@@ -406,19 +427,113 @@ func logTailPath() string {
 	return filepath.Join(sidecarDataDir, "sidecar.log")
 }
 
-// readLogTail returns up to maxBytes from the END of sidecar.log — the most
-// recent lines, where a crash's cause lives. Best-effort: nil on any error or
-// when no log file exists yet.
-var (
-	logBearerRe = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+`)
-	// Subsonic auth (u/t/s/p), API keys and tokens in a URL's query.
-	logQuerySecretRe = regexp.MustCompile(`(?i)([?&](?:t|s|p|u|token|apikey|api_key|key|jwt)=)[^&\s"']+`)
-	logKeyValueRe    = regexp.MustCompile(`(?i)((?:token|password|secret|apikey|api_key|local_key)["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{8,}`)
+// The log cleaner's patterns (BUG-781; the navigator's whole fix, 2026-12-19). Every report that carries the hub's
+// log goes through them: a crash report, a note, a disc report. Each pattern masks a value and keeps its name, so
+// the log still says what was there. A pattern list can't promise every secret is caught; it is held by a table of
+// leaking lines (TestRedactLogTailMasksEveryKnownLeak) that fails when one comes back through.
+//
+// Field names: a password-like name masks its value to the end of the line (a password can hold spaces); a
+// token- or key-like name masks to the next delimiter. Unquoted names count only as a field: before = (any case),
+// right before : with no space (a Go %+v print), or all lower or all upper case before ": " (so a song title like
+// "The Secret: Part 1" comes through).
+const (
+	// a password-like field: p, pw, pwd, pass, passwd, password, passphrase, secret, alone or as the end of a
+	// longer name (NAVIDROME_ADMIN_PW, subsonicPassword, client_secret)
+	logPasswordNames = `(?:[a-z0-9]+[_.-])*(?:p|pw|pwd|pass|passwd|password|passphrase|secret)|[a-z0-9]*(?:password|passwd|passphrase|secret)`
+	// a token- or key-like field: token, key, apikey, api_key, local_key, localkey, jwt, auth, alone or as the end
+	// of a longer name (BearerToken, ND_LASTFM_APIKEY, X_API_KEY)
+	logTokenNames = `(?:[a-z0-9]+[_.-])*(?:token|key|apikey|api_key|local_key|localkey|jwt|auth)|[a-z0-9]*(?:token|apikey|localkey|accesskey|secretkey|privatekey)`
+	// where a field name may start: the line's start or a delimiter, never inside a word or a quote
+	logFieldStart = `(^|[\s{,;&?(\[])`
+	// a quoted value (masked to its closing quote) or an unquoted one
+	logQuoted        = `"(?:[^"\\\n]|\\.)*"|'[^'\n]*'`
+	logPasswordValue = logQuoted + `|[^\s&][^&\r\n]*`
+	logTokenValue    = logQuoted + `|[^\s"'&,;}\[\])]+`
 )
 
-// redactLogTail masks what a crash report must never carry off the Mac: the
-// person's home folder (their account name is in it) and any token, key or
-// password the log caught (BUG-781).
+// Each pattern's last group is the value it masks; everything else in the match stays.
+var (
+	// a web address's sign-in: scheme://user:pass@host
+	logURLUserinfoRe = regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://)([^\s/?#@"'<>]+)@`)
+	// any Authorization value, a scheme word kept (Basic, Bearer, Digest...): the rest of the line
+	logAuthorizationRe = regexp.MustCompile(`(?i)(\bauthorization["']?\s*[:=]\s*["'\[]?(?:(?:basic|bearer|digest|token|negotiate|ntlm|dpop)\s+)?)([^\r\n"'\]]+)`)
+	// a key, token or secret header (the hub's own X-Cassette-Local-Key), and cookies
+	logSecretHeaderRe = regexp.MustCompile(`(?i)(\b(?:x-[a-z0-9-]*(?:key|token|secret|signature|auth)|cookie|set-cookie)["']?\s*[:=]\s*["'\[]?)([^\r\n"'\]]+)`)
+	logBearerRe       = regexp.MustCompile(`(?i)(bearer\s+)([A-Za-z0-9._~+/=-]+)`)
+	// a web address's query (Subsonic's u/t/s/p, keys, tokens, and the pairing code the sign-in link carries as
+	// state), also when the address is itself escaped inside another (redirect_uri=...%3Fstate%3D...)
+	logQuerySecretRe = regexp.MustCompile(`(?i)((?:[?&]|%3f|%26)(?:t|s|p|u|pw|pass|password|secret|token|access_token|refresh_token|id_token|apikey|api_key|key|local_key|jwt|auth|sig|signature|state|code)(?:=|%3d))([^&\s"'%]+(?:%[0-9a-f]{2}[^&\s"'%]*)*)`)
+	// a JSON or quoted field: "password": "..." / 'token': '...' / "pw": 1234
+	logQuotedFieldRe = regexp.MustCompile(`(?i)(["'](?:` + logPasswordNames + `|` + logTokenNames + `)["']\s*:\s*)(` + logQuoted + `|-?[0-9]+\b)`)
+	// form, env and assignment fields: password=..., NAVIDROME_ADMIN_PW=..., token = ...
+	logPasswordAssignRe = regexp.MustCompile(`(?i)` + logFieldStart + `((?:` + logPasswordNames + `)\s*=\s*)(` + logPasswordValue + `)`)
+	logTokenAssignRe    = regexp.MustCompile(`(?i)` + logFieldStart + `((?:` + logTokenNames + `)\s*=\s*\[?)(` + logTokenValue + `)`)
+	// a Go %+v print: {SubsonicPassword:p@ss w0rd! BearerToken:eyJ...} and map[token:[...]]
+	logPasswordTightRe = regexp.MustCompile(`(?i)` + logFieldStart + `((?:` + logPasswordNames + `):)(` + logPasswordValue + `)`)
+	logTokenTightRe    = regexp.MustCompile(`(?i)` + logFieldStart + `((?:` + logTokenNames + `):\[?)(` + logTokenValue + `)`)
+	// "password: ..." in plain words, the name all lower or all upper case
+	logPasswordSpacedRe = regexp.MustCompile(logFieldStart + `((?:` + logPasswordNames + `|` + strings.ToUpper(logPasswordNames) + `):\s+)(` + logPasswordValue + `)`)
+	logTokenSpacedRe    = regexp.MustCompile(logFieldStart + `((?:` + logTokenNames + `|` + strings.ToUpper(logTokenNames) + `):\s+)(` + logTokenValue + `)`)
+	// a pairing code named in plain words
+	logPairingCodeRe = regexp.MustCompile(`(?i)(\bpair(?:ing)?[ _-]?(?:code|state)["']?\s*[:=]?\s*["']?)([A-Za-z0-9_-]{4,})`)
+)
+
+type logRedaction struct {
+	name string
+	re   *regexp.Regexp
+}
+
+// logRedactions runs in this order: the address and header patterns first, then the named fields. A var so a test
+// can drop one and see the table fail.
+var logRedactions = []logRedaction{
+	{"url-userinfo", logURLUserinfoRe},
+	{"authorization", logAuthorizationRe},
+	{"secret-header", logSecretHeaderRe},
+	{"bearer", logBearerRe},
+	{"query", logQuerySecretRe},
+	{"quoted-field", logQuotedFieldRe},
+	{"password-assign", logPasswordAssignRe},
+	{"token-assign", logTokenAssignRe},
+	{"password-tight", logPasswordTightRe},
+	{"token-tight", logTokenTightRe},
+	{"password-spaced", logPasswordSpacedRe},
+	{"token-spaced", logTokenSpacedRe},
+	{"pairing-code", logPairingCodeRe},
+}
+
+var logMask = []byte("[redacted]")
+
+// mask replaces each match's value (its last group) with [redacted], keeping a quoted value's quotes, and leaves a
+// value an earlier pattern already masked as it is.
+func (r logRedaction) mask(data []byte) []byte {
+	found := r.re.FindAllSubmatchIndex(data, -1)
+	if len(found) == 0 {
+		return data
+	}
+	out := make([]byte, 0, len(data))
+	last := 0
+	for _, m := range found {
+		vs, ve := m[len(m)-2], m[len(m)-1]
+		if vs < 0 {
+			continue
+		}
+		value := data[vs:ve]
+		if bytes.HasPrefix(bytes.TrimLeft(value, `"'[`), logMask[1:len(logMask)-1]) {
+			continue // already masked
+		}
+		out = append(out, data[last:vs]...)
+		if n := len(value); n >= 2 && (value[0] == '"' || value[0] == '\'') && value[n-1] == value[0] {
+			out = append(append(append(out, value[0]), logMask...), value[0])
+		} else {
+			out = append(out, logMask...)
+		}
+		last = ve
+	}
+	return append(out, data[last:]...)
+}
+
+// redactLogTail masks what a report must never carry off the computer: the person's home folder (their account
+// name is in it) and every password, token, key, sign-in and pairing code the patterns above know (BUG-781).
 func redactLogTail(data []byte) []byte {
 	if len(data) == 0 {
 		return data
@@ -426,12 +541,15 @@ func redactLogTail(data []byte) []byte {
 	if home, err := os.UserHomeDir(); err == nil && len(home) > 1 {
 		data = bytes.ReplaceAll(data, []byte(home), []byte("~"))
 	}
-	data = logBearerRe.ReplaceAll(data, []byte("${1}[redacted]"))
-	data = logQuerySecretRe.ReplaceAll(data, []byte("${1}[redacted]"))
-	data = logKeyValueRe.ReplaceAll(data, []byte("${1}[redacted]"))
+	for _, r := range logRedactions {
+		data = r.mask(data)
+	}
 	return data
 }
 
+// readLogTail returns up to maxBytes from the END of sidecar.log: the most
+// recent lines, where a crash's cause lives. Best-effort: nil on any error or
+// when no log file exists yet.
 func readLogTail(maxBytes int64) []byte {
 	path := logTailPath()
 	if path == "" {
@@ -471,6 +589,8 @@ func handleDiagnosticsFeedback(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		Message string `json:"message"`
+		// Surface names where the note was written; the Mac's menu-bar agent sends none.
+		Surface string `json:"surface"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&in); err != nil {
 		writePlaybackJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid body"})
@@ -490,12 +610,19 @@ func handleDiagnosticsFeedback(w http.ResponseWriter, r *http.Request) {
 	}
 	// Synchronous so the card can confirm to the user; the POST inside
 	// sendReport is best-effort (errors logged, not surfaced).
+	surface := cleanSystemName(in.Surface)
+	if surface == "" {
+		surface = "menu-bar-agent"
+	}
+	// The note carries the hub's recent log (when the person left diagnostics on, sendReport) and, like every
+	// report, the app's version and the system's, so a note from any computer says what it ran.
 	sendReport(diagnosticsReport{
-		ReportType:  "user_feedback",
-		Severity:    "info",
-		Title:       "User feedback",
-		UserMessage: msg,
-		Context:     map[string]interface{}{"surface": "menu-bar-agent"},
+		ReportType:    "user_feedback",
+		Severity:      "info",
+		Title:         "User feedback",
+		UserMessage:   msg,
+		Context:       map[string]interface{}{"surface": surface},
+		AttachLogTail: true,
 	})
 	writePlaybackJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
@@ -592,4 +719,44 @@ func superviseFatal(format string, args ...interface{}) {
 		AttachLogTail: true,
 	})
 	log.Fatal(msg)
+}
+
+// noteExtras is what the window's note box adds to a note it sends itself (lib/diagnostics/web-report.ts): the
+// app's and the system's names, and the hub's recent log when the person left diagnostics on. The window's note goes
+// to the cloud on its own (so it can say thanks only for a note that landed, BUG-1489, and carry a screenshot); the
+// hub only lends what the window can't know.
+type noteExtras struct {
+	AppVersion string `json:"appVersion"`
+	AppBuild   string `json:"appBuild"`
+	OSName     string `json:"osName"`
+	OSVersion  string `json:"osVersion,omitempty"`
+	// LogAllowed is true only when the hub read the person's switch (Send problem reports) as on: the note box says
+	// the log goes with the note only then, and attaches it only then. Unknown or off is false (fails closed).
+	LogAllowed bool `json:"logAllowed"`
+	// Log is the redacted tail of sidecar.log (redactLogTail), or absent when the switch isn't known on, when the
+	// box asked without it (?log=0), or when there's no log.
+	Log string `json:"log,omitempty"`
+}
+
+// buildNoteExtras gathers a note's extras. token is the hub's own sign-in, for the person's diagnostics switch;
+// withLog false answers the switch alone (the note box asks so when it opens, to choose its line).
+func buildNoteExtras(token string, withLog bool) noteExtras {
+	x := noteExtras{AppVersion: hubAppVersion(), AppBuild: buildVersion, OSName: hubOSName(), OSVersion: hubOSVersion()}
+	x.LogAllowed = diagnosticsEnabled() && noteLogAllowed(token)
+	if x.LogAllowed && withLog {
+		x.Log = string(redactLogTail(readLogTail(256 * 1024)))
+	}
+	return x
+}
+
+// handleNoteExtras answers GET /api/diagnostics/note-extras for the window's note box; ?log=0 leaves the log out.
+func handleNoteExtras(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	_, token := diagnosticsIdentity()
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(buildNoteExtras(token, r.URL.Query().Get("log") != "0"))
 }

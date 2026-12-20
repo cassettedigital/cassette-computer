@@ -82,9 +82,9 @@
      website-only --control-h or --t-button (frame-keys.test.ts); its outline is --control-line at
      --control-line-alpha of the ink. */
 
-  /* F7 the cover's one shadow (tokens.json shadow.cover, the same on the phones) and one hover lift */
+  /* F7 the cover's one shadow (tokens.json shadow.cover, the same on the phones); its one hover is the kit's grow,
+     --motion-grow (C-hover-grow) */
   --cover-shadow: var(--shadow-cover) var(--shadow-cover-dark);
-  --cover-lift: -3px;
 
   /* P1 the one focus ring (--ring, a box-shadow; --ring-line, the same as an outline where a part's
      box-shadow is taken by a cover's shadow) is each stock's own, generated: a gap of the paper, then the

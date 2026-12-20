@@ -1,26 +1,22 @@
 "use client";
 
 /**
- * The reaching row and All shelves (One Home, founder 2026-10-28). Home carries one shelf at a time
- * (lib/home/shelves: Loud ones, Quiet ones, Bops, Deep dive, Nostalgia, a corner of your library,
- * More like this month, Albums you haven't played); All shelves holds every shelf made today, and a
- * shelf opens as a page of its records. Deep dive is one record, drawn as one big card. Names only:
- * no line under a row's name says why (founder).
+ * All shelves (One Home, founder 2026-10-28): every shelf made today (lib/home/shelves: Loud ones,
+ * Quiet ones, Bops, Nostalgia, a corner of your library), none of them on Home since 2026-12-18 ("Special
+ * shelves should be very rare"); a shelf opens as a page of its records. Names only: no line under a
+ * row's name says why (founder).
  */
 
 import Link from "next/link";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { CardFrame, EmptyInvite, Grid, ShelfSection, Tile, useMenu, WordArt, type PlayState, PlayKey, SectionHead } from "@discovery/cassette-kit";
+import type { MouseEvent } from "react";
+import { EmptyInvite, Grid, ShelfSection, Tile, useMenu, WordArt } from "@discovery/cassette-kit";
 import type { HomeShelf } from "@/lib/home/types";
-import { useCoverTiny } from "@/app/_taste/colour";
-import { Art, albumCovers } from "./Art";
+import { albumCovers } from "./Art";
 import { SetArt } from "./SetArt";
-import { useAside } from "./DeskShell";
 import { deskShelf, deskShelves, useHome, useOnMac, type OnMac } from "./home";
-import { useOwned, useOwnedTime } from "./owned";
-import { tintCover, useRecordDisc, useTint } from "./Player";
+import { useOwned } from "./owned";
 import { AlbumTile, PageHead, records, songs, usePlayAlbums, useRecordMenu } from "./Shelves";
-import { DESK, deskAlbum, type DeskAlbum } from "./types";
+import { DESK, type DeskAlbum } from "./types";
 import d from "./desk.module.css";
 
 const NOSTALGIA_ACCENT = "#D4A020";
@@ -40,96 +36,14 @@ function MixOfYears({ shelf, onMac }: { shelf: HomeShelf; onMac: OnMac }) {
   );
 }
 
-/**
- * Home's one big card, the now-playing card (the kit's CardFrame; the now-playing round, 2026-11-29): Resume, the record or
- * playlist to pick up, and Deep dive's record. A click on the picture selects it (the side view shows it), its name opens
- * its page, its one key plays. `tint` is the picture the record's colour, its wash's room and its light are read from,
- * the same one the side view reads, so the card's wash and its artist line are the colour that record wears when it is
- * opened (the founder, 2026-11-12: one accent). While the card's record is the one on (`seconds`, its song's length), a
- * quiet line says how far in. A playlist's `line` (how many songs) stands where a record's artist does.
- */
-export function FeatureCard({
-  size,
-  art,
-  href,
-  onLook,
-  title,
-  by,
-  line,
-  seconds,
-  play,
-  tint,
-  onContextMenu,
-}: {
-  size: "big" | "wide";
-  art: ReactNode;
-  tint?: string | null;
-  href: string;
-  onLook: () => void;
-  title: string;
-  by?: string;
-  line?: string;
-  /** the playing song's length, when the card's record is the one on */
-  seconds?: number | null;
-  play: { state: PlayState; word?: string; onClick: () => void };
-  onContextMenu?: (e: MouseEvent) => void;
-}) {
-  const colour = useTint(tint) as Record<string, string>;
-  const light = useCoverTiny(tint);
-  const elapsed = useOwnedTime();
-  const progress = seconds ? elapsed / seconds : null;
-  const going = play.state !== "play";
-  return (
-    <CardFrame
-      size={size}
-      art={art}
-      light={light}
-      room={colour["--wash-room"]}
-      ink={colour["--pk-tint-text"]}
-      href={href}
-      onLook={(e: MouseEvent) => {
-        e.preventDefault();
-        onLook();
-      }}
-      title={title}
-      by={by ?? line}
-      progress={progress}
-      play={{ state: going ? "playing" : "idle", label: going ? `Pause ${title}` : `${play.word ?? "Play"} ${title}`, onPress: play.onClick }}
-      onContextMenu={onContextMenu}
-    />
-  );
-}
-
-/** Deep dive's one record, given the row. */
-function DeepDive({ a, shelf }: { a: DeskAlbum; shelf: HomeShelf }) {
-  const disc = useRecordDisc();
-  const aside = useAside();
-  const play = disc(a);
-  return (
-    <section className={d.deepDive}>
-      <SectionHead shout={shelf.shout} answer={shelf.answer || undefined} />
-      <FeatureCard
-        size="big"
-        art={<Art src={albumCovers(a, 600)} sizes="320px" />}
-        tint={tintCover(a)}
-        href={deskAlbum(a)}
-        onLook={() => aside.select({ kind: "record", key: a.key })}
-        title={a.title}
-        by={a.artist}
-        play={{ state: play.state, onClick: play.onClick }}
-      />
-    </section>
-  );
-}
-
-/** Home's reaching row: the one shelf the moment picked. */
+/** A shelf of All shelves drawn as a row (no longer on Home: the founder, 2026-12-18, "Special shelves should be very
+ *  rare"), at the normal shelf size: no shelf draws a big card. */
 export function ReachRow({ shelf }: { shelf: HomeShelf }) {
   const onMac = useOnMac();
   const menu = useRecordMenu();
   const cm = useMenu();
   if (!onMac) return null;
   const albums = onMac.shelf(shelf);
-  if (shelf.kind === "deep-dive") return albums[0] ? <DeepDive a={albums[0]} shelf={shelf} /> : null;
   const mix = shelf.mix ? onMac.mix(shelf.mix) : null;
   if (albums.length < 2 && !mix) return null;
   const onMenu = (e: MouseEvent, a: DeskAlbum) => cm.open(e, menu(a));

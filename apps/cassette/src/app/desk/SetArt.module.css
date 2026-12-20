@@ -1,5 +1,6 @@
-/* SetArt's own sheet: the set drawn as records rather than a flat picture (a label's bundle). The flat two by two stays in
-   desk.module.css (.mixQuad), the window's sheet, until the website's set part stands apart from it (board #1637).
+/* SetArt's own sheet: the flat two by two (.quad), and the set drawn as records rather than a flat picture (a label's
+   bundle). The two by two lived in desk.module.css, the window's 96 KB sheet, which every page drawing a set then loaded
+   (board #1637, 2026-12-19: an outlet's decades shelf); its script, the window's Art, still rides with it.
 
    Depth (the founder, 2026-12-15: "restore some fun animation to the bundles on hover ... emphasize some z-depth and
    parallax", then "even gentler and more subtle. Really nice, subtle touch ... a liiiiittttle bit of steady movement"):
@@ -159,4 +160,18 @@
     border-radius: var(--r-cover);
     box-shadow: var(--cover-shadow);
   }
+}
+
+/* ── a set's picture when it has no drawn cover: four of its records, two by two ── */
+.quad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+}
+.quad > * {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }

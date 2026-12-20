@@ -57,7 +57,7 @@ export function PressCard({ e, emphasis, o, solo, give = 0 }: { e: PressEntry; e
         glyph: e.glyph,
         gradeTitle: `${e.outlet} gave it ${e.grade ?? e.glyph}`,
         speaker: e.voice ? e.speaker : null,
-        page: e.page,
+        writer: e.writer,
       }}
     />
   );
@@ -72,7 +72,7 @@ export function GradeRow({ items }: { items: PressEntry[] }) {
         <li key={e.order}>
           <Byline
             mark={24}
-            by={{ outlet: e.outlet, url: e.url, carrier: e.carrier, icon: e.icon, glyph: e.glyph, page: e.page, gradeTitle: `${e.outlet} gave it ${e.grade ?? e.glyph}` }}
+            by={{ outlet: e.outlet, url: e.url, carrier: e.carrier, icon: e.icon, glyph: e.glyph, gradeTitle: `${e.outlet} gave it ${e.grade ?? e.glyph}` }}
           />
         </li>
       ))}

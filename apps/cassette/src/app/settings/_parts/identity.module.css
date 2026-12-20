@@ -1,0 +1,90 @@
+/* Who you are, beside your picture (Identity.tsx): the picture, then its lines, centred on it. Each line is its words
+   and a bare pencil that rises while the line is pointed at (always there on a touch screen). Changed, the line is
+   its field where it stands, in its own type (Field's look="line"), a way out and the × after it. */
+
+/* the picture's column is its own size, set by Identity.tsx from the block's width (the picker measures its column, so
+   the column can't be "auto") */
+.identity {
+  display: grid;
+  grid-template-columns: var(--picture) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-32);
+  min-width: 0;
+}
+.identity[data-narrow] {
+  column-gap: var(--space-24);
+}
+.picture {
+  line-height: 0;
+}
+.lines {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+/* the sign-in line: its two lines side by side while they fit, one under the other when they don't */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-24);
+  min-width: 0;
+}
+
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+}
+.words {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+/* a line's type is its field's too, so a change is typed in the words it changes */
+.line[data-role="lead"] {
+  font: var(--t-head-small);
+  letter-spacing: var(--t-head-small-track);
+  color: var(--pk-text-primary);
+}
+.line[data-role="value"] {
+  font: var(--pk-t-metadata);
+  color: var(--pk-text-secondary);
+}
+
+/* changed: the line is its field across its row, keys only at its end, and at most one quiet line under it */
+.line[data-open] {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 24em);
+  margin: 0;
+}
+.row > .line[data-open] {
+  flex-basis: 100%;
+}
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-16);
+  margin: 0;
+  font: var(--pk-t-metadata);
+  color: var(--pk-text-secondary);
+}
+
+/* the pencil: the kit's bare key (C-glyph-keys), a wash while pointed at, rising as its line is pointed at or reached;
+   its room reaches past its line, so the line stays as thin as its words */
+.pencil {
+  display: inline-flex;
+  flex: none;
+  margin-block: calc((var(--space-24) - var(--key-row)) / 2);
+  transition: scale var(--motion-quick) var(--curve-move);
+}
+@media (hover: hover) {
+  .line:not(:hover, :focus-within) > .pencil {
+    scale: 0;
+  }
+}
+

@@ -15,7 +15,7 @@
   --pk-accent-progress: var(--cs-orange, #E87830);
   --pk-accent-answer: var(--cs-orange, #E87830);
   --pk-accent-text: var(--cs-orange, #E87830);
-  --pk-danger: #B84830;
+  --pk-danger: #E06C53;
   --pk-success: #48987A;
   --pk-warning: #D4A020;
   --pk-tint-neutral: #6B5A44;
@@ -226,7 +226,7 @@
     --pk-accent-progress: var(--cs-orange, #E87830);
     --pk-accent-answer: var(--cs-orange, #E87830);
     --pk-accent-text: var(--cs-orange, #E87830);
-    --pk-danger: #B84830;
+    --pk-danger: #E06C53;
     --pk-success: #48987A;
     --pk-warning: #D4A020;
     --pk-tint-neutral: #6B5A44;
@@ -255,7 +255,7 @@
   --pk-accent-progress: var(--cs-orange, #E87830);
   --pk-accent-answer: var(--cs-orange, #E87830);
   --pk-accent-text: var(--cs-orange, #E87830);
-  --pk-danger: #B84830;
+  --pk-danger: #E06C53;
   --pk-success: #48987A;
   --pk-warning: #D4A020;
   --pk-tint-neutral: #6B5A44;

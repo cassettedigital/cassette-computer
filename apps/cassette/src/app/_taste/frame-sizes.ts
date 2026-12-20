@@ -35,6 +35,10 @@ export const STACK_BACK =
 export const SHELF_TILE =
   "(max-width: 389px) calc(50vw - 26px), (max-width: 569px) calc(33.34vw - 21.33px), (max-width: 749px) calc(25vw - 19px), (max-width: 759px) calc(20vw - 17.6px), (max-width: 773px) calc(25vw - 25px), (max-width: 953px) calc(20vw - 22.4px), (max-width: 1133px) calc(16.67vw - 20.66px), (max-width: 1263px) calc(14.29vw - 19.43px), 161.2px";
 
+/** One of a shelf tile's four covers (SetArt's two by two: a playlist, a label's shared piece, an outlet's decade): half
+ *  the shelf tile, SHELF_TILE. */
+export const SHELF_QUARTER = "(max-width: 759px) 25vw, 81px";
+
 /**
  * The album page's band, More by and Albums like (album.module.css: 120px tiles under 760; from it .band's --n columns
  * 24px apart across the wrap, 5, then 6 from 960, then 7 from 1200).
@@ -82,5 +86,5 @@ export const AIR_CARD = "(max-width: 966px) 116px, (max-width: 1299px) 12vw, 156
 export const PANE_SHELF_TILE =
   "(max-width: 389px) calc(50vw - 26px), (max-width: 569px) calc(33.34vw - 21.33px), (max-width: 749px) calc(25vw - 19px), (max-width: 760px) calc(20vw - 17.6px), (max-width: 813px) calc(33.34vw - 102.66px), (max-width: 993px) calc(25vw - 80px), (max-width: 1173px) calc(20vw - 66.4px), (max-width: 1294px) calc(16.67vw - 57.33px), (max-width: 1366px) calc(13.84vw - 20.66px), (max-width: 1458px) calc(11.86vw - 19.42px), (max-width: 1511px) calc(14.29vw - 54.85px), 161.15px";
 
-/** An outlet page's record, the cover beside its quote (press/[slug]/press.module.css .cover): 72px on a phone, 120px from 760. */
-export const OUTLET_COVER = "(max-width: 759px) 72px, 120px";
+/** An outlet page's record, the cover beside its quote (press/[slug]/press.module.css .row): 112px on a phone, 200px from 760. */
+export const OUTLET_COVER = "(max-width: 759px) 112px, 200px";

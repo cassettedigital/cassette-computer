@@ -18,7 +18,11 @@
  *                 whole tiles only, as many as the width holds, a paddle press a page of them
  *                 (with `flip`, a shelf of versions of itself: a paddle turns to the next version, one row of each)
  *   QuickCard     a compact card: small art, the name and one line, a play glyph at its end under the
- *                 pointer. Many at once, to get back into something in one click.
+ *                 pointer. Many at once, to get back into something in one click. Its `lead` form is Resume
+ *                 as Lately's first card (the founder, 2026-12-18, card #1822: "Go with your picks"): the same
+ *                 size as its neighbours, on the record's light frost (`wash`: the kit's Ambient, drawn by the
+ *                 host; card #1879, "B, light frost"), its artist line in the record's frost ink (`ink`)
+ *                 and, while it is the one on, how far in (`progress`), along the card's foot.
  *   Volume        the player's own loudness, a slim line between a quiet and a loud speaker (a Mac's
  *                 keys move the whole Mac; this moves the music). The phone leaves it to its buttons.
  *   (Segmented, the switch between a few choices, is in Segmented.tsx with its own sheet.)
@@ -694,6 +698,10 @@ export function QuickCard({
   selected,
   onSelect,
   onOpen,
+  lead,
+  wash,
+  ink,
+  progress,
 }: {
   art: ReactNode;
   title: string;
@@ -711,6 +719,19 @@ export function QuickCard({
   selected?: boolean;
   onSelect?: (e: MouseEvent) => void;
   onOpen?: () => void;
+  /** Resume, leading Lately: on its record's light frost, so it reads as the one to pick up (C-now-playing at a quick
+      card's size; C-light-frost). The song's name is never drawn, and its key is the row's own (the transport's colour
+      is Now Playing's). */
+  lead?: boolean;
+  /** the lead's light frost: the kit's Ambient, ramp across, with the record's light, drawn first inside the card,
+      its words lifted over it (quick-lead.css). The host draws it, so the frost's sheet comes with the window alone and
+      the website pages that carry this file's sheet (Discover, the pitch pages) never wait on it */
+  wash?: ReactNode;
+  /** the lead's line in the record's frost ink (frostInk, the app's useCoverFrost), never the ink made for flat paper;
+      with none, the paper's ink, which reads on the frost (the quieter ink doesn't, at the line's size) */
+  ink?: string | null;
+  /** how far into the record that's on, 0 to 1, along the lead's foot; null while it isn't the one on */
+  progress?: number | null;
 }) {
   const Link = useKitLink();
   const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -723,17 +744,24 @@ export function QuickCard({
         onOpen();
       }
     : undefined;
+  const at = lead && progress != null && Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : null;
   const face = (
     <>
       <span className={d.qArt}>{art}</span>
       <span className={d.qText}>
         <span className={d.qTitle}>{title}</span>
         {line && <span className={d.qLine}>{line}</span>}
+        {at != null && <span data-q-progress aria-hidden />}
       </span>
     </>
   );
+  // on the lead's frost the line, the progress line, the playing name and its waveform wear the frost's ink (or the
+  // paper's), never the playing record's flat-paper ink (--pk-tint-text) from the page around it
+  const onFrost = lead ? ink || "var(--pk-text-primary)" : null;
+  const style = { ...(tint ? { "--q": tint } : {}), ...(onFrost ? { "--q-ink": onFrost, "--pk-tint-text": onFrost } : {}), ...(at != null ? { "--q-at": at } : {}) } as CSSProperties;
   return (
-    <li className={d.quick} data-on={playing || undefined} data-selected={selected || undefined} style={tint ? ({ "--q": tint } as CSSProperties) : undefined} onContextMenu={onContextMenu}>
+    <li className={d.quick} data-on={playing || undefined} data-lead={lead || undefined} data-selected={selected || undefined} style={tint || onFrost || at != null ? style : undefined} onContextMenu={onContextMenu}>
+      {lead && wash}
       {href ? (
         <Link href={href} className={d.qBody} onClick={pick} onDoubleClick={open}>
           {face}

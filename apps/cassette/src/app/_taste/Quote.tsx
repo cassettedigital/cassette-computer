@@ -14,9 +14,11 @@
  *       behind the headline, for the strongest verdict only; `voice` marks a speaker's own words.
  *   Byline, the one byline under every one of them (and alone in the album's row of grades): the
  *     outlet's mark, the outlet's name in the label type (a link with its up-and-out arrow when there is
- *     a link; when the outlet has its own page on Cassette, the name goes to that page and the arrow alone
- *     out to the piece, board card 1598), the meta (the year, or "Looking back · year") in the meta type at ink-3, and the grade
- *     chip. A speaker's own words name them first.
+ *     a link). Every click on a byline opens the piece itself (the founder, 2026-12-19: "every click we
+ *     currently have designed should go to the actual article"), never the outlet's page on Cassette. On the outlet's own page,
+ *     `home`, it has no mark and no name: Read it, the meta and the grade. Then the meta (the year, or "Looking back · year") in the meta type at ink-3, and the grade
+ *     chip. A speaker's own words name them first, to the outlet, as the album page does ("Sam Rosenthal, to Phoenix New
+ *     Times · 2004"), so they never read as its writer.
  *   OutletMark (./OutletMark.tsx, a file of its own so the reading kit can draw it without the counted review
  *     link): the outlet's favicon or its first letter. GradeChip: the grade the outlet printed, in one size, as plain mono type in full ink: no
  *     box and no line around it (the founder, 2026-10-21), wherever it shows (the album's critics strip,
@@ -52,8 +54,12 @@ export type By = {
   speaker?: string | null;
   /** The fan archive a link reprints the piece on. */
   carrier?: string | null;
-  /** The outlet's own page on Cassette (/press/<slug>, board card 1598): the name goes there, the arrow out to the piece. */
-  page?: string | null;
+  /** The piece's own writer, as printed (the card's source.author): before the year in the small line, as written.
+   *  Left out when a speaker leads, so the interviewer never reads as the one quoted. */
+  writer?: string | null;
+  /** On the outlet's own page (/press/<slug>): its mark and name are the page's, so the byline is the meta, the link out
+   *  to the piece and the grade, never the outlet's name again under every quote (the founder, 2026-12-19). */
+  home?: boolean;
   /** The quote's source isn't a review (the artist page's opening quote, from Wikipedia or the artist), so a click
    *  on its link isn't counted as one (lib/reviews/click.ts). */
   source?: boolean;
@@ -69,18 +75,52 @@ export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
   const out = <Glyph name="out" size={12} />;
   // a review's link out counts its clicks; a quote's other source (by.source) counts none
   const counted = by.source ? null : by.outlet;
-  const outlet = by.page ? (
-    <>
-      <a className={q.byLink} href={`/press/${by.page}`}>
-        <AsWritten>{by.outlet}</AsWritten>
-      </a>
-      {by.url ? (
-        <ReviewLink outlet={counted} href={by.url} title={title} label={`Read it at ${by.carrier ?? by.outlet}`}>
-          {out}
-        </ReviewLink>
-      ) : null}
-    </>
-  ) : by.url ? (
+  // the small line: the writer, as written, then the meta. The dot keeps to the writer's last word; a year alone keeps
+  // to it too ("Christopher Thelen · 2026"), and a longer meta may take the next line whole, its own words held
+  // ("Stephen M. Deusner ·" over "Looking back · 2011"), never a word of it alone
+  const writer = by.speaker ? null : by.writer?.trim() || null;
+  const meta = writer && by.meta ? by.meta.replace(/ /g, "\u00a0") : by.meta;
+  const small =
+    writer || by.meta ? (
+      <>
+        {writer ? <AsWritten>{writer}</AsWritten> : null}
+        {writer && by.meta ? (by.meta.includes(" ") ? "\u00a0· " : "\u00a0·\u00a0") : null}
+        {meta}
+      </>
+    ) : null;
+  if (by.home) {
+    return (
+      <span className={q.by}>
+        <span className={q.byText}>
+          {by.url ? (
+            <span className={q.byName}>
+              <ReviewLink outlet={counted} href={by.url} title={title} label={`Read it at ${by.carrier ?? by.outlet}`}>
+                Read it{out}
+              </ReviewLink>
+            </span>
+          ) : null}
+          {/* a speaker's own words name them to the outlet, the album page's words, so they never read as the
+              writer ("Sam Rosenthal, to Phoenix New Times · 2004": the founder, 2026-12-19) */}
+          {by.speaker ? (
+            <span className={q.byMeta}>
+              {/* the whole phrase in its own case, "to" lowercase among the meta's capitals, as the album page's name
+                  line reads it (the founder, 2026-12-19: "Lowercase "to"") */}
+              <AsWritten>
+                {by.speaker}, to {by.outlet}
+              </AsWritten>
+              {by.meta ? (by.meta.includes(" ") ? "\u00a0· " : "\u00a0·\u00a0") : null}
+              {by.meta}
+            </span>
+          ) : small ? (
+            <span className={q.byMeta}>{small}</span>
+          ) : null}
+        </span>
+        {by.glyph && <GradeChip glyph={by.glyph} title={by.gradeTitle ?? `${by.outlet} gave it ${by.glyph}`} />}
+      </span>
+    );
+  }
+  // the name and its arrow are one link, out to the piece itself (the founder, 2026-12-19)
+  const outlet = by.url ? (
     <ReviewLink outlet={counted} href={by.url} title={title}>
       <AsWritten>{by.outlet}</AsWritten>
       {out}
@@ -101,7 +141,7 @@ export function Byline({ by, mark }: { by: By; mark: MarkSize }) {
             outlet
           )}
         </span>
-        {by.meta && <span className={q.byMeta}>{by.meta}</span>}
+        {small && <span className={q.byMeta}>{small}</span>}
       </span>
       {by.glyph && <GradeChip glyph={by.glyph} title={by.gradeTitle ?? `${by.outlet} gave it ${by.glyph}`} />}
     </span>

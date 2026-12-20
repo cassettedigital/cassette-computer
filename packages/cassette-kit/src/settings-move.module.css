@@ -1,0 +1,81 @@
+/* A Settings list put in order by hand (SettingsMove.tsx; lift.ts), a sheet of its own so the drag's looks ride only onto
+   the pages that reorder: the grip at each row's end (or its empty seat), the row lifted, the line where it would land,
+   and its word riding with the pointer. Each rule outranks the row's own `.setting` ones in pane.module.css. */
+.list {
+  position: relative;
+}
+.row[data-grip-seat] {
+  grid-template-columns: minmax(0, 1fr) auto var(--space-32);
+}
+.row[data-art][data-grip-seat] {
+  grid-template-columns: var(--space-48) minmax(0, 1fr) auto var(--space-32);
+}
+.grip {
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pk-r-pill);
+  background: none;
+  color: var(--pk-text-tertiary);
+  cursor: grab;
+  touch-action: none;
+}
+.grip[data-grip]:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
+  color: var(--pk-text-primary);
+}
+.grip[data-grip]:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.row[data-lifted] {
+  opacity: 0.3;
+}
+.line {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: var(--at);
+  height: 2px;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-text-primary);
+  pointer-events: none;
+}
+.ghost {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  left: var(--x);
+  top: var(--y);
+  translate: var(--space-16) -50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--pk-r-control);
+  background: var(--pk-surface-raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 14%, transparent), var(--lift-shadow, none);
+  color: var(--pk-text-primary);
+  font: var(--pk-t-row-title);
+  pointer-events: none;
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grip {
+    transition: none;
+  }
+}
+
+/* where a moved row now stands, for a screen reader only (lift.ts's placeSaid) */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

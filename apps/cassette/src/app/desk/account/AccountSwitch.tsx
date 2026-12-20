@@ -2,7 +2,8 @@
 
 /**
  * The window's Account switch: the kit's Segmented (the windows' twin of Tabs) across the top of the one Account page,
- * switching what shows in place, You · Appearance · Purchases · Hidden (round Account, 2026-12-06). Purchases shows
+ * switching what shows in place, You · Appearance · Purchases · Hidden (round Account, 2026-12-06; Home's choices are
+ * Edit Home's sheet, not a view here: the founder, 2026-12-19, "Drop it"). Purchases shows
  * once the account has bought something (the founder, 2026-11-21) and Hidden while it holds something, as on the
  * website's Account; the view you're on always shows. Whether Hidden holds anything comes as a promise the page never
  * waits on, so a view draws at once and Hidden joins the switch when the answer lands (the last answer stays while the

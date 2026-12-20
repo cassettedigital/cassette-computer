@@ -1,0 +1,40 @@
+/* A Segmented whose choices go in order by hand (SegmentedMove.tsx), a sheet of its own so the drag's looks ride only
+   onto the pages that reorder: the choice being dragged dims where it was, its word rides with the pointer on a lifted
+   key (a button inside the switch, so it wears the choices' own words and size), and a line opens between the choices
+   where it would land; nothing else moves until the drop. Each rule outranks the switch's own `.seg button` ones. */
+.choice[data-lifted] {
+  opacity: 0.3;
+}
+.line {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  width: 2px;
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-text-primary);
+  pointer-events: none;
+}
+.ghost[data-ghost] {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  left: var(--x);
+  top: var(--y);
+  translate: -50% 10px;
+  /* the switch's own ground and ring, so the website's paper sheet holds every value it reads (paper.test.ts) */
+  background: var(--pk-surface-raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 14%, transparent);
+  color: var(--pk-text-primary);
+  pointer-events: none;
+}
+
+/* where a moved choice now stands, for a screen reader only (lift.ts's placeSaid) */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

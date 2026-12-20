@@ -7,6 +7,7 @@ export { KitProvider, useKitLink, useKitMenu, type KitLinkProps, type NativeMenu
 export { Menu, MenuGroup, MenuHead, MenuRadio, MenuLink, MenuLine, MenuPerson, MenuItem, MenuFold, splitMainClass, useMenu, type MenuEntry } from "./Menu";
 export { Glyph, ICON, type Concept, type GlyphName, type Transport } from "./Glyph";
 export { PlatformMark, type Platform } from "./PlatformMark";
+export { WindowKeys } from "./WindowKeys";
 export { Command } from "./Command";
 export { Button, KeyStates, type ButtonProps, type Give } from "./Button";
 export { SaveKey } from "./SaveKey";

@@ -8,7 +8,7 @@
  *     Settings, Studio and Admin),
  *   - the desk's account menu, which is the Mac app's (desk/Sidebar),
  *   - the old library's account menu (RailAccountMenu),
- *   - and the doors that open the same box in their own words (the help dock's "Send a note", Share Cassette).
+ *   - and the doors that open the same box in their own words (the help dock's "Send a note").
  *
  * It opens the one note box (ReportProblem, mounted once in the root layout) by an event on the window, so a
  * door needs nothing passed down to it. Plain module, no React: the site menu's tests import it.

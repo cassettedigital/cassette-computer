@@ -4,8 +4,8 @@
 // itself crossed the Wi-Fi in the clear, and for a moment on first launch anyone on the network could create its
 // admin. Now Navidrome listens on this computer only, and the hub answers the network on Navidrome's old port in
 // its place: TLS for phones that know this computer's key, plain http for phones from before (until they update),
-// and only the Subsonic API the phones use, passed through to Navidrome, plus one ask of the hub itself: read the
-// music folder again (lanConvergePath).
+// and only the Subsonic API the phones use, passed through to Navidrome, plus two asks of the hub itself: read the
+// music folder again (lanConvergePath), and find lyrics for one song (lanLyricsPath, lyrics.go).
 //
 // The certificate is this computer's own, made once and kept for good: no shared key, no public issuer, nothing
 // that renews (the founder, 2026-10-29). Phones don't check it against a name; they compare its public key with
@@ -174,6 +174,10 @@ func lanHandler(navidrome *url.URL) http.Handler {
 			lanConvergeDoor(navidrome, w, r)
 			return
 		}
+		if r.URL.Path == lanLyricsPath {
+			lanLyricsDoor(navidrome, w, r)
+			return
+		}
 		// A receiving computer sending this one music (send-home.go): guarded more than the rescan door.
 		if strings.HasPrefix(r.URL.Path, sendDoorPrefix) {
 			lanSendDoor(navidrome, w, r)
@@ -200,7 +204,8 @@ func lanNoAnswer(why string) {
 	panic(http.ErrAbortHandler)
 }
 
-// lanConvergePath is the one request to the hub itself a phone may make over the Wi-Fi: "read your music folder
+// lanConvergePath is one of the two requests to the hub itself a phone may make over the Wi-Fi (the other is
+// lanLyricsPath): "read your music folder
 // again and tell the cloud", which the iPhone's Resync Library and Home's pull-to-refresh ask before the phone
 // re-reports what it holds. The hub's own server listens on this computer only, so until this door the phones'
 // ask (made to the hub's own port) was refused every time and the button quietly did only the phone's half

@@ -249,6 +249,7 @@ button.qBody {
   object-fit: cover;
 }
 .qText {
+  position: relative;
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -275,10 +276,11 @@ a.qBody .qTitle:hover {
 .qLine {
   overflow: hidden;
   font: var(--pk-t-caption);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--pk-text-secondary);
+  /* the lead's line wears its record's colour (--q-ink, set only on the lead; its sheet is quick-lead.css) */
+  color: var(--q-ink, var(--pk-text-secondary));
 }
 .qEnd {
   display: grid;

@@ -366,7 +366,10 @@ button.tileLink {
 
 /* a shelf's head with its paddles */
 /* a computer's shelf shows whole tiles, as many as the width holds (a mouse pages with the paddles; a
-   cut-off cover at the edge read as a clipped one), with room around them for a lit tile's ring */
+   cut-off cover at the edge read as a clipped one), with room around them for a lit tile's ring and its grow: a
+   scroller cuts what passes its box, and a selected tile's ring lost its top when pointed at (the founder, 2026-12-19:
+   "the outline just goes above the area it seems to be able to render in - so it just gets clipped by the container
+   it's living in"; tokens.json motion.grow.room) */
 .shelfSection {
   margin-bottom: 10px;
   container: shelf / inline-size;
@@ -377,7 +380,7 @@ button.tileLink {
 }
 .shelfSection .shelf {
   --cols: 2;
-  --ring-room: 6px;
+  --ring-room: 10px; /* tokens.json motion.grow's room; generate.mjs refuses less */
   grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--pk-tile-gap)) / var(--cols));
   margin: calc(-1 * var(--ring-room));
   margin-bottom: 0;
@@ -590,15 +593,16 @@ button.tileLink {
   right: 0;
   bottom: calc(100cqw - 2 * var(--space-8) - var(--key-action));
 }
-/* a pointer on a tile that opens something (a record, a playlist, a song a station played): the cover lifts,
-   CoverArt's one hover lift, and all that sits over it (its keys, its count, "more") rides up with it, so the play
-   disc stays on the cover's middle (BUG-1439). The tile is what's pointed at, keys included, so moving onto a key
-   never drops the cover (C-pointer) */
+/* a pointer on a tile that opens something (a record, a playlist, a song a station played): the cover grows from its
+   centre, the one hover grow (C-hover-grow, the founder 2026-12-19: "B, 1.04"), and all that sits over it (its keys,
+   its count, "more") grows with it: each is a square the cover's size, so one scale from the same centre keeps every
+   key in its corner of the cover (BUG-1439). The tile is what's pointed at, keys included, so moving onto a key never
+   shrinks the cover (C-pointer). Its name and line under it never grow: words stay sharp and still */
 @media (hover: hover) and (pointer: fine) {
   :is(.tile[data-record], .tile:has(> :is(a.tileLink, .tileLink[data-goes]))) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt, .tileCountAt) {
-    transition: translate var(--motion-spring) var(--curve-spring);
+    transition: scale var(--motion-spring) var(--curve-spring);
   }
   :is(.tile[data-record], .tile:has(> :is(a.tileLink, .tileLink[data-goes]))):is(:hover, :focus-within) :is(.tileArt, .tileDisc, .tileMoreAt, .tileOverAt, .tileCountAt) {
-    translate: 0 var(--cover-lift, -3px);
+    scale: var(--motion-grow);
   }
 }

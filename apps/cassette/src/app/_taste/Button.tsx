@@ -9,7 +9,8 @@
  * the site shows the up-and-out arrow, one inside it the right arrow: that is what the link does, not a
  * look. ArrowButton is the same label on a button ("+12 more songs"), with no arrow. InlineLink is a link
  * inside a sentence: the sentence's own letter, underlined; quiet, a name standing on its own that opens its page,
- * its line showing only when pointed at.
+ * its line showing only when pointed at. InlinePress is InlineLink's look on a button, for words in a line that do a
+ * thing rather than go somewhere (the disc page's "Find lyrics").
  *
  * `plain` draws a plain <a> rather than next/link, for a link that leaves the app or stays on the page;
  * a link off the site or to an anchor is always plain.
@@ -88,5 +89,15 @@ export function InlineLink({ href, plain, className, children, out, quiet, ...re
     <Link className={cls} href={href} {...rest}>
       {children}
     </Link>
+  );
+}
+
+/** InlineLink's look on a button: words inside a line that do a thing here rather than go somewhere (the disc page's
+ *  "Find lyrics" and its Stop). A host that draws its own line's links (the kit's Hero) draws this one too. */
+export function InlinePress({ className, children, type = "button", ...rest }: Omit<ComponentPropsWithRef<"button">, "className" | "children"> & { className?: string; children: ReactNode }) {
+  return (
+    <button type={type} className={className ? `${b.inline} ${className}` : b.inline} {...rest}>
+      {children}
+    </button>
   );
 }

@@ -16,14 +16,16 @@
  *   Devices    the Mac as the hub: a map of what it serves and to whom, and a device's records beside it
  */
 
+import { EDIT_HOME_LINE } from "./EditHome";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LayoutGrid, List } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useCoverAccent } from "@/app/_taste/colour";
+import { useCoverFrost } from "@/app/_taste/cover-frost";
 import { RadioDial } from "@/app/components/radio/RadioDial";
 import type { RadioNowPlaying } from "@/lib/radio/types";
-import { useOwned } from "./owned";
+import { useOwned, useOwnedTime } from "./owned";
 import { PlaylistInvite } from "./PlaylistInvite";
 import { OwnedRecordHead } from "./album/[id]/RecordHead";
 import { PlaylistHead } from "./playlists/[id]/PlaylistHead";
@@ -32,7 +34,8 @@ import { PlaylistCoverPicker } from "@/app/dashboard/library/components/Playlist
 import { choosePhoneAlbums, setPhonesGet, type PhonesGet } from "./phones";
 import { createPlaylist, deletePlaylist, playlistSongs, setPlaylistCover, positionsAfterMove, removeFromPlaylist, renamePlaylist, reorderPlaylist } from "./playlists";
 import type { HomeMix, HomeRow } from "@/lib/home/types";
-import { resumeCardKey, resumeOf, useQueueSource } from "./queue-source";
+import { lessOf } from "@/lib/home/prefs";
+import { resumeCardKey, resumeOf, useQueueSource, type ResumeKey } from "./queue-source";
 import { useKeepPlaying } from "./keep-playing";
 import { albumsMatching, albumsQuery } from "./albums/query";
 import { cantSee } from "./phone-held";
@@ -44,7 +47,7 @@ import { ArtistName } from "@/app/_taste/ArtistPicture";
 import { useSavedSongs } from "./saved-songs";
 import { SAVED_SONGS_PIN_MIN } from "@/lib/saved/shape";
 import { useHome, useOnMac } from "./home";
-import { AllShelvesRow, FeatureCard, ReachRow } from "./Reach";
+import { AllShelvesRow } from "./Reach";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { askToConfirm } from "@/lib/ask";
 import { dragRecord, dragSongs, useDragOver, type DragMusic } from "./drag";
@@ -57,11 +60,13 @@ import { collectInputFiles, pickMusicInApp, startIngest, useLibraryIngest } from
 import { useCheckForNewMusic } from "@/lib/check-new-music";
 import { MusicFolders } from "@/app/components/MusicFolders";
 import { ripDoneCount } from "@/lib/rip-status";
-import { Bone, DataTable, EmptyInvite, Glyph, Grid, WithNames, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, type SongRow, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
+import { Ambient, Bone, DataTable, EmptyInvite, Glyph, Grid, WithNames, fromGlyph, QuickCard, RecordTile, Segmented, ShelfSection, SongTable, Stat, Stats, Tile, useMenu, WordArt, type MenuEntry, type SongRow, Button, PlayKey, ActionRow, ICON, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, PlaylistArt, albumCovers, artistCovers, trackCovers } from "./Art";
 import { MixArt, MixTile } from "./MadeForYou";
 import { QuickGrid } from "./QuickGrid";
+import { FINDING_ROWS, arrange, move, moves, notInLatelyOf, withHidden, withLess, withNotInLately, withoutLess } from "./home-prefs";
+import { useHomePrefs } from "./use-home-prefs";
 import { fillOnRepeat } from "./on-repeat";
 import { useOnRepeatFill } from "./listening";
 import { deskMix, useMadeForYou } from "./mixes";
@@ -220,7 +225,7 @@ export function useRecordMenu() {
   const queue = useQueueLines();
   const showInFiles = useShowInFiles();
   const { shelf } = useDesk();
-  return (a: Pick<DeskAlbum, "key" | "slug" | "artist" | "artistSlug">, here: { play?: MenuEntry[] | null; onPage?: boolean } = {}): MenuEntry[] => {
+  return (a: Pick<DeskAlbum, "key" | "slug" | "artist" | "artistSlug">, here: { play?: MenuEntry[] | null; onPage?: boolean; home?: MenuEntry[] } = {}): MenuEntry[] => {
     const full = shelf.find((x) => x.key === a.key);
     const play: MenuEntry[] = here.play === undefined ? [{ label: "Play", onSelect: () => void st.start(a.key) }] : (here.play ?? []);
     return [
@@ -232,6 +237,8 @@ export function useRecordMenu() {
       ...(here.onPage && a.slug ? ([{ label: "Its page in the catalog", onSelect: () => router.push(deskRecordPage(a.slug!)) }] as MenuEntry[]) : []),
       ...(full ? ([{ label: "Edit album…", onSelect: () => editRecord(full) }] as MenuEntry[]) : []),
       ...adds({ record: a.key }),
+      // Home's own lines (Less like this, Not in Lately): never the library's, so apart from Hide album…
+      ...(here.home?.length ? (["separator", ...here.home] as MenuEntry[]) : []),
       ...(full
         ? ([
             "separator",
@@ -492,6 +499,39 @@ function QuickRecord({ a, on, live, onPlay, onMenu }: { a: DeskAlbum; on: boolea
   );
 }
 
+/**
+ * Resume as Lately's first card: the kit QuickCard's lead form (the founder, 2026-12-18, card #1822: "Go with your
+ * picks"), the size of the records beside it. It sits on its record's light frost (card #1879, "B, light frost"); a
+ * record's artist line wears the record's ink on the frost (`ink`: useCoverFrost's, moved along its hue until it reads);
+ * while its record is the one on, a quiet line along its foot says how far in, in the same ink. Its
+ * key is the row's: Resume while it rests, the waveform while it plays (C-now-playing at a quick card's size).
+ */
+function ResumeQuick({ art, tint, href, look: seen, title, line, ink, seconds, play, onContextMenu }: { art: ReactNode; tint: string | null | undefined; href: string; look: Look; title: string; line?: string; ink?: boolean; seconds?: number | null; play: ResumeKey; onContextMenu?: (e: MouseEvent) => void }) {
+  // the lead's light frost and the record's ink on it (card #1879, "B, light frost"), never useTint's flat-paper ink
+  const frost = useCoverFrost(tint);
+  const elapsed = useOwnedTime();
+  const look = useLook();
+  const going = play.state === "pause";
+  return (
+    <QuickCard
+      lead
+      art={art}
+      title={title}
+      line={line}
+      href={href}
+      {...look(seen)}
+      wash={<Ambient light={frost.light} lift={frost.lift} playing={going} ramp="across" />}
+      ink={ink ? frost.ink : null}
+      progress={seconds ? elapsed / seconds : null}
+      playing={going}
+      live={going}
+      onPlay={play.onClick}
+      playLabel={`${play.word ?? "Play"} ${title}`}
+      onContextMenu={onContextMenu}
+    />
+  );
+}
+
 /** What the music pickers offer (the first-run Home's and the add card's). */
 const MUSIC_FILES = ".flac,.mp3,audio/flac,audio/mpeg";
 
@@ -589,7 +629,9 @@ function FirstRun() {
 /**
  * Home, as the cloud makes it for every device (home.ts, lib/home; One Home, founder 2026-10-28):
  * the rows in the cloud's order and under its names, each drawn from what's on this Mac and hidden
- * when nothing of it is. Resume leads, as on the phone.
+ * when nothing of it is. Lately leads: Resume, then On repeat under Lately's name; and one Playlists row,
+ * yours then made for you (a row that `joins` another is drawn as its second half; the founder,
+ * 2026-12-18, card #1822).
  */
 export function Home() {
   const data = useDesk();
@@ -611,6 +653,7 @@ export function Home() {
   const source = useQueueSource();
   const keep = useKeepPlaying();
   const fill = useOnRepeatFill(home?.madeAt);
+  const { prefs, change } = useHomePrefs();
   if (showsFirstRun(data.shelf.length)) return <FirstRun />;
   if (!home || !onMac) {
     return (
@@ -619,10 +662,20 @@ export function Home() {
       </div>
     );
   }
-  // a mix on Home by its id (the made-for-you row's, or a Nostalgia shelf's), with the Mac's songs
+  // Home's rows as the person has them: their order, the rows they hid left out, Lately first and Radio last
+  // (home-prefs.ts; the composer holds the same once its store lands)
+  const rows = arrange(home.rows, prefs);
+  // what Lately leaves out, and what the finding rows show less of: the cloud makes Home with them, and the window
+  // holds them at once while it does (the composer's lessOf; Lately's fill past the cloud's records is the window's own)
+  const notInLately = notInLatelyOf(prefs);
+  const less = lessOf(prefs);
+  const keptInLately = (albums: DeskAlbum[]) => albums.filter((a) => !notInLately.has(a.key));
+  const kept = (row: HomeRow, albums: DeskAlbum[]) => (FINDING_ROWS.includes(row.id) ? albums.filter((a) => !less(a.key, a.artist)) : albums);
+  const lately = { firstRow: keptInLately(fill.firstRow), secondRow: keptInLately(fill.secondRow) };
+  // a mix on Home by its id (the made-for-you row's), with the Mac's songs
   const mixOf = (id: string) => {
     for (const r of home.rows) {
-      const found: HomeMix | null | undefined = r.kind === "mixes" ? r.mixes.find((x) => x.id === id) : r.kind === "reach" && r.shelf.mix?.id === id ? r.shelf.mix : null;
+      const found: HomeMix | undefined = r.kind === "mixes" ? r.mixes.find((x) => x.id === id) : undefined;
       if (found) return onMac.mix(found);
     }
     return null;
@@ -640,7 +693,6 @@ export function Home() {
   // the two it needs to show (the founder, 2026-12-18)
   const drawnOn = (r: HomeRow): DeskAlbum[] => {
     if (r.kind === "records") return onMac.records(r.records);
-    if (r.kind === "reach") return onMac.shelf(r.shelf);
     if (r.kind === "resume") return [resumed(r).a].filter((a): a is DeskAlbum => !!a);
     return [];
   };
@@ -653,6 +705,66 @@ export function Home() {
       showToast("Couldn't reach that playlist");
     }
   };
+  // the rows drawn so far, top down: a row that joins one drawn above it draws no name of its own
+  const drew = new Set<string>();
+  const joinsDrawn = (row: HomeRow) => !!row.joins && drew.has(row.joins);
+  const shoutOf = (row: HomeRow) => (row.joins && rows.find((r) => r.id === row.joins)) || row;
+  // a record's right-click menu on Home: the album's own, with Home's lines above the library's (Hide album… touches
+  // the library and stays apart from them; the founder, 2026-12-18, "Go with your picks")
+  const homeMenu = (where: "lately" | "shelf") => (e: MouseEvent, a: DeskAlbum) =>
+    cm.open(
+      e,
+      menu(a, {
+        home: [
+          ...(where === "lately"
+            ? ([
+                {
+                  label: "Not in Lately",
+                  onSelect: () => {
+                    change((p) => withNotInLately(p, a.key, true));
+                    showToast(`${a.title} is out of Lately`, { undo: () => change((p) => withNotInLately(p, a.key, false)) });
+                  },
+                },
+              ] as MenuEntry[])
+            : []),
+          {
+            label: "Less like this",
+            onSelect: () => {
+              change((p) => withLess(p, { kind: "record", key: a.key }, new Date()));
+              showToast(`Less like ${a.title}`, { undo: () => change((p) => withoutLess(p, { kind: "record", key: a.key })) });
+            },
+          },
+        ],
+      }),
+    );
+  // a row's name, right-clicked: move it, hide it, or Edit Home… (A, the founder's pick); Lately only opens Edit Home,
+  // the sheet over Home (EditHome.tsx; the founder, 2026-12-19, "A, the sheet")
+  const editHome = EDIT_HOME_LINE;
+  const nameOf = (row: HomeRow) => [row.shout, row.answer].filter(Boolean).join(" ");
+  const headMenu = (e: MouseEvent, row: HomeRow) => {
+    if (!(e.target as Element).closest?.("h2")) return;
+    const id = (row.joins && rows.find((r) => r.id === row.joins)?.id) || row.id;
+    if (id === "resume" || id === "on-repeat") return cm.open(e, [editHome]);
+    const can = moves(rows, id);
+    const name = nameOf(rows.find((r) => r.id === id) ?? row);
+    const moving: MenuEntry[] = [
+      { label: "Move up", disabled: !can.up, onSelect: () => change((p) => ({ ...p, order: move(rows, id, -1) })) },
+      { label: "Move down", disabled: !can.down, onSelect: () => change((p) => ({ ...p, order: move(rows, id, 1) })) },
+    ];
+    const keep: MenuEntry[] =
+      id === "playlists"
+        ? [{ label: "Show made for you", checked: prefs.madeForYou, onSelect: () => change((p) => ({ ...p, madeForYou: !p.madeForYou })) }]
+        : [
+            {
+              label: `Hide ${name}`,
+              onSelect: () => {
+                change((p) => withHidden(p, id, true));
+                showToast(`${name} is off Home`, { undo: () => change((p) => withHidden(p, id, false)) });
+              },
+            },
+          ];
+    cm.open(e, [...moving, "separator", ...keep, "separator", editHome]);
+  };
   const rowOf = (row: HomeRow): ReactNode => {
     switch (row.kind) {
       case "resume": {
@@ -663,98 +775,75 @@ export function Home() {
         const pick = resumeOf(source, player, { mix: mixOf, playlists: data.playlists, shelf: data.shelf }, keep.tail);
         // the live queue's card pauses and plays it; the cloud's starts its own (queue-source.ts's resumeCardKey)
         const hub = { moving: status === "playing", toggle };
-        if (pick.kind === "mix") {
-          const m = mixOf(pick.id)!;
+        const lead = ((): ReactNode => {
+          if (pick.kind === "mix") {
+            const m = mixOf(pick.id)!;
+            return <ResumeQuick key="resume" art={<MixArt m={m} sizes="64px" mode="visible" />} tint={m.cover ? mixCoverUrl(m.cover, { size: 120 }) : (m.songs[0]?.cover ?? null)} href={deskMix(m.id)} look={{ kind: "mix", id: m.id }} title={m.title} line={m.subtitle ?? songs(m.songs.length)} play={resumeCardKey(pick, hub)} />;
+          }
+          if (pick.kind === "artist") {
+            const theirs = data.shelf.filter((x) => x.artist === pick.id);
+            return <ResumeQuick key="resume" art={<Art src={artistCovers(theirs, 64)} sizes="64px" size={64} />} tint={tintCover(theirs[0])} href={deskArtistOf(theirs[0])} look={{ kind: "artist", name: pick.id, slug: theirs[0].artistSlug }} title={pick.id} play={resumeCardKey(pick, hub)} />;
+          }
+          const { p, a } = resumed(row);
+          if (p) {
+            return <ResumeQuick key="resume" art={<PlaylistArt id={p.id} name={p.name} cover={p.cover} sizes="64px" mode="visible" />} tint={p.cover} href={deskPlaylist(p.id)} look={{ kind: "playlist", id: p.id }} title={p.name} line={songs(p.songs)} play={resumeCardKey(pick, hub, { on: false, start: () => void playPlaylist(p.id) })} />;
+          }
+          if (!a) return null;
+          const song = row.song ? onMac.song(row.song)?.title : undefined;
+          const on = track?.albumKey === a.key && status === "playing";
           return (
-            <section key={row.id}>
-              <SectionHead shout={row.shout} />
-              <FeatureCard
-                size="wide"
-                art={<MixArt m={m} sizes="184px" mode="visible" />}
-                tint={m.cover ? mixCoverUrl(m.cover, { size: 120 }) : (m.songs[0]?.cover ?? null)}
-                href={deskMix(m.id)}
-                onLook={() => aside.select({ kind: "mix", id: m.id })}
-                title={m.title}
-                line={m.subtitle ?? songs(m.songs.length)}
-                play={resumeCardKey(pick, hub)}
-              />
-            </section>
-          );
-        }
-        if (pick.kind === "artist") {
-          const theirs = data.shelf.filter((x) => x.artist === pick.id);
-          return (
-            <section key={row.id}>
-              <SectionHead shout={row.shout} />
-              <FeatureCard
-                size="wide"
-                art={<Art src={artistCovers(theirs, 400)} sizes="184px" />}
-                tint={tintCover(theirs[0])}
-                href={deskArtistOf(theirs[0])}
-                onLook={() => aside.select({ kind: "artist", name: pick.id, slug: theirs[0].artistSlug })}
-                title={pick.id}
-                play={resumeCardKey(pick, hub)}
-              />
-            </section>
-          );
-        }
-        const { p, a } = resumed(row);
-        // Resume leads Home as one wide card, not a lone quick card in a row of three (founder, 2026-10-28)
-        if (p) {
-          return (
-            <section key={row.id}>
-              <SectionHead shout={row.shout} />
-              <FeatureCard
-                size="wide"
-                art={<PlaylistArt id={p.id} name={p.name} cover={p.cover} sizes="168px" mode="visible" />}
-                tint={p.cover}
-                href={deskPlaylist(p.id)}
-                onLook={() => aside.select({ kind: "playlist", id: p.id })}
-                title={p.name}
-                line={songs(p.songs)}
-                play={resumeCardKey(pick, hub, { on: false, start: () => void playPlaylist(p.id) })}
-              />
-            </section>
-          );
-        }
-        if (!a) return null;
-        const song = row.song ? onMac.song(row.song)?.title : undefined;
-        const on = track?.albumKey === a.key && status === "playing";
-        return (
-          <section key={row.id}>
-            <SectionHead shout={row.shout} />
-            <FeatureCard
-              size="wide"
-              art={<Art src={albumCovers(a, 400)} sizes="184px" />}
+            <ResumeQuick
+              key="resume"
+              art={<Art src={albumCovers(a, 64)} sizes="64px" size={64} />}
               tint={tintCover(a)}
               href={deskAlbum(a)}
-              onLook={() => aside.select({ kind: "record", key: a.key })}
+              look={{ kind: "record", key: a.key }}
               title={a.title}
-              by={a.artist}
+              ink
+              line={a.artist}
               seconds={track?.albumKey === a.key ? (track.seconds ?? null) : null}
               // the record that plays, named by its start, pauses and resumes it; the cloud's record starts it
               play={resumeCardKey(pick, hub, { on, start: () => playOrToggle(a, song) })}
               onContextMenu={(e) => onMenu(e, a)}
             />
+          );
+        })();
+        if (!lead) return null;
+        // Resume leads Lately, a card the size of its neighbours, then the records on repeat that join it (the founder,
+        // 2026-12-18, card #1822: "Go with your picks"), in one grid under Lately's name
+        const joined = rows.find((r): r is Extract<HomeRow, { kind: "records" }> => r.kind === "records" && r.joins === row.id);
+        const albums = joined ? keptInLately(onMac.records(joined.records)) : [];
+        const elsewhere = new Set(rows.flatMap((r) => (r.id === joined?.id ? [] : drawnOn(r)).map((x) => x.key)));
+        const grid = fillOnRepeat({ repeat: albums, firstRow: lately.firstRow, secondRow: lately.secondRow, elsewhere, lead: true });
+        return (
+          <section key={row.id}>
+            <SectionHead shout={row.shout} answer={row.answer || undefined} />
+            <QuickGrid drawn={grid?.drawn ?? { 2: 1, 3: 1, 4: 1 }}>
+              {[lead, ...(grid?.records ?? []).map((a) => <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={homeMenu("lately")} />)]}
+            </QuickGrid>
           </section>
         );
       }
       case "records": {
-        const albums = onMac.records(row.records);
+        const albums = row.id === "on-repeat" ? keptInLately(onMac.records(row.records)) : kept(row, onMac.records(row.records));
         if (!albums.length) return null;
         // On repeat keeps the Mac's quick cards: shown with two records on repeat that no other row draws, its first row
         // filled from a lower bar and a second only past it, from a lower one again (on-repeat.ts, the founder,
         // 2026-12-18), in whole rows (QuickGrid); the rest are shelves
         if (row.id === "on-repeat") {
-          const elsewhere = new Set(home.rows.flatMap((r) => (r.id === row.id ? [] : drawnOn(r)).map((x) => x.key)));
-          const grid = fillOnRepeat({ repeat: albums, firstRow: fill.firstRow, secondRow: fill.secondRow, elsewhere });
+          // drawn in Lately's grid, after Resume, when Resume drew
+          if (joinsDrawn(row)) return null;
+          const elsewhere = new Set(rows.flatMap((r) => (r.id === row.id ? [] : drawnOn(r)).map((x) => x.key)));
+          const grid = fillOnRepeat({ repeat: albums, firstRow: lately.firstRow, secondRow: lately.secondRow, elsewhere });
           if (!grid) return null;
+          // Lately's records, under Resume; under Lately's name only when Resume drew nothing
+          const named = shoutOf(row);
           return (
             <section key={row.id}>
-              <SectionHead shout={row.shout} answer={row.answer || undefined} />
+              {!joinsDrawn(row) && <SectionHead shout={named.shout} answer={named.answer || undefined} />}
               <QuickGrid drawn={grid.drawn}>
                 {grid.records.map((a) => (
-                  <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={onMenu} />
+                  <QuickRecord key={a.key} a={a} on={track?.albumKey === a.key} live={track?.albumKey === a.key && status === "playing"} onPlay={() => playOrToggle(a)} onMenu={homeMenu("lately")} />
                 ))}
               </QuickGrid>
             </section>
@@ -763,12 +852,14 @@ export function Home() {
         return (
           <ShelfSection key={row.id} shout={row.shout} answer={row.answer || undefined} href={row.id === "recently-added" ? `${DESK}/albums` : undefined}>
             {albums.map((a) => (
-              <AlbumTile key={a.key} a={a} onMenu={onMenu} />
+              <AlbumTile key={a.key} a={a} onMenu={homeMenu("shelf")} />
             ))}
           </ShelfSection>
         );
       }
       case "mixes": {
+        // made for you joins your playlists: drawn in their row (below), alone only with no row of yours to join
+        if (row.joins && rows.some((r) => r.id === row.joins)) return null;
         const mixes = row.mixes.map(onMac.mix).filter((m): m is NonNullable<typeof m> => !!m);
         if (!mixes.length) return null;
         return (
@@ -779,15 +870,25 @@ export function Home() {
           </ShelfSection>
         );
       }
-      case "playlists":
-        if (!row.playlists.length) return null;
+      case "playlists": {
+        // one row: yours first, then the made-for-you playlists that join it (the person's switch leaves them out of the
+        // answer, lib/home HomePrefs)
+        const made = rows
+          .flatMap((r) => (r.kind === "mixes" && r.joins === row.id ? r.mixes : []))
+          .map(onMac.mix)
+          .filter((m): m is NonNullable<typeof m> => !!m);
+        if (!row.playlists.length && !made.length) return null;
         return (
           <ShelfSection key={row.id} shout={row.shout} answer={row.answer || undefined} href={`${DESK}/playlists`}>
             {row.playlists.map((p) => (
               <PlaylistTile key={p.id} id={p.id} name={p.name} cover={p.cover} count={p.songs} />
             ))}
+            {made.map((m) => (
+              <MixTile key={m.id} m={m} />
+            ))}
           </ShelfSection>
         );
+      }
       case "stations": {
         const stations = row.stations.map((slug) => stationOf.get(slug)).filter((s): s is DeskStation => !!s);
         if (!stations.length) return null;
@@ -801,8 +902,6 @@ export function Home() {
           </ShelfSection>
         );
       }
-      case "reach":
-        return <ReachRow key={row.id} shelf={row.shelf} />;
       case "artists": {
         const artists = row.artists.map((x) => ({ x, albums: onMac.artist(x) })).filter(({ albums }) => albums.length > 0);
         if (!artists.length) return null;
@@ -841,9 +940,23 @@ export function Home() {
     }
   };
   return (
-    <div className={d.page}>
+    <div className={`${d.page} ${d.homePage}`}>
       <h1 className={d.srOnly}>Home</h1>
-      {home.rows.map(rowOf)}
+      {/* the bare ••• at Home's top, level with its first row's name: Edit Home (C-glyph-keys-bare; the founder,
+          2026-12-19: "some kind of 3 dot or settings menu or something at the top of home") */}
+      <span className={d.homeMore}>
+        <Button look="word" give="word" aria-label="More for Home" icon={<Glyph name="more" size={ICON.row} />} onClick={(e) => cm.open(e, [editHome])} />
+      </span>
+      {rows.map((row) => {
+        const node = rowOf(row);
+        if (!node) return null;
+        drew.add(row.id);
+        return (
+          <div key={row.id} className={d.homeRow} data-row={row.id} onContextMenu={(e) => headMenu(e, row)}>
+            {node}
+          </div>
+        );
+      })}
       {cm.menu}
     </div>
   );

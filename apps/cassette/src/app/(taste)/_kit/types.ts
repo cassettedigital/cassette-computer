@@ -127,6 +127,8 @@ export type PressEntry = {
   accent: string | null; // the phrase the "accent" treatment colours; "" as stored reads as null
   voice: boolean; // slot "VOICE", or treatment "voice" | "voiceQuoteOnly"
   speaker: string | null;
+  /** The piece's own writer, as printed (source.author, filled from the page or Exa's byline); null when unknown. */
+  writer: string | null;
   slot: string; // LEAD | SOUND | VOICE | VERDICT | FILL | DISSENT | CLOSER | ""
   stance: string; // rave | warm | mixed | cool | pan | none
   rowLabel: string; // as stored: "Review · 1997", "Looking back · 2012", "Reader review", ...
@@ -149,9 +151,6 @@ export type PressEntry = {
   pct: number | null;
   kind: string; // review | interview | press
   member: boolean; // source.member: a reader review
-  /** The outlet's own page on Cassette (/press/<slug>), when the outlet list holds it (src/lib/press-outlets.ts); set by
-   *  readPressSets after buildPress, so the album page's byline links the name there and the arrow out to the piece. */
-  page?: string | null;
 };
 
 export type PressSet = {

@@ -7,12 +7,14 @@
  * When the search is sure what was meant (Ozzy Osbourne for "ozzy osbourne"), that one result leads on
  * its own, lifted: its face large, what it is over its name, and a Preview key when it can play (an
  * artist's own best-known songs, or a song). It is lit, so Enter opens it. When the search isn't sure,
- * nothing leads and "Search everything" is lit, so Enter never opens a stranger. Then the groups, in the
+ * nothing leads and nothing is lit, so Enter searches everything (the field's own Enter, as its arrow key does) and
+ * never opens a stranger. Then the groups, in the
  * order the search chose: each match its face (an artist's photo round, a record's cover square, the kit's
  * Sleeve when there is none), its name (an artist's in the display face, a record's or a song's in the
  * serif) and its facts in the meta type. A song row ends with its length and a round preview key; the
- * docked song shows the playing bars. The last row is always "Search everything", held at the foot of the
- * panel while the rest scrolls, with the keys spelled out beside it on a desktop.
+ * docked song shows the playing bars. The panel ends with its last match: no foot, no keys spelled out, no line
+ * saying what a search does (the founder, 2026-12-19: "We don't need word vomit in our search - people know how to use
+ * search"). With no matches it isn't drawn; the one line it can hold that isn't a match says the search itself failed.
  *
  * The panel takes the page's paper (light or dark, following the device), not the pill's dark. On a phone
  * it is a sheet from under the pill to the bottom of the screen, as a phone's own search is. The preview
@@ -33,7 +35,7 @@ import { albumHref, artistHref } from "./links";
 import { usePlayerMaybe } from "./player";
 import type { Playable } from "./play";
 import s from "./searchpanel.module.css";
-import { AsWritten, Glyph, ICON } from "@discovery/cassette-kit";
+import { AsWritten } from "@discovery/cassette-kit";
 
 export type HitKind = "artist" | "album" | "song";
 
@@ -343,7 +345,6 @@ function Row({ hit, row, preview }: { hit: SearchHit; row: RowProps; preview: Pr
 export function SearchPanel({
   id,
   panelRef,
-  query,
   top,
   hits,
   namesakes,
@@ -357,7 +358,6 @@ export function SearchPanel({
   id: string;
   /** The panel itself, so the masthead can tell a click in it from a click away. */
   panelRef: RefObject<HTMLDivElement | null>;
-  query: string;
   /** The one result the search is sure of, leading on its own; null when it isn't sure. */
   top: SearchHit | null;
   /** Every other match, in the order the search chose. */
@@ -399,9 +399,9 @@ export function SearchPanel({
     },
     onClick: () => onPick(rid),
   });
-  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const topState = top ? preview.state(top.id) : "idle";
   const empty = !top && groups.length === 0;
+  if (empty && !failed) return null;
 
   return (
     <div ref={panelRef} className={s.panel} data-loading={loading || undefined}>
@@ -432,33 +432,7 @@ export function SearchPanel({
             {!top && kind === "artist" && namesakes && <p className={s.hint}>{namesakes}</p>}
           </div>
         ))}
-        {empty && (
-          <p className={s.hint}>
-            {loading
-              ? "Searching"
-              : failed
-                ? "Search is having trouble. Try again in a moment, or search everything below."
-                : "No names match. Search everything for it below."}
-          </p>
-        )}
-        <div className={`${s.row} ${s.all}`} {...row("all")}>
-          <span className={s.allKey} aria-hidden="true">
-            <Glyph name="search" size={ICON.small} />
-          </span>
-          <span className={s.text}>
-            <span className={s.name}>Search everything for “{query}”</span>
-            <span className={s.meta}>Genres, moods and vibes too</span>
-          </span>
-          <span className={s.keys} aria-hidden="true">
-            <kbd>↑↓</kbd> move <kbd>↵</kbd> open{preview.on && (
-              <>
-                {" "}
-                <kbd>{mac ? "⌘↵" : "Ctrl ↵"}</kbd> preview
-              </>
-            )}{" "}
-            <kbd>esc</kbd> close
-          </span>
-        </div>
+        {failed && empty && <p className={s.hint}>Search is having trouble. Try again in a moment.</p>}
       </div>
     </div>
   );

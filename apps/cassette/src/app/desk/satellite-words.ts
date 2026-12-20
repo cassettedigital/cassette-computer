@@ -238,6 +238,8 @@ export const sendUnsureWord = (h: SendHome) => `Not sure it reached ${h.main}. L
  *  come with it (ripKeyWord, canSend). */
 export function sendLook(look: DiscLook, h: SendHome, end?: SendEnd): DiscLook {
   const words = look.line?.words;
+  // lyrics are found where the songs live: the main computer, once they've gone home
+  if (look.line?.link?.to === "lyrics") return { ...look, line: { words: look.line.words } };
   if (words === "Adding to your library") return { ...look, line: { words: `Sending to ${h.main}` } };
   // the line's seat holds what "In your library in a moment" does, and a little more; a count always comes first
   if (words === "In your library in a moment") {

@@ -9,14 +9,16 @@
  * gets nothing more. Any other page in the app starts under a strip that holds the lights and moves the
  * window (globals.css, .cs-shell-top in the root layout), on the Mac only.
  *
- * Windows and Linux keep the system's own title bar above the page, with the window's buttons in it, so
- * the page's top is free there. Whatever sits by the window's buttons is placed per system from this one
- * attribute (the desk's update key: desk.module.css .winUpdate), and a system with no rule of its own
- * gets the in-the-page placement, so a new system never inherits the Mac's coordinates.
+ * Windows and Linux: an app that can hand its title bar to the page says so before the page draws
+ * (window.__CASSETTE_OWN_TITLE__, the shell's title_bar.rs), and the script marks html[data-own-title]. The
+ * desk's header is then the window's title bar (C-window-header, WindowHeader.tsx) and keeps the room for
+ * the menu key and the window's keys from the first paint. An older app keeps the system's title bar above
+ * the page, and every other page keeps the system's frame. A system with no rule of its own gets the
+ * in-the-page placement, so a new system never inherits the Mac's coordinates.
  */
 
 export const DESKTOP_SHELL_SCRIPT =
-  'try{if(window.__TAURI__){var p=navigator.platform||"",s=/Mac/.test(p)?"mac":/Win/.test(p)?"windows":/Linux/.test(p)?"linux":"";if(s)document.documentElement.setAttribute("data-shell",s);}}catch(e){}';
+  'try{if(window.__TAURI__){var p=navigator.platform||"",s=/Mac/.test(p)?"mac":/Win/.test(p)?"windows":/Linux/.test(p)?"linux":"";if(s)document.documentElement.setAttribute("data-shell",s);if(window.__CASSETTE_OWN_TITLE__)document.documentElement.setAttribute("data-own-title","");}}catch(e){}';
 
 /**
  * A link that leaves Cassette opens in the person's browser, never in the app's window: the window has no

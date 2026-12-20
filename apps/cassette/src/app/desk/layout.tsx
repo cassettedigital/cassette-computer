@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+// QuickCard's lead form (Resume leading Lately): only the window draws it, so only the window loads its sheet
+import "@discovery/cassette-kit/quick-lead.css";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { ShellProvider } from "@/app/dashboard/_shell/shell-context";

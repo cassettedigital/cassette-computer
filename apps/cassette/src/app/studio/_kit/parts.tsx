@@ -16,7 +16,7 @@
  *   (ui.ts)        the layout classes, row, rowEnd, fields, stack, split, for server and client pages.
  */
 
-import { useId, useRef, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useId, useRef, type ReactNode, type TextareaHTMLAttributes, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { QuietLink } from "@/app/components/QuietLink";
 import { Button, PageSwitch as KitPageSwitch } from "@discovery/cassette-kit";
@@ -123,9 +123,28 @@ export function RowItem({
   );
 }
 
-export function Thumb({ children, size, round, initials }: { children?: ReactNode; size?: "large"; round?: boolean; initials?: string }) {
+export function Thumb({
+  children,
+  size,
+  round,
+  initials,
+  paper,
+}: {
+  children?: ReactNode;
+  size?: "large";
+  round?: boolean;
+  initials?: string;
+  /** a colour the picture sits on, whole, as on the thing it is printed on (merch: the design on the shirt's colour) */
+  paper?: string;
+}) {
   return (
-    <span className={s.thumb} data-size={size} data-round={round || undefined}>
+    <span
+      className={s.thumb}
+      data-size={size}
+      data-round={round || undefined}
+      data-paper={paper ? "" : undefined}
+      style={paper ? ({ "--thumb-paper": paper } as CSSProperties) : undefined}
+    >
       {children ?? (initials ? <span className={s.thumbInitials}>{initials}</span> : null)}
     </span>
   );

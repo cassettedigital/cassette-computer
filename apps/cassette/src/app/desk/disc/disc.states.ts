@@ -84,7 +84,7 @@ export const SLOTS: Row[] = [
       "ripping-unknown": "Ripping 4 of 12 · about 10 min left",
       adding: "Adding to your library",
       "done-landing": "[In your library in a moment]",
-      done: "In your library",
+      done: "Find lyrics (a link)",
       "done-unknown": "Imported as unknown",
       stopped: "[Stopped at 5 of 12]",
       incomplete: "10 of 12 ripped",

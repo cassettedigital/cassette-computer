@@ -15,7 +15,7 @@ export type CardFramePlay = { state: Playing; label: string; busy?: boolean; onP
  * founder's pick of 2026-11-29, Beside: "Beside is better", with the key on the card's right ("There's so much room on
  * the righthand side - I think we can keep it there on all sizes"; "the play button being on the bottom right of the
  * album cover ain't it") and no song line ("adding the song name on the header - it's just messy feeling"):
- *   - the record's own wash behind the whole card (Ambient; `room` and `light` from the app's read of the cover);
+ *   - the record's own wash behind the whole card (Ambient, the light frost; `light` from the app's read of the cover);
  *   - the cover at the card's start, settling in once on the kit's spring (never a fade);
  *   - the record's name in the page-title role, never cut: it wraps and grows up the card;
  *   - the artist in the record's ink (`ink`), the italic serif, as the player draws it;
@@ -68,7 +68,7 @@ export function CardFrame({
   size = "wide",
   art,
   light,
-  room,
+  lift,
   ink,
   title,
   by,
@@ -82,7 +82,9 @@ export function CardFrame({
   size?: "wide" | "big";
   art: ReactNode;
   light: string | null;
-  room?: string;
+  /** the paper laid over a dark light on the light paper (the app's useCoverFrost's lift) */
+  lift?: string;
+  /** the record's ink on the frost (frostInk, the app's useCoverFrost): the artist line and the progress line wear it */
   ink?: string;
   title: string;
   by?: string;
@@ -104,10 +106,10 @@ export function CardFrame({
       className={s.nowCard}
       data-size={size}
       data-playing={playing || undefined}
-      style={{ "--wash-room": room, "--now-ink": ink } as CSSProperties}
+      style={{ "--now-ink": ink } as CSSProperties}
       onContextMenu={onContextMenu}
     >
-      <Ambient light={light} playing={playing} ramp="across" />
+      <Ambient light={light} playing={playing} ramp="across" lift={lift} />
       <Link className={s.nowCover} href={href} aria-label={title} onClick={onLook}>
         {art}
       </Link>

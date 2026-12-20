@@ -167,6 +167,7 @@
   border-radius: var(--pk-r-artwork-row);
   background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
   object-fit: cover;
+  position: relative;
 }
 .thumb[data-size="large"] {
   width: 132px;
@@ -174,6 +175,14 @@
 }
 .thumb[data-round] {
   border-radius: 50%;
+}
+.thumb[data-paper] {
+  background: var(--thumb-paper);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 12%, transparent);
+}
+.thumb[data-paper] > img {
+  object-fit: contain;
+  padding: 14%;
 }
 .thumb > img {
   width: 100%;

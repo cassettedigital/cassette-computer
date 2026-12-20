@@ -120,6 +120,12 @@
 .mast[data-search] .places {
   overflow: hidden;
 }
+/* words past a line (FindField's data-lines): the pill grows down a line at a time, a card with the panel's corners
+   (FindField tells the matches how far, --find-grow) */
+.mast[data-search] .places:has([data-lines]) {
+  height: auto;
+  border-radius: var(--r-area);
+}
 .mast[data-search] .you {
   display: none;
 }
@@ -147,6 +153,8 @@
     pointer-events: auto;
   }
   :global(html:not([data-who="in"])) .mast[data-cta] .pill {
+    /* joined (a phone), the field has the bar's width and the bar holds its height: one line that scrolls (FindField) */
+    --find-wrap: pre;
     position: static;
     translate: none;
     height: 38px;
@@ -204,6 +212,7 @@
   }
   .mast:not([data-cta]) .pill,
   :global(html[data-who="in"]) .mast .pill {
+    --find-wrap: pre;
     position: static;
     translate: none;
     height: 38px;
@@ -273,17 +282,15 @@
   height: 100%;
   padding-left: 7px;
 }
-.find {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 100%;
-  padding-left: 12px;
-  color: var(--ink-3);
-}
-.bar[hidden],
-.find[hidden] {
+.bar[hidden] {
   display: none;
+}
+/* the search's field (FindField) in the masthead's letters: 16px, never less: a phone's browser (iPhone Safari, and
+   Instagram's on top of it) zooms the whole page into a field set smaller, which pushed the bar past the screen and
+   left the page scrolling sideways */
+.mast [role="search"] textarea {
+  font: 500 16px/24px var(--f-mono);
+  letter-spacing: 0.02em;
 }
 /* two classes, so a link's colour here outweighs the paper's plain `a` rule */
 .mast .brand {
@@ -332,36 +339,15 @@
 .lens[hidden] {
   display: none;
 }
-/* the round keys: the places, search, and closing it */
-.mast .key {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-  -webkit-tap-highlight-color: transparent;
-}
-.mast .key:hover {
-  background: var(--wash);
-  color: var(--ink-e);
+/* the round keys: the places and search, the one round key (roundkey.module.css, the search field's too) */
+.key {
+  composes: key from "./roundkey.module.css";
 }
 .mast .key[aria-current="page"],
 .mast .key[aria-current="page"]:hover {
   background: transparent;
   color: var(--ink-e);
 }
-.mast .key:focus-visible,
 .mast .brand:focus-visible {
   outline: none;
   box-shadow: var(--ring);
@@ -369,33 +355,6 @@
 .bar .key svg {
   width: 20px;
   height: 20px;
-}
-.find > svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-.find .key svg {
-  width: 16px;
-  height: 16px;
-}
-/* the search's key at the field's end: the account cards' arrow (SendArrow), the kit's filled key at the ladder's
-   row step (34) in the kit's own colours, drawn here so the kit Button's sheet stays off every page (the founder,
-   2026-12-18: "Move the masthead search onto the arrow too") */
-.mast .send {
-  width: var(--key-row);
-  height: var(--key-row);
-  margin-right: var(--space-4);
-  background: var(--fill);
-  color: var(--bg);
-}
-.mast .send:hover {
-  background: var(--fill-hover);
-  color: var(--bg);
-}
-.mast .send:disabled {
-  background: var(--ink-4);
-  cursor: default;
 }
 /* a key's name, under the pill, when pointed at a moment (never on a touch screen, which has the menu) */
 .key[data-tip]::after {
@@ -428,27 +387,6 @@
     transition-delay: 0.35s;
   }
 }
-.mast .find input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  background: transparent;
-  color: var(--ink-e);
-  /* 16px, never less: a phone's browser (iPhone Safari, and Instagram's on top of it) zooms the whole page into
-     a field set smaller, which pushed the bar past the screen and left the page scrolling sideways */
-  font: 500 16px/1 var(--f-mono);
-  letter-spacing: 0.02em;
-  appearance: none;
-}
-.find input::placeholder {
-  color: var(--ink-3);
-}
-.find input::-webkit-search-cancel-button {
-  appearance: none;
-}
 
 /* the page's one action: the masthead's pill, in the orange, always at the corner pill's start. It lifts on
    a spring when pointed at and gives a little when pressed. */
@@ -470,8 +408,9 @@
     background-color 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
+/* pointed at, it grows from its centre, the kit's one hover grow (C-hover-grow); pressed, the squeeze */
 .mast .cta:hover {
-  transform: translateY(-2px);
+  transform: scale(var(--motion-grow));
 }
 .mast .cta:active {
   transform: scale(0.97);

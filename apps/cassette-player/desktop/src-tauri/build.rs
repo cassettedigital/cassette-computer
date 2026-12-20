@@ -18,6 +18,9 @@ fn main() {
                 "restart_cassette",
                 "update_channel",
                 "set_update_channel",
+                "own_title_bar",
+                "show_app_menu",
+                "quit_cassette",
             ]),
         ),
     )

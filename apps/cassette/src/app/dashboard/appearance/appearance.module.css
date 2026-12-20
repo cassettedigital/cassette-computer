@@ -22,12 +22,13 @@
   color: var(--pk-text-primary);
   cursor: pointer;
   transition:
-    transform 120ms ease,
+    scale var(--motion-spring) var(--curve-spring),
     box-shadow 120ms ease;
 }
 
+/* pointed at, the card grows from its centre, the kit's one hover grow (C-hover-grow), and its line darkens */
 .card:hover {
-  transform: translateY(-1px);
+  scale: var(--motion-grow);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pk-text-primary) 18%, transparent);
 }
 

@@ -10,7 +10,8 @@
  *   onRepeatFill  the window's On repeat grid's lower bars, the same weighting (the founder, 2026-12-18):
  *              twice in 30 days fills its first row, once in 60 days its second
  *   aroundNow  records played at this part of the day, on this kind of day (weekday or weekend), over
- *              60 days, at least twice (a 21-day half-life)
+ *              60 days, at least twice (a 21-day half-life); since 2026-12-18 no row is named for it, it only
+ *              orders Lately (byTimeOfDay)
  */
 
 /** A day in milliseconds (the shelves' tuning, config.ts, keeps the same constant). */
@@ -104,4 +105,16 @@ export function aroundNow(plays: Play[], now: number, slotAt: (ms: number) => { 
     return s.part === part && s.weekend === weekend;
   });
   return { part, keys: rank(same, now, c.halfLifeDays, c.minPlays, c.take) };
+}
+
+/** How far a record you play at this part of the day moves up Lately: a place and a half, so past one neighbour at most. */
+export const TIME_OF_DAY_LIFT = 1.5;
+
+/** Lately in order, gently by the time of day (the founder, 2026-12-18: time of day "may only gently order Lately"): a
+ *  record you play around now (aroundNow's keys) moves up past one neighbour at most; the rest keep their places. */
+export function byTimeOfDay(keys: readonly string[], aroundNow: ReadonlySet<string>): string[] {
+  return keys
+    .map((k, i) => ({ k, at: i - (aroundNow.has(k) ? TIME_OF_DAY_LIFT : 0), i }))
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .map((x) => x.k);
 }

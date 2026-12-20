@@ -12,11 +12,15 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -146,10 +150,81 @@ type mbSearchMedium struct {
 // just keeps them polite. Never run these on a timer or in bulk.
 var ripMBLimiter = &mbLimiter{interval: mbRequestInterval}
 
-// mbGet performs one rate-limited MusicBrainz GET with the shared user agent.
-// The single MB client for the rip path — disc-id, fuzzy-TOC, and release
-// lookups all funnel through here (no second client, per spec).
+// ripMBBase is where the rip path asks MusicBrainz (tests point it at a stand-in).
+var ripMBBase = mbAPIBase
+
+// A busy MusicBrainz (BUG-1603, card #1888; the founder, 2026-12-19: "the recognition was weirdly off on a pretty
+// basic CD", on the Mac and then on Fedora). MusicBrainz answers a growing share of requests with 503 "busy", and
+// every rip-path call took one such answer as final: the exact disc lookup recorded a disc MusicBrainz knows as "not
+// found", and the ladder named it from gnudb or left it for the person to pick. Now a busy answer (429, any 5xx, or
+// no answer at all) is asked again after mbBusyWaits, honouring Retry-After up to mbRetryAfterCap; a call that is
+// still busy after them returns errMBBusy, and for mbBusyQuietFor after that every call asks once, so a disc's
+// half-dozen calls can't each wait out their own retries while MusicBrainz is down.
+var (
+	errMBBusy       = errors.New("musicbrainz busy")
+	mbBusyWaits     = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second}
+	mbBusyQuietFor  = time.Minute
+	mbRetryAfterCap = 10 * time.Second
+
+	mbBusyMu    sync.Mutex
+	mbBusyUntil time.Time
+)
+
+// mbBusyRecently: a call gave up on a busy MusicBrainz within the last mbBusyQuietFor.
+func mbBusyRecently() bool {
+	mbBusyMu.Lock()
+	defer mbBusyMu.Unlock()
+	return time.Now().Before(mbBusyUntil)
+}
+
+func mbMarkBusy(busy bool) {
+	mbBusyMu.Lock()
+	defer mbBusyMu.Unlock()
+	if busy {
+		mbBusyUntil = time.Now().Add(mbBusyQuietFor)
+	} else {
+		mbBusyUntil = time.Time{}
+	}
+}
+
+// mbBusyStatus: an answer that says MusicBrainz is busy or broken, not anything about the disc.
+func mbBusyStatus(code int) bool {
+	return code == http.StatusTooManyRequests || code >= 500
+}
+
+// mbGet performs a rate-limited MusicBrainz GET with the shared user agent, asking again while MusicBrainz is busy
+// (above). The single MB client for the rip path: disc-id, fuzzy-TOC, and release lookups all funnel through here
+// (no second client, per spec). A busy MusicBrainz that never answers comes back as an error wrapping errMBBusy.
 func mbGet(endpoint string) (body []byte, status int, err error) {
+	waits := mbBusyWaits
+	if mbBusyRecently() {
+		waits = nil
+	}
+	for attempt := 0; ; attempt++ {
+		var retryAfter time.Duration
+		body, status, retryAfter, err = mbGetOnce(endpoint)
+		if err == nil && !mbBusyStatus(status) {
+			mbMarkBusy(false)
+			return body, status, nil
+		}
+		why := fmt.Sprintf("HTTP %d", status)
+		if err != nil {
+			why = err.Error()
+		}
+		if attempt >= len(waits) {
+			mbMarkBusy(true)
+			return body, status, fmt.Errorf("%w after %d tries (%s)", errMBBusy, attempt+1, why)
+		}
+		wait := waits[attempt]
+		if retryAfter > wait && retryAfter <= mbRetryAfterCap {
+			wait = retryAfter
+		}
+		log.Printf("rip: MusicBrainz busy (%s), asking again in %s", why, wait)
+		time.Sleep(wait)
+	}
+}
+
+func mbGetOnce(endpoint string) (body []byte, status int, retryAfter time.Duration, err error) {
 	_ = ripMBLimiter.Wait(context.Background())
 	req, _ := http.NewRequest(http.MethodGet, endpoint, nil)
 	req.Header.Set("User-Agent", mbUserAgent)
@@ -157,11 +232,23 @@ func mbGet(endpoint string) (body []byte, status int, err error) {
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	defer resp.Body.Close()
 	body, _ = io.ReadAll(resp.Body)
-	return body, resp.StatusCode, nil
+	if s, e := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After"))); e == nil && s > 0 {
+		retryAfter = time.Duration(s) * time.Second
+	}
+	return body, resp.StatusCode, retryAfter, nil
+}
+
+// discIDMissReason is what the ladder records when the exact disc lookup finds nothing: "busy" when MusicBrainz
+// never answered, so the record says so rather than calling a disc MusicBrainz knows unknown.
+func discIDMissReason(err error) string {
+	if errors.Is(err, errMBBusy) {
+		return "busy"
+	}
+	return "not_found"
 }
 
 // lookupDiscID resolves a Disc ID to its best release match and all candidates.
@@ -170,7 +257,7 @@ func mbGet(endpoint string) (body []byte, status int, err error) {
 // rung 1 of the ladder (resolveDisc) and the exact-match happy path — unchanged.
 func lookupDiscID(discID string, tocTrackCount int) (best *MatchedRelease, candidates []*MatchedRelease, err error) {
 	endpoint := fmt.Sprintf("%s/discid/%s?inc=recordings+artist-credits&fmt=json",
-		mbAPIBase, url.PathEscape(discID))
+		ripMBBase, url.PathEscape(discID))
 	body, status, err := mbGet(endpoint)
 	if err != nil {
 		return nil, nil, fmt.Errorf("musicbrainz disc lookup: %w", err)
@@ -224,7 +311,7 @@ func lookupDiscID(discID string, tocTrackCount int) (best *MatchedRelease, candi
 // never seen at all; this proves the candidate-source shape it'd plug into.)
 func fuzzyTOCLookup(toc *TOC) []*MatchedRelease {
 	n := toc.LastTrack - toc.FirstTrack + 1
-	endpoint := mbAPIBase + "/discid/-?toc=" + tocQueryParam(toc) +
+	endpoint := ripMBBase + "/discid/-?toc=" + tocQueryParam(toc) +
 		"&inc=recordings+artist-credits&fmt=json"
 	body, status, err := mbGet(endpoint)
 	if err != nil || status != http.StatusOK {
@@ -278,7 +365,7 @@ func searchReleasesByText(query string, tocTrackCount int, tolerance int) []*Mat
 // behind both the CD-TEXT and free-text searches. lucene is the query value.
 func searchReleasesMB(lucene string, tocTrackCount int, tolerance int) []*MatchedRelease {
 	endpoint := fmt.Sprintf("%s/release?query=%s&fmt=json&limit=%d",
-		mbAPIBase, url.QueryEscape(lucene), cdtextSearchLimit)
+		ripMBBase, url.QueryEscape(lucene), cdtextSearchLimit)
 	body, status, err := mbGet(endpoint)
 	if err != nil || status != http.StatusOK {
 		return nil
@@ -312,7 +399,7 @@ func searchReleasesMB(lucene string, tocTrackCount int, tolerance int) []*Matche
 // whose track count matches the TOC. nil on any failure.
 func fetchReleaseTracklist(releaseMBID string, tocTrackCount int) *MatchedRelease {
 	endpoint := fmt.Sprintf("%s/release/%s?inc=recordings+artist-credits+discids+release-groups&fmt=json",
-		mbAPIBase, url.PathEscape(releaseMBID))
+		ripMBBase, url.PathEscape(releaseMBID))
 	body, status, err := mbGet(endpoint)
 	if err != nil || status != http.StatusOK {
 		return nil
@@ -336,7 +423,7 @@ func fetchReleaseTracklist(releaseMBID string, tocTrackCount int) *MatchedReleas
 // force a fallback medium onto the wrong disc. One bounded MB call.
 func fetchReleaseMedium(releaseMBID, discID string, tocTrackCount int, tocDurMs []int) *MatchedRelease {
 	endpoint := fmt.Sprintf("%s/release/%s?inc=recordings+artist-credits+discids+release-groups&fmt=json",
-		mbAPIBase, url.PathEscape(releaseMBID))
+		ripMBBase, url.PathEscape(releaseMBID))
 	body, status, err := mbGet(endpoint)
 	if err != nil || status != http.StatusOK {
 		return nil

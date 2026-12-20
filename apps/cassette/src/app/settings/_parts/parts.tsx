@@ -53,6 +53,8 @@ export function Setting({
   children,
   find,
   as = "li",
+  row,
+  fixed,
 }: {
   art?: ReactNode;
   href?: string;
@@ -65,9 +67,13 @@ export function Setting({
   find?: string;
   /** a setting outside a SettingList is a div */
   as?: "li" | "div";
+  /** its id in a list put in order by hand (the kit's SettingsMove): it wears a grip */
+  row?: string;
+  /** in such a list, a row that holds its place */
+  fixed?: boolean;
 }) {
   return (
-    <PaneSetting art={art} href={href} name={name} value={value} end={end} find={find} as={as}>
+    <PaneSetting art={art} href={href} name={name} value={value} end={end} find={find} as={as} row={row} fixed={fixed}>
       {children}
     </PaneSetting>
   );

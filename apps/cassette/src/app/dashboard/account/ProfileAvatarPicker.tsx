@@ -201,6 +201,7 @@ export function ProfileAvatarPicker({
   preview = false,
   openOn,
   start,
+  size,
 }: {
   currentImage: string | null;
   currentPreset: string;
@@ -212,6 +213,8 @@ export function ProfileAvatarPicker({
   openOn?: string | null;
   /** the preview only: open on one of its states, for a picture of each (proto/account-panes) */
   start?: { kind?: Kind; going?: { phase: "ready" | "shrink" | "upload"; done: number | null }; error?: string; uploads?: PastUpload[] };
+  /** the picture's size at rest, where the page sets it beside its lines (You's Identity); else the column decides */
+  size?: number;
 }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -837,7 +840,7 @@ export function ProfileAvatarPicker({
           the avatar pulls up a pencil button. That pencil button should pull users into an edit flow"); it stays under
           the open dialog, the picture the account wears */}
       <span className={styles.worn}>
-        {editing ? <AvatarDisc image={savedUrl} preset={preset} name={name} email={email} size={width > 0 && width < NARROW_PX ? 112 : 176} /> : drawWorn(narrow ? 112 : 176, "label")}
+        {editing ? <AvatarDisc image={savedUrl} preset={preset} name={name} email={email} size={size ?? (width > 0 && width < NARROW_PX ? 112 : 176)} /> : drawWorn(size ?? (narrow ? 112 : 176), "label")}
         <span className={styles.pencil}>
           <Button look="glass" round aria-label="Change your picture" title="Change your picture" icon={<Glyph name="edit" size={ICON.row} />} onClick={openPicker} />
         </span>

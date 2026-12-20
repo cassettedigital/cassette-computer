@@ -400,6 +400,11 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	mux.HandleFunc("/api/library/folders/add", corsMiddleware(mainOnly(handleLibraryFoldersAdd)))
 	mux.HandleFunc("/api/library/folders/remove", corsMiddleware(mainOnly(handleLibraryFoldersRemove)))
 	mux.HandleFunc("/api/library/folders/move", corsMiddleware(mainOnly(handleLibraryFoldersMove)))
+	// Find lyrics (lyrics.go): on a tap, this computer asks LRCLIB and saves a .lrc or .txt beside each
+	// song. It writes into the library, so it's the main computer's, and never while the folder moves.
+	mux.HandleFunc("/api/lyrics/status", corsMiddleware(handleLyricsStatus))
+	mux.HandleFunc("/api/lyrics/find", corsMiddleware(musicFolderReady(mainOnly(postOnly(handleLyricsFind)))))
+	mux.HandleFunc("/api/lyrics/stop", corsMiddleware(postOnly(handleLyricsStop)))
 
 	// Menu-bar card quick actions: favorite + add-to-playlist. Thin wrappers over
 	// the CLOUD sync API (the web dashboard's store), reusing the bearer token +
@@ -437,6 +442,9 @@ func newLocalMux(authURL string, pairing *pairingHandler) *http.ServeMux {
 	mux.HandleFunc("/api/send/status", corsMiddleware(handleSendStatus))
 
 	mux.HandleFunc("/api/diagnostics/feedback", corsMiddleware(handleDiagnosticsFeedback))
+	// What the window's note box adds to a note: the app's and the system's names, and the recent log when the
+	// person left diagnostics on (diagnostics.go noteExtras). Same guards as every route here: no other website.
+	mux.HandleFunc("/api/diagnostics/note-extras", corsMiddleware(handleNoteExtras))
 
 	// The music server's keeper (music-server.go, board #168): whether it's up, came back, or keeps failing.
 	// The window reads it to tell the person.

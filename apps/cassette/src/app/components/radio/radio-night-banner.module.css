@@ -298,7 +298,7 @@
 .pin {
   transition:
     rotate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    translate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    scale var(--motion-spring) var(--curve-spring),
     background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
     color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -310,7 +310,7 @@
 .lineup:hover,
 .pin:hover {
   rotate: 0.6deg;
-  translate: 0 -2px;
+  scale: var(--motion-grow); /* the kit's one hover grow, never a lift (C-hover-grow) */
 }
 .lineup:focus-visible,
 .pin:focus-visible {
@@ -347,7 +347,7 @@
   rotate: 2.4deg;
   transition:
     rotate 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    translate 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    scale var(--motion-spring) var(--curve-spring);
 }
 /* the flyer's ink on the on-air light's red: white on it read faint (3.55:1, BUG-1150), ink holds 5.5:1 */
 .banner[data-live] .join {
@@ -357,7 +357,7 @@
 .flyer:has(.whole:hover) .join,
 .whole:focus-visible ~ .keys .join {
   rotate: -1.2deg;
-  translate: 0 -2px;
+  scale: var(--motion-grow);
 }
 .flyer:has(.whole:focus-visible) {
   box-shadow:

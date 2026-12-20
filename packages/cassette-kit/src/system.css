@@ -70,6 +70,7 @@
   --motion-cover: 500ms;
   --motion-tutorial: 8000ms;
   --motion-spring-from: 0.86;
+  --motion-grow: 1.04;
   --rise-by: 24px;
   --rise-run: 25vh;
   /* corners by role (D8): a card's is the frame's density's, set again below */
@@ -99,22 +100,19 @@
   --layer-modal: 1000;
   --layer-toast: 2000;
   --layer-grain: 9000;
-  /* the wash behind a record (tokens.json wash: the iPhone Now Playing's own numbers). The room's math reads
-     system.generated.ts; the light: a blur of a share of the copy's side, scaled past the host; the glass: the
-     sunken paper's alpha at each stop, from the cover's end */
+  /* the wash behind a record (tokens.json wash: the light frost, card #1879). The light: a blur of a share of the
+     copy's side, scaled past the host, its colours lifted; the frost: the play key's paper glass, thicker, its body
+     and its foot along the ramp, each a light-dark() pair the paper's color-scheme picks */
   --wash-light-scale: 1.4;
   --wash-light-centre: 42%;
   --wash-light-blur: 0.25;
-  --wash-light-playing: 0.75;
-  --wash-light-paused: 0.62;
-  --wash-glass-0: 50%;
-  --wash-glass-0-at: 0%;
-  --wash-glass-1: 62%;
-  --wash-glass-1-at: 42%;
-  --wash-glass-2: 86%;
-  --wash-glass-2-at: 62%;
-  --wash-glass-3: 90%;
-  --wash-glass-3-at: 100%;
+  --wash-light-saturate: 1.2;
+  --wash-light-playing: 1;
+  --wash-light-paused: 0.86;
+  --wash-foot-from: 58%;
+  --wash-foot-to: 72%;
+  --wash-frost-body: light-dark(#faf5ecae, #1c1914e6);
+  --wash-frost-foot: light-dark(#faf5ece6, #1c1914eb);
   --wash-lift: 900ms;
   --wash-change: 600ms;
   /* the one shadow under a cover (tokens.json shadow.cover, the website's F7): its geometry, and its colour on each paper.

@@ -43,12 +43,13 @@
   border-radius: var(--pk-r-artwork-tile);
   box-shadow: var(--cover-shadow);
   animation: nowSettle var(--motion-spring) var(--curve-spring) both;
-  transition: translate var(--motion-spring) var(--curve-spring);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
-/* pointed at, the cover lifts, CoverArt's one hover lift; the name, a link to the same record, takes a line (C-pointer) */
+/* pointed at, the cover grows from its centre, the one hover grow (C-hover-grow); the name, a link to the same record,
+   takes a line (C-pointer) */
 @media (hover: hover) and (pointer: fine) {
   .nowCover:is(:hover, :focus-visible) {
-    translate: 0 var(--cover-lift, -3px);
+    scale: var(--motion-grow);
   }
   .nowName:hover {
     text-decoration-line: underline;

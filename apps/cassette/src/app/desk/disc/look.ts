@@ -52,7 +52,7 @@ export type DiscWindow = {
 export type Key1 = { word: "Rip to library" | "Rip again" | "Stop" | "Play"; fill: boolean; on: boolean; act: "rip" | "stop" | "play" };
 
 /** A passing line's words, and the one link it may end on. */
-export type ComingLine = { words: string; link?: { word: string; to: "choose" | "record" } };
+export type ComingLine = { words: string; link?: { word: string; to: "choose" | "record" | "lyrics" | "lyrics-stop" } };
 
 export type DiscLook = {
   state: DiscState;
@@ -171,7 +171,9 @@ export function discLook(s: RipStatus, w: DiscWindow, held: RipStatus | null = n
       return { ...base, key1: play(false), line: { words: "In your library in a moment" } };
     case "done":
       // the name is the way in (the plan's worked example), so the line stays one short line at every width
-      return { ...base, key1: play(true), line: { words: "In your library" } };
+      // Find lyrics (the founder, 2026-12-18) rides the line, so the keys' two seats stay as they are; alone, as
+      // "Not this album?" is, because "In your library · Find lyrics" is cut in the narrowest window (318 wide)
+      return { ...base, key1: play(true), line: { words: "", link: { word: "Find lyrics", to: "lyrics" } } };
     case "done-unknown":
       return { ...base, key1: play(w.onShelf), line: { words: "Imported as unknown" }, body: "steps+songs" };
     case "stopped":
@@ -188,4 +190,11 @@ export function discLook(s: RipStatus, w: DiscWindow, held: RipStatus | null = n
 /** The songs to list: the hub's, or numbered rows while only the count is known. */
 export function discSongs(s: RipStatus): TrackStatus[] {
   return s.tracks?.length ? s.tracks : Array.from({ length: s.trackCount ?? 0 }, (_, i) => ({ position: i + 1, title: "", state: "pending" as TrackState }));
+}
+
+/** The finished disc's line while Find lyrics runs for it and once it has: the count, then what it found (the hub's run,
+ *  lib/lyrics-remote). Any other state, or a run for another album, keeps the plan's line. */
+export function lyricsLine(look: DiscLook, run: { going: boolean; words: string } | null): ComingLine | null {
+  if (look.state !== "done" || !run) return look.line;
+  return run.going ? { words: run.words, link: { word: "Stop", to: "lyrics-stop" } } : { words: run.words };
 }

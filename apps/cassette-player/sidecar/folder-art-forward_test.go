@@ -24,6 +24,12 @@ func TestMain(m *testing.M) {
 	// login" lines in its navidrome.log) through TestFolderCoverPathForTrack_StaleCacheEntryIsDropped.
 	navidromeBase = "http://127.0.0.1:9"
 	cassetteBase = "http://127.0.0.1:9"
+	// A rip test that fails a disc step on purpose sends no trouble report (rip_trouble_report.go); the tests
+	// that check those reports swap in their own catcher.
+	sendDiscTroubleFn = func(diagnosticsReport) {}
+	// No test reaches the Cover Art Archive or iTunes either: a cover asked by a release stands in as none (send-cover.go)
+	noCover := func(*MatchedRelease) ([]byte, string, bool, bool) { return nil, "", false, false }
+	ripCoverSource, arrivalCoverSource = noCover, noCover
 	code := m.Run()
 	os.RemoveAll(bin)
 	os.Exit(code)

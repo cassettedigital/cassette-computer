@@ -494,22 +494,23 @@ button.row:focus-visible .n > b,
   outline-offset: 2px;
 }
 /* a preview as a tile (a row of tiles, or the pane's scroller in a narrow column) has no row to wash: pointed at, its
-   still lifts, CoverArt's one hover lift (C-pointer); the narrow pane keeps the room above it (below) */
+   still grows from its centre, the kit's one hover grow (C-hover-grow, C-pointer); the narrow pane keeps the room round it
+   (below) */
 @media (hover: hover) and (pointer: fine) {
   .tiles .pv .thumb {
-    transition: translate var(--motion-spring) var(--curve-spring);
+    transition: scale var(--motion-spring) var(--curve-spring);
   }
   .tiles .pv:is(:hover, :focus-visible) .thumb {
-    translate: 0 var(--cover-lift, -3px);
+    scale: var(--motion-grow);
   }
 }
 @container taste (width < 760px) {
   @media (hover: hover) and (pointer: fine) {
     .pane .pv .thumb {
-      transition: translate var(--motion-spring) var(--curve-spring);
+      transition: scale var(--motion-spring) var(--curve-spring);
     }
     .pane .pv:is(:hover, :focus-visible) .thumb {
-      translate: 0 var(--cover-lift, -3px);
+      scale: var(--motion-grow);
     }
   }
 }
@@ -709,16 +710,20 @@ button.row:focus-visible .n > b,
 }
 
 /* ═══ 5. More by: one row of the shared covers at every width, this record marked under its cover ═══ */
+/* 12 round its covers, taken back by the margin (its top keeps the 4 it always had), so a cover grown when pointed at
+   and its focus ring are never cut by the row's sideways scroll: a ring of 4 grown, and half the grow of a cover up to
+   390 across (tokens.json motion.grow; the founder, 2026-12-19: "it just gets clipped by the container it's living in").
+   Narrow, its edge is the page's gutter, wider still */
 .mb {
   list-style: none;
-  margin: 0 calc(-1 * var(--edge, 0px));
-  padding: 4px var(--edge, 0px) 14px;
+  margin: -8px calc(-1 * var(--edge, 12px)) 0;
+  padding: 12px var(--edge, 12px) 14px;
   display: flex;
   gap: var(--cg);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  scroll-padding-inline: var(--edge, 0px);
+  scroll-padding-inline: var(--edge, 12px);
   scrollbar-width: thin;
   scrollbar-color: var(--ink-4) transparent;
 }
@@ -922,8 +927,8 @@ button.row:focus-visible .n > b,
     /* sideways here: hold a sideways swipe in the row, but let an up-and-down scroll over it move the page */
     overscroll-behavior: auto;
     overscroll-behavior-x: contain;
-    /* 8 above, taken back by the margin: room for a lifted still's 3 and a picked one's ring (4), which the scroller
-       would cut, as it cuts anything past its box */
+    /* 8 above, taken back by the margin: a picked still's ring (4) grown, and half a 168 still's grow (3.4), which the
+       scroller would cut, as it cuts anything past its box (tokens.json motion.grow) */
     padding: 8px var(--gutter) 6px;
     margin: -8px calc(-1 * var(--gutter)) 0;
     scroll-snap-type: x mandatory;
@@ -1022,11 +1027,13 @@ button.row:focus-visible .n > b,
     scroll-snap-align: start;
   }
 
+  /* 8 above, taken back by the margin: a 120 cover's grow (2.4) and its focus ring (4) grown, which the scroller would
+     cut (tokens.json motion.grow) */
   .shelf {
     display: flex;
     gap: 14px;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) 8px;
+    margin: -8px calc(-1 * var(--gutter)) 0;
+    padding: 8px var(--gutter) 8px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--gutter);

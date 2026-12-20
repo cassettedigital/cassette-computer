@@ -1,0 +1,72 @@
+/* The search field (FindField), bare inside the pill its place draws: the masthead's, the window header's. */
+.find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 100%;
+  padding-left: 12px;
+  color: var(--ink-3);
+}
+.find[hidden] {
+  display: none;
+}
+.find > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* two classes, so the field outweighs the paper's plain input rules */
+/* one line tall (its line is its place's letters', 16/24), and as many more as its words take (FindField) */
+.find .field {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  /* a place that holds still keeps the words to one line that scrolls along it (--find-wrap: pre) */
+  white-space: var(--find-wrap, pre-wrap);
+  overflow-wrap: anywhere;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink-e);
+  /* its letters are its place's (the masthead's, the window header's): 16px, never less */
+}
+.field::placeholder {
+  color: var(--ink-3);
+}
+/* grown past a line, the field keeps the pill's air above and below it */
+.find[data-lines] .field {
+  margin-block: var(--space-8);
+}
+/* the field's round key: closing it (the masthead) or emptying it (the window), the masthead's round key */
+.key {
+  composes: key from "./roundkey.module.css";
+}
+.key svg {
+  width: 16px;
+  height: 16px;
+}
+/* the key at the field's end: the account cards' arrow (SendArrow), the kit's filled key at the ladder's row step
+   (34) in the kit's own colours; two classes, so it outweighs the round key's own sheet whatever order they load in */
+.key.send {
+  width: var(--key-row);
+  height: var(--key-row);
+  margin-right: var(--space-4);
+  background: var(--fill);
+  color: var(--bg);
+}
+.key.send:hover {
+  background: var(--fill-hover);
+  color: var(--bg);
+}
+/* nothing typed: the arrow is there but very faint, and does nothing, so it takes no pointer and no hover (the
+   founder, 2026-12-19: "Can we have the enter arrow be really, really faded out until the user has input
+   something?"); half the kit's disabled strength (tokens.json opacity.disabled, 0.4), written out because the kit's
+   --pk-o-disabled is set only inside the kit's own pages, not under the website's masthead */
+.key.send:disabled {
+  opacity: 0.2;
+  pointer-events: none;
+}

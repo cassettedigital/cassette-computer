@@ -52,6 +52,11 @@ const glassVars = (prefix, paper) => {
   const rgba = ({ hex, alpha }) => `rgba(${rgbHex(hex).join(", ")}, ${alpha})`;
   return [`--${prefix}glass-wash: ${rgba(g.wash)};`, `--${prefix}glass-sheen: rgba(255, 255, 255, ${g.sheen});`, `--${prefix}glass-rim: rgba(255, 255, 255, ${g.rim});`, `--${prefix}glass-shade: ${rgba(g.shadow)};`];
 };
+// the light frost behind words over a record (tokens.json wash.frost, card #1879): the same glass's wash, thicker, on one
+// paper. Written once on :root as a light-dark() pair (every frame that draws the wash names its color-scheme), never per
+// frame: the frames' sheets ride onto every page (the speed budgets)
+// as #rrggbbaa, the alpha rounded up so the frost is never thinner than its token (frost.test.ts reads the token)
+const frostVar = (paper, k) => `${t.play.glass[paper].wash.hex.toLowerCase()}${Math.ceil(t.wash.frost[paper][k] * 255).toString(16).padStart(2, "0")}`;
 // The chassis (surfaces, the hairline, text, the selected fill) turns with the site's neutral dial, the
 // same formula globals.css applies to its gray ramp: identical at the classic skin (both dials 0), and a
 // skin that moves the chassis (lime, violet) carries the kit with it. Record tints stay as they are.
@@ -365,24 +370,33 @@ const LA = t.layers;
 // the wash behind a record (the now-playing round): the iPhone player's numbers, checked as numbers in their ranges
 const WA = t.wash;
 {
-  const r = WA.room, l = WA.light, g = WA.glass;
-  const { neutral, ...shares } = r;
-  if (!t.color[neutral]) throw new Error(`wash.room.neutral (${neutral}) names the colour role an unread cover stands in with (tintNeutral)`);
-  for (const [k, v] of Object.entries({ ...shares, centre: l.centre, playing: l.playing, paused: l.paused })) if (!(v >= 0 && v <= 1)) throw new Error(`wash: ${k} (${v}) is a share between 0 and 1`);
-  if (!(r.saturationMin < r.saturationMax)) throw new Error("wash.room: saturationMin is under saturationMax");
-  if (!(t.color[g.surface])) throw new Error(`wash.glass.surface (${g.surface}) is a colour role`);
-  if (!g.stops.every(([a, at], i) => a >= 0 && a <= 1 && at >= 0 && at <= 1 && (i === 0 || at > g.stops[i - 1][1] && a >= g.stops[i - 1][0]))) throw new Error("wash.glass.stops: [alpha, at] pairs, both 0 to 1, each further on and no thinner");
+  const l = WA.light, f = WA.frost;
+  if ("room" in WA || "glass" in WA) throw new Error("wash: the room and the sunken glass are retired (cover.deep-room, card #1879): the wash is the light under the frost");
+  for (const [k, v] of Object.entries({ centre: l.centre, playing: l.playing, paused: l.paused, footFrom: f.footFrom, footTo: f.footTo })) if (!(v >= 0 && v <= 1)) throw new Error(`wash: ${k} (${v}) is a share between 0 and 1`);
+  if (!(l.saturate > 0)) throw new Error("wash.light.saturate is a factor above 0");
+  if (!(l.paused <= l.playing)) throw new Error("wash.light: paused is no stronger than playing");
+  if (f.glass !== "play.glass") throw new Error("wash.frost.glass names the play key's paper glass (play.glass): the frost wears its colours, never its own");
+  for (const p of ["light", "dark"]) if (!(f[p].body > 0 && f[p].body <= f[p].foot && f[p].foot <= 1)) throw new Error(`wash.frost.${p}: 0 < body <= foot <= 1`);
+  if (!(f.footFrom < f.footTo)) throw new Error("wash.frost: footFrom is before footTo");
+  if (!(f.ink >= 4.5)) throw new Error("wash.frost.ink is a contrast at or above the words' floor, 4.5");
+  if (!(f.light.ground > 0 && f.light.ground < 1) || "ground" in f.dark) throw new Error("wash.frost.light.ground is a relative luminance between 0 and 1, on the light paper only");
+  if (!(f.sheen.dark > 0 && f.sheen.dark <= 1) || "light" in f.sheen) throw new Error("wash.frost.sheen.dark is a share of the play key's sheen (the light paper keeps the key's own)");
+  if (!(f.quiet >= 4.5)) throw new Error("wash.frost.quiet is a contrast at or above the words' floor, 4.5");
+  for (const p of ["light", "dark"]) if (!/^#[0-9A-F]{6}$/.test(f.quietInk[p])) throw new Error(`wash.frost.quietInk.${p} is #RRGGBB`);
 }
 const washCss = [
-  "  /* the wash behind a record (tokens.json wash: the iPhone Now Playing's own numbers). The room's math reads",
-  "     system.generated.ts; the light: a blur of a share of the copy's side, scaled past the host; the glass: the",
-  "     sunken paper's alpha at each stop, from the cover's end */",
+  "  /* the wash behind a record (tokens.json wash: the light frost, card #1879). The light: a blur of a share of the",
+  "     copy's side, scaled past the host, its colours lifted; the frost: the play key's paper glass, thicker, its body",
+  "     and its foot along the ramp, each a light-dark() pair the paper's color-scheme picks */",
   `  --wash-light-scale: ${WA.light.scale};`,
   `  --wash-light-centre: ${WA.light.centre * 100}%;`,
   `  --wash-light-blur: ${+(WA.light.blur / WA.light.downsample).toFixed(4)};`,
+  `  --wash-light-saturate: ${WA.light.saturate};`,
   `  --wash-light-playing: ${WA.light.playing};`,
   `  --wash-light-paused: ${WA.light.paused};`,
-  ...WA.glass.stops.flatMap(([a, at], i) => [`  --wash-glass-${i}: ${+(a * 100).toFixed(2)}%;`, `  --wash-glass-${i}-at: ${+(at * 100).toFixed(2)}%;`]),
+  `  --wash-foot-from: ${+(WA.frost.footFrom * 100).toFixed(2)}%;`,
+  `  --wash-foot-to: ${+(WA.frost.footTo * 100).toFixed(2)}%;`,
+  ...["body", "foot"].map((k) => `  --wash-frost-${k}: light-dark(${frostVar("light", k)}, ${frostVar("dark", k)});`),
   `  --wash-lift: ${WA.motion.lift}ms;`,
   `  --wash-change: ${WA.motion.change}ms;`,
 ];
@@ -538,6 +552,16 @@ for (const k of Object.keys(M.curves)) if (k in M.retired) throw new Error(`moti
 // the rise is motion only (round reveal, 12-09): a short way, over a share of the window
 if (!(Number.isInteger(M.rise?.by) && M.rise.by > 0 && M.rise.by <= 40)) throw new Error("motion.rise.by is whole pixels, 1 to 40: a short rise");
 if (!(M.rise?.run > 0 && M.rise.run <= 50)) throw new Error("motion.rise.run is a share of the window's height (vh), over 0 and at most 50");
+// the one hover grow (the founder, 2026-12-19, "B, 1.04"): slight, so a cover's edge moves a few pixels and nothing blurs
+if (!(M.grow?.by > 1 && M.grow.by <= 1.06)) throw new Error("motion.grow.by is a slight grow: over 1, at most 1.06");
+if (!(M.grow.ring > 0 && M.grow.widest > 0)) throw new Error("motion.grow says how far a lit part's ring reaches (ring) and the widest part a scroller holds (widest)");
+{
+  // the room the kit's shelf leaves round its tiles: a lit tile's ring grown, and half the grow of the widest tile. Written
+  // as a number there (the website's every page carries system.css, so no variable rides on it), never less than this
+  const room = Math.ceil(Math.round((M.grow.ring * M.grow.by + (M.grow.widest * (M.grow.by - 1)) / 2) * 1000) / 1000);
+  const shelf = fs.readFileSync(new URL("./src/tile.module.css", import.meta.url), "utf8").match(/--ring-room:\s*(\d+)px/);
+  if (!shelf || Number(shelf[1]) < room) throw new Error(`src/tile.module.css's shelf leaves --ring-room ${shelf?.[1] ?? "unset"}px; motion.grow needs ${room}px round a ${M.grow.widest}px tile grown ${M.grow.by} with its ${M.grow.ring}px ring`);
+}
 const fluid = (z) => sizeOf(z);
 const pxOr = (v) => (typeof v === "number" ? `${v}px` : v);
 // a key's words, side room and glyph gap at one density (design wave 4): the display face at 700, in sentence case
@@ -601,6 +625,8 @@ const sys = [
   ...Object.entries(M.durations).map(([k, v]) => `  --motion-${kebab(k)}: ${v}ms;`),
   // the size a disc or key grows in from (motion.springFrom)
   ...(M.springFrom != null ? [`  --motion-spring-from: ${M.springFrom};`] : []),
+  // the one hover grow (motion.grow): pointed at, a tile, cover, card or key grows to this from its centre, on the spring
+  `  --motion-grow: ${M.grow.by};`,
   // the one rise on the website (motion.rise; the rule is src/rise.css): how far, over how much of the window's scroll
   `  --rise-by: ${M.rise.by}px;`,
   `  --rise-run: ${M.rise.run}vh;`,
@@ -680,8 +706,8 @@ const scales = {
       }),
   ),
   type: { floor: T.floor, appFloor: T.appFloor },
-  // the room's neutral resolved to its colour, so the web's room math reads one value
-  wash: { room: { ...WA.room, neutral: t.color[WA.room.neutral].hex }, light: WA.light, glass: WA.glass, motion: WA.motion },
+  // the frost's glass colour on each paper resolved from the play key's glass, so frostInk reads one value
+  wash: { light: WA.light, frost: { ...WA.frost, wash: { light: t.play.glass.light.wash.hex, dark: t.play.glass.dark.wash.hex }, sheen: { light: t.play.glass.light.sheen, dark: +(t.play.glass.dark.sheen * WA.frost.sheen.dark).toFixed(4) }, base: { light: t.color.surfaceBase.light, dark: t.color.surfaceBase.hex }, paperInk: { light: t.color.textPrimary.light, dark: t.color.textPrimary.hex } }, motion: WA.motion },
   shadow: { cover: { y: SH.y, blur: SH.blur, spread: SH.spread, light: SH.light, dark: SH.dark } },
 };
 put(
@@ -707,15 +733,26 @@ for (const [k, v] of Object.entries(t.opacity)) sw.push(`    public static let $
 sw.push("  }", "  public enum IconSize {");
 for (const [k, v] of Object.entries(t.icon.size)) sw.push(`    public static let ${k}: CGFloat = ${v}`);
 sw.push("  }");
-// the wash behind a record (tokens.json wash): the numbers AmbientCoverBackdrop and CoverTintMath.room hold by hand today
+// the wash behind a record (tokens.json wash: the light frost, card #1879): AmbientCoverBackdrop and RecordWashView draw it
 sw.push(
-  "  /// One wash behind a record: the room (the record's colour at one strength), the light (the cover, blurred and",
-  "  /// scaled past the host) and the glass (the sunken paper, thinnest by the cover). nowplaying/spec.md.",
+  "  /// One wash behind a record, the light frost (card #1879): the light (the cover, blurred, scaled past the host, its",
+  "  /// colours lifted by lightSaturate) under the frost (Play.Glass's wash on the paper, at frostBody, rising to frostFoot",
+  "  /// from footFrom to footTo along the ramp). No room: a record's colour is never a deep fill behind words.",
   "  public enum Wash {",
-  ...Object.entries(WA.room).map(([k, v]) => (k === "neutral" ? `    /// The warm neutral an unread cover stands in with: the colour role ${v} (CoverTint.neutral).\n    public static let roomNeutral: UInt32 = Color.${v}` : `    public static let room${k[0].toUpperCase()}${k.slice(1)}: Double = ${v}`)),
   ...Object.entries(WA.light).map(([k, v]) => `    public static let light${k[0].toUpperCase()}${k.slice(1)}: CGFloat = ${v}`),
-  "    /// The glass's alpha at each stop, from the cover's end (0) to the far end (1).",
-  `    public static let glassStops: [(alpha: CGFloat, location: CGFloat)] = [${WA.glass.stops.map(([a, at]) => `(${a}, ${at})`).join(", ")}]`,
+  ...["light", "dark"].flatMap((p) => ["body", "foot"].map((k) => `    public static let frost${p[0].toUpperCase()}${p.slice(1)}${k[0].toUpperCase()}${k.slice(1)}: CGFloat = ${WA.frost[p][k]}`)),
+  `    public static let footFrom: CGFloat = ${WA.frost.footFrom}`,
+  `    public static let footTo: CGFloat = ${WA.frost.footTo}`,
+  "    /// The record's ink on the frost reads this against every pixel of the light under it (CoverTint.frostText).",
+  `    public static let ink: CGFloat = ${WA.frost.ink}`,
+  "    /// On the light paper, the paper laid over a dark light until the frost's body averages this relative luminance (frost.ts frostLift).",
+  `    public static let frostLightGround: CGFloat = ${WA.frost.light.ground}`,
+  "    /// The frost's sheen on the dark paper: this share of Play.Glass's.",
+  `    public static let sheenDark: CGFloat = ${WA.frost.sheen.dark}`,
+  "    /// The quieter words on the wash (the lyrics not being sung): this ink on each paper, which reads quiet:1 over every ground.",
+  `    public static let quiet: CGFloat = ${WA.frost.quiet}`,
+  `    public static let quietInkLight: UInt32 = 0x${WA.frost.quietInk.light.slice(1)}`,
+  `    public static let quietInkDark: UInt32 = 0x${WA.frost.quietInk.dark.slice(1)}`,
   `    public static let lift: Double = ${WA.motion.lift / 1000}`,
   `    public static let change: Double = ${WA.motion.change / 1000}`,
   "  }",
@@ -923,12 +960,22 @@ kt.push("    }");
 // the parts' measurements and the shared opacities, as in the Swift file, so Android's pills, discs and
 // headings read the kit instead of being hand-copied again
 kt.push(
-  "    /** One wash behind a record (tokens.json wash; nowplaying/spec.md): the room, the light and the glass. */",
+  "    /** One wash behind a record, the light frost (tokens.json wash, card #1879): the light under the frost (Play.Glass's wash, thicker). No room. */",
   "    object Wash {",
-  ...Object.entries(WA.room).map(([k, v]) => (k === "neutral" ? `        /** The warm neutral an unread cover stands in with: the colour role ${v}. */\n        val roomNeutral = Color.${v}` : `        const val room${k[0].toUpperCase()}${k.slice(1)}: Float = ${v}f`)),
   ...Object.entries(WA.light).map(([k, v]) => `        const val light${k[0].toUpperCase()}${k.slice(1)}: Float = ${v}f`),
-  "        /** The glass's alpha at each stop, from the cover's end (0) to the far end (1), as alpha, location pairs. */",
-  `        val glassStops: List<Pair<Float, Float>> = listOf(${WA.glass.stops.map(([a, at]) => `${a}f to ${at}f`).join(", ")})`,
+  ...["light", "dark"].flatMap((p) => ["body", "foot"].map((k) => `        const val frost${p[0].toUpperCase()}${p.slice(1)}${k[0].toUpperCase()}${k.slice(1)}: Float = ${WA.frost[p][k]}f`)),
+  `        const val footFrom: Float = ${WA.frost.footFrom}f`,
+  `        const val footTo: Float = ${WA.frost.footTo}f`,
+  "        /** The record's ink on the frost reads this against every pixel of the light under it (CoverTint.frostText). */",
+  `        const val ink: Float = ${WA.frost.ink}f`,
+  "        /** On the light paper, the paper laid over a dark light until the frost's body averages this relative luminance (frost.ts frostLift). */",
+  `        const val frostLightGround: Float = ${WA.frost.light.ground}f`,
+  "        /** The frost's sheen on the dark paper: this share of Play.Glass's. */",
+  `        const val sheenDark: Float = ${WA.frost.sheen.dark}f`,
+  "        /** The quieter words on the wash (the lyrics not being sung): this ink on each paper, which reads quiet:1 over every ground. */",
+  `        const val quiet: Float = ${WA.frost.quiet}f`,
+  `        const val quietInkLight: Long = 0xFF${WA.frost.quietInk.light.slice(1)}`,
+  `        const val quietInkDark: Long = 0xFF${WA.frost.quietInk.dark.slice(1)}`,
   `        const val liftMs: Int = ${WA.motion.lift}`,
   `        const val changeMs: Int = ${WA.motion.change}`,
   "    }",

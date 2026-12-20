@@ -52,6 +52,7 @@ import { siteMenu, sitePlaceOf, type SitePlace } from "./site-menu";
 import { SearchPanel, toHits, useSearchPreview } from "./SearchPanel";
 import t from "./taste.module.css";
 import s from "./masthead.module.css";
+import { FindField } from "./FindField";
 import { Glyph, type GlyphName, Menu, MenuItem, MenuLine, MenuPerson } from "@discovery/cassette-kit";
 
 /**
@@ -221,7 +222,7 @@ export function Masthead({
 }) {
   const row = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closedWidth = useRef(0);
@@ -380,7 +381,9 @@ export function Masthead({
 
   // The pill is sized by its contents, which a width can't animate from, so pin
   // the width it has now and let it grow to the search field's from there.
-  // Joined into one bar, the field takes the whole bar; apart, the middle pill grows to 720 at most.
+  // Joined into one bar, the field takes the whole bar; apart, the middle pill grows to 520 at most: room for a search
+  // ("green d"), not a paragraph; longer words wrap (FindField). The founder, 2026-12-19: "can we make it so the web
+  // search doesn't animate to be SO wide? No one is typing something that line".
   const open = useCallback(() => {
     const el = nav.current;
     const bar = row.current;
@@ -389,7 +392,7 @@ export function Masthead({
     closedWidth.current = el.offsetWidth;
     el.style.width = `${closedWidth.current}px`;
     void el.offsetWidth;
-    el.style.width = `${joined ? bar.clientWidth - 12 : Math.min(720, bar.clientWidth)}px`;
+    el.style.width = `${joined ? bar.clientWidth - 12 : Math.min(520, bar.clientWidth)}px`;
     setShut(false);
     setSearching(true);
   }, []);
@@ -427,7 +430,7 @@ export function Masthead({
     pick(showResults ? lit : "all");
   };
 
-  const onFieldKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+  const onFieldKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Escape") {
       // the first closes the matches and keeps what was typed; the next clears it and puts the search away
       e.preventDefault(); // a search field would otherwise wipe itself on Escape
@@ -597,37 +600,31 @@ export function Masthead({
                 </button>
               </span>
             </div>
-            <form id={findId} className={s.find} action={search} method="get" role="search" hidden={!searching} onSubmit={onSend}>
-              <Glyph name="search" />
-              <input
-                ref={field}
-                name="q"
-                type="search"
-                required
-                placeholder="Artists, albums or a vibe"
-                aria-label="Search"
-                autoComplete="off"
-                enterKeyHint="search"
-                value={value}
-                onChange={(e) => {
+            <FindField
+              id={findId}
+              action={search}
+              hidden={!searching}
+              onSubmit={onSend}
+              field={{
+                ref: field,
+                placeholder: "Artists, albums or a vibe",
+                "aria-label": "Search",
+                value,
+                onChange: (e) => {
                   setValue(e.target.value);
                   setShut(false);
-                }}
-                onClick={() => setShut(false)}
-                onKeyDown={onFieldKey}
-                role="combobox"
-                aria-expanded={showResults}
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={showResults ? `${listId}-${lit}` : undefined}
-              />
-              <button type="button" className={s.key} onClick={() => close()} aria-label="Close search">
-                <Glyph name="close" />
-              </button>
-              <button type="submit" className={`${s.key} ${s.send}`} disabled={!value.trim()} aria-label="Search">
-                <Glyph name="arrow" />
-              </button>
-            </form>
+                },
+                onClick: () => setShut(false),
+                onKeyDown: onFieldKey,
+                role: "combobox",
+                "aria-expanded": showResults,
+                "aria-controls": listId,
+                "aria-autocomplete": "list",
+                // "all" is no row: nothing lit, so Enter searches everything
+                "aria-activedescendant": showResults && lit !== "all" ? `${listId}-${lit}` : undefined,
+              }}
+              close={{ label: "Close search", onClose: () => close() }}
+            />
           </nav>
           <div className={`${s.pill} ${s.you}`}>
             {showCta && cta && (
@@ -644,7 +641,6 @@ export function Masthead({
         <SearchPanel
           id={listId}
           panelRef={panel}
-          query={value.trim()}
           top={lead}
           hits={rest}
           namesakes={namesakes}

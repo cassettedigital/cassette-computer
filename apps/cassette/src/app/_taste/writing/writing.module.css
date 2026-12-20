@@ -524,11 +524,11 @@ a.cardTitle:hover {
   width: 100%;
   aspect-ratio: 1;
   box-shadow: var(--cover-shadow);
-  transition: translate 0.35s var(--spring);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
 a.card:hover .face,
 a.card:focus-visible .face {
-  translate: 0 var(--cover-lift);
+  scale: var(--motion-grow);
 }
 .initial {
   position: absolute;

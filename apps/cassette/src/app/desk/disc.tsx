@@ -37,7 +37,9 @@ import { useOwned } from "./owned";
 import { useTint } from "./Player";
 import { rereadLibrary } from "./songs";
 import { DESK, deskAlbum, type DeskAlbum } from "./types";
-import { discLook, discName, discSongs, isReading, SURE } from "./disc/look";
+import { discLook, discName, discSongs, isReading, lyricsLine, SURE } from "./disc/look";
+import { findLyrics, lyricsGoing, lyricsWords, stopLyrics, useLyricsRun } from "@/lib/lyrics-remote";
+import { tell } from "@/lib/ask";
 import { DiscView } from "./disc/DiscView";
 import d from "./desk.module.css";
 
@@ -317,6 +319,7 @@ export function DiscPage({ choose }: { choose: boolean }) {
   const owned = useOwned();
   const router = useRouter();
   const tint = useTint(disc.cover);
+  const lyrics = useLyricsRun();
   const s = disc.status;
   const known = disc.pressed && disc.held ? disc.held : s;
   const name = known ? discName(known) : "";
@@ -340,7 +343,11 @@ export function DiscPage({ choose }: { choose: boolean }) {
   }
 
   const drawn = discLook(s, { sureBefore: disc.sureBefore, pressed: disc.pressed, choose: choosing, onShelf: !!mine && (s.state === "done" || s.state === "incomplete") }, disc.held);
-  const look = home ? sendLook(drawn, home, s) : drawn;
+  const sent = home ? sendLook(drawn, home, s) : drawn;
+  // Find lyrics for this rip: the hub's run counts on the line, then says what it found (a run for another album, or
+  // the library's, leaves the line alone)
+  const run = lyrics.run && lyrics.run.scope === "rip" && lyrics.run.state !== "idle" && norm(lyrics.run.album ?? "") === norm(s.album ?? "") ? lyrics.run : null;
+  const look = home ? sent : { ...sent, line: lyricsLine(sent, run ? { going: lyricsGoing(run), words: lyricsWords(run) } : null) };
   return (
     <DiscView
       look={look}
@@ -357,6 +364,17 @@ export function DiscPage({ choose }: { choose: boolean }) {
         ripOff: !!home && !home.canSend,
         chooseHref: `${DESK}/disc?choose=1`,
         recordHref: mine ? deskAlbum(mine) : undefined,
+        lyrics: home
+          ? undefined
+          : async () => {
+              const r = await findLyrics("rip");
+              if (!r.ok) void tell(r.error ?? "Cassette couldn't find lyrics.");
+              void lyrics.refresh();
+            },
+        lyricsStop: async () => {
+          await stopLyrics();
+          void lyrics.refresh();
+        },
       }}
       steps={<CdDrivePanel connected under onBack={() => router.replace(`${DESK}/disc`)} />}
     />

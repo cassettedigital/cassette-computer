@@ -34,6 +34,7 @@ import {
   Minimize2,
   Monitor,
   Music,
+  PanelLeft,
   Plus,
   Repeat,
   Repeat1,
@@ -98,7 +99,10 @@ export type Concept =
   | "eject"
   | "help"
   /** a picture to add (the note box's screenshot key, short of room: the founder's "+ image icon", 2026-11-27) */
-  | "addImage";
+  | "addImage"
+  /** the window's sidebar, shown or put away (the desktop window's header, its key beside back and forward: a sidebar
+      icon, never a chevron; the founder, 2026-12-19) */
+  | "sidebar";
 
 /* The kit's own, drawn on Lucide's grid and stroke so they sit with the rest (the founder's picks for
    the desk's places, 2026-10-22): the house without its door. Albums is Lucide's plain Disc (a sleeve with its disc peeking out read as a
@@ -139,6 +143,7 @@ const LUCIDE: Partial<Record<GlyphName, LucideIcon>> = {
   edit: Pencil,
   eject: Eject,
   addImage: ImagePlus,
+  sidebar: PanelLeft,
   vinyl: Disc3,
   cassette: CassetteTape,
   special: Sparkle,

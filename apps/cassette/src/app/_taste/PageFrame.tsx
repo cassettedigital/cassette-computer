@@ -103,7 +103,7 @@ export function PageFrame({ player, oldKit, account, children }: Body & { player
  *  page. `eyebrow` (a label over the title) stays only on the legal pages (Article), not yet in the reading kit: the
  *  essays, guides and Help left it for the kit's kind beside the lede (design wave 5 stop 4; D36 removes it everywhere
  *  else). `wrap={false}` when the page already sits in its
- *  own column (help's article beside its topics). */
+ *  own column (help's article beside its topics). `name` when the title is a name, set as written (an outlet's page). */
 export function PageHead({
   eyebrow,
   tile,
@@ -113,10 +113,13 @@ export function PageHead({
   lede,
   after,
   wrap = true,
+  name = false,
 }: {
   eyebrow?: ReactNode;
   tile?: GlyphName;
   title?: ReactNode;
+  /** The title is a name (an outlet's), drawn as it writes it, never in the title's capitals (C-names-as-written). */
+  name?: boolean;
   words?: ReactNode;
   meta?: ReactNode;
   lede?: ReactNode;
@@ -126,7 +129,7 @@ export function PageHead({
   return (
     <header className={wrap ? `${t.wrap} ${f.head}` : f.head}>
       {eyebrow ? <p className={f.eyebrow}>{eyebrow}</p> : null}
-      <PageTitle tile={tile ? <GlyphTile icon={tile} /> : undefined} words={words}>
+      <PageTitle tile={tile ? <GlyphTile icon={tile} /> : undefined} words={words} name={name}>
         {title}
       </PageTitle>
       {meta ? <p className={f.eyebrow}>{meta}</p> : null}

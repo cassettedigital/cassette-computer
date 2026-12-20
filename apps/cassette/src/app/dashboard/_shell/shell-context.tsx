@@ -219,7 +219,8 @@ export type OpenPlaylist = { id: string; name: string };
 export type RepeatMode = "off" | "all" | "one";
 
 export type ToastVariant = "info" | "success" | "error";
-export type ToastState = { msg: string; variant: ToastVariant };
+/** `undo`: a choice the toast says was made, and the key that takes it back (Home's Less like this, a row hidden). */
+export type ToastState = { msg: string; variant: ToastVariant; undo?: () => void };
 
 /** Fisher–Yates shuffle (returns a new array). */
 function shuffleArr<T>(a: T[]): T[] {
@@ -418,7 +419,7 @@ type ShellState = {
   // transient status toast (drag results, library actions, errors). Carries a
   // variant so success/failure read differently and errors linger longer.
   toast: ToastState | null;
-  showToast: (msg: string, opts?: { variant?: ToastVariant }) => void;
+  showToast: (msg: string, opts?: { variant?: ToastVariant; undo?: () => void }) => void;
   /** Add tracks to one of the person's playlists (one request; a record goes in
    *  its order). Toasts the result. */
   /** True when they went on. `already`: how many more were asked for that the playlist has already (the desk
@@ -653,14 +654,16 @@ export function ShellProvider({
   );
 
   const showToast = useCallback(
-    (msg: string, opts?: { variant?: ToastVariant }) => {
+    (msg: string, opts?: { variant?: ToastVariant; undo?: () => void }) => {
       const variant = opts?.variant ?? "info";
-      setToast({ msg, variant });
+      const undo = opts?.undo;
+      setToast({ msg, variant, ...(undo ? { undo } : {}) });
       if (toastTimer.current) clearTimeout(toastTimer.current);
-      // Errors linger so a failure can't be missed; info/success are brief.
+      // Errors linger so a failure can't be missed, and a choice with its Undo long enough to reach the key;
+      // info/success are brief.
       toastTimer.current = setTimeout(
         () => setToast(null),
-        variant === "error" ? 6000 : 2400
+        variant === "error" ? 6000 : undo ? 5000 : 2400
       );
     },
     []

@@ -32,10 +32,12 @@ func sendJournalDir() string { return filepath.Join(sidecarDataDir, "send-journa
 
 // journalLine is one line of a commit's journal: the music folder (the first line), a folder about to be made, a song
 // about to be placed (with the bytes it will hold), or a place that turned out to hold the music folder's own file.
+// Cover is a sent album cover about to be placed in a folder the commit made (send-cover.go), with its bytes.
 type journalLine struct {
 	Music string `json:"music,omitempty"`
 	Dir   string `json:"dir,omitempty"`
 	Place string `json:"place,omitempty"`
+	Cover string `json:"cover,omitempty"`
 	Size  int64  `json:"size,omitempty"`
 	Sum   string `json:"sum,omitempty"`
 	Kept  string `json:"kept,omitempty"`
@@ -175,6 +177,28 @@ func takeBackJournal(p string) (removed, left int) {
 				continue
 			}
 			removed++
+		case l.Cover != "":
+			// a sent cover goes the way a song does: only the commit's own, at a cover's name, still its bytes
+			at := filepath.Clean(l.Cover)
+			rel, err := filepath.Rel(music, at)
+			if kept[at] || !inside(at) || err != nil || !isSendCover(filepath.ToSlash(rel)) {
+				continue
+			}
+			st, err := os.Lstat(at)
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			if err != nil || !st.Mode().IsRegular() {
+				left++
+				continue
+			}
+			if !(st.Size() == 0 || (st.Size() == l.Size && fileSumHex(at) == l.Sum)) {
+				left++
+				continue
+			}
+			if err := os.Remove(at); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				left++
+			}
 		case l.Dir != "":
 			// a folder the commit made goes only if it is empty (the person's own things in it keep it)
 			if at := filepath.Clean(l.Dir); inside(at) {

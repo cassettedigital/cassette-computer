@@ -21,6 +21,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Note, Toggle } from "@discovery/cassette-kit";
 import { Setting } from "@/app/settings/_parts/parts";
 import { missed } from "@/lib/fetch-missed";
+import { PROBLEM_REPORTS_SWITCH } from "@/lib/diagnostics/words";
 
 const CONSENT_KEY = "cs-diagnostics-consent";
 
@@ -74,7 +75,7 @@ export function DiagnosticsToggle({ initial }: { initial: boolean }) {
   return (
     // round Panes (2026-12-06): the name says what goes, so no paragraph under it (W1). What it sends and what it
     // never touches (a note you send yourself) is the privacy policy's to say.
-    <Setting name="Send crash reports" find="crash-reports" end={<Toggle on={on} onChange={toggle} label="Send crash reports" disabled={pending} />}>
+    <Setting name={PROBLEM_REPORTS_SWITCH} find="crash-reports" end={<Toggle on={on} onChange={toggle} label={PROBLEM_REPORTS_SWITCH} disabled={pending} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
     </Setting>
   );

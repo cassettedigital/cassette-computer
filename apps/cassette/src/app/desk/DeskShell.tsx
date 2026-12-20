@@ -37,10 +37,11 @@
  * The preview player and the radio already stop each other (lib/audio-lane).
  */
 
+import { EditHomeSheet } from "./EditHome";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Glyph, KitProvider, tokens as kit, type KitLinkProps, ICON, Toast } from "@discovery/cassette-kit";
+import { Button, Glyph, KitProvider, tokens as kit, type KitLinkProps, ICON, Toast } from "@discovery/cassette-kit";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import t from "@/app/_taste/taste.module.css";
 import { PlayerProvider, usePlayer } from "@/app/(taste)/_kit/player";
@@ -48,7 +49,10 @@ import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { DeskDrop } from "./DeskDrop";
 import { DragChip } from "./drag";
 import type { RailAccountUser } from "@/app/components/RailAccountMenu";
-import { Sidebar, WindowUpdate } from "./Sidebar";
+import { Sidebar } from "./Sidebar";
+import { WindowHeader } from "./WindowHeader";
+import { PageBar } from "./PageBar";
+import { bodyWatchFor, toolbarName, watchTitle } from "./toolbar-title";
 import { useDesktopUpdate } from "@/app/components/UpdatePill";
 import { Booth, PlayerBar, Preview } from "./Player";
 import { Rail } from "./Rail";
@@ -67,7 +71,6 @@ import { DESK, type DeskData } from "./types";
 import { DiscProvider, useDisc } from "./disc";
 import { inDesktopApp, openOutside } from "@/lib/open-outside";
 import { inAppTarget } from "./in-app-links";
-import { bodyWatchFor, toolbarName, watchTitle } from "./toolbar-title";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { collectInputFiles, pickMusicInApp, startIngest } from "@/lib/library-ingest";
 import { ladderSrc } from "@/lib/images/picture";
@@ -251,25 +254,17 @@ function useHistoryStack(pathname: string) {
   return { canBack: at.current > 0, canForward: at.current < stack.current.length - 1, go };
 }
 
-function Toolbar({
-  pane,
-  pathname,
-  nav,
-  update,
-}: {
-  pane: RefObject<HTMLElement | null>;
-  pathname: string;
-  nav: ReturnType<typeof useHistoryStack>;
-  update: ReturnType<typeof useDesktopUpdate>;
-}) {
-  // the history is the window's, kept while the player fills the window and the toolbar is gone
-  const { canBack, canForward, go } = nav;
+/**
+ * The page's name once its big title has scrolled away: the page's slim bar with the name alone, at the pane's top,
+ * under the header (the header holds still, C-window-header; its toolbar showed this name before). A page with a slim
+ * bar of its own (an album, a playlist, Saved songs) keeps only that one (desk.module.css). The name is the page's own
+ * <title>, heard whenever it arrives: a record's or an artist's streams in after the page (toolbar-title.ts, BUG-1100).
+ * Until then there's no name; only Home is called Home. The last title heard goes to the next page's watch as the
+ * stale one, so a title already in place that isn't the last page's ends its body watch at once.
+ */
+function PageName({ pane, pathname }: { pane: RefObject<HTMLElement | null>; pathname: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [title, setTitle] = useState("");
-  // the page's own name, from its <title> ("Albums · Cassette"), heard whenever it arrives: a record's or an artist's
-  // streams in after the page (toolbar-title.ts, BUG-1100). Until then the bar holds no name; only Home is called Home.
-  // The last title heard goes to the next page's watch as the stale one, so a title already in place that isn't the
-  // last page's ends its body watch at once.
   const heard = useRef<string | null>(null);
   useEffect(() => {
     const stale = heard.current;
@@ -287,54 +282,7 @@ function Toolbar({
     el.addEventListener("scroll", on, { passive: true });
     return () => el.removeEventListener("scroll", on);
   }, [pane, pathname]);
-  // the bar runs to where the page's scroll track starts: the column's edge when the Mac draws its
-  // scrollbars over the page (nothing to keep clear of), short of the track when it gives them their own
-  // lane. A fixed gap left a notch either way (the founder, 2026-11-07)
-  const [gutter, setGutter] = useState(0);
-  useEffect(() => {
-    const el = pane.current;
-    if (!el) return;
-    const read = () => setGutter(Math.max(0, el.offsetWidth - el.clientWidth));
-    read();
-    // the content box narrows when a lane-taking scrollbar appears, so this hears it come and go
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [pane]);
-  // Cmd/Ctrl + [ and ] go back and forward, as in every Mac app with history
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      if (e.key === "[") {
-        e.preventDefault();
-        go(-1);
-      } else if (e.key === "]") {
-        e.preventDefault();
-        go(1);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
-  return (
-    <div className={d.toolbar} data-scrolled={scrolled || undefined} data-tauri-drag-region="deep" style={{ marginRight: gutter }}>
-      <div className={d.history}>
-        <button type="button" className={d.navKey} aria-label="Back" title="Back (⌘[)" disabled={!canBack} onClick={() => go(-1)}>
-          <span className={d.flip}>
-            <Glyph name="chevronRight" size={ICON.row} />
-          </span>
-        </button>
-        <button type="button" className={d.navKey} aria-label="Forward" title="Forward (⌘])" disabled={!canForward} onClick={() => go(1)}>
-          <Glyph name="chevronRight" size={ICON.row} />
-        </button>
-      </div>
-      <p className={d.toolTitle} aria-hidden={!scrolled}>
-        {title}
-      </p>
-      {/* a newer app, at the toolbar's right end on Windows and Linux (on the Mac, by the lights) */}
-      <WindowUpdate {...update} place="bar" />
-    </div>
-  );
+  return <PageBar name shown={scrolled && !!title} title={title} />;
 }
 
 const SLIM_KEY = "desk-taste-rail-slim";
@@ -348,7 +296,9 @@ function Window({ children }: { children: ReactNode }) {
   const owned = useOwned();
   const radio = useRadio();
   const { toast, showToast } = useShell();
-  // a newer app, shown by the window's own buttons (WindowUpdate: by the Mac's lights, or in the toolbar)
+  // a toast whose Undo was pressed goes at once (it said the choice; the choice is gone)
+  const [undone, setUndone] = useState<typeof toast>(null);
+  // a newer app, shown at the header's right (WindowHeader's WindowUpdate)
   const update = useDesktopUpdate();
   const [asideHidden, setAsideHiddenState] = useState(false);
   useEffect(() => {
@@ -507,7 +457,7 @@ function Window({ children }: { children: ReactNode }) {
       case "update":
         void update
           .checkNow()
-          .then((v) => showToast(v ? `Cassette ${v} is ready: Update is in the sidebar` : "Cassette is up to date"))
+          .then((v) => showToast(v ? `Cassette ${v} is ready: Update is at the top right` : "Cassette is up to date"))
           .catch(() => showToast("Couldn't check for updates", { variant: "error" }));
         break;
       case "add-music":
@@ -524,7 +474,8 @@ function Window({ children }: { children: ReactNode }) {
         if (disc.status?.discPresent && !disc.moving) disc.eject();
         break;
       case "search":
-        router.push(`${DESK}/search`);
+        // the cursor in the header's search (WindowHeader); typing there opens the search page
+        window.dispatchEvent(new Event("desk:find"));
         break;
       case "now-playing":
         aside.follow();
@@ -720,24 +671,28 @@ function Window({ children }: { children: ReactNode }) {
         data-slim={slimNow || railOver || undefined /* the grid keeps the folded column; an open rail floats */}
         data-rail-over={railOver || undefined}
         data-aside={asideAway ? "away" : asideOver ? "over" : undefined}
-        data-update={update.version ? "" : undefined /* folded, the toolbar steps right for it */}
       >
-        <Sidebar slim={slimNow} onSlim={onSlim} />
-        <WindowUpdate {...update} place="lights" />
+        {/* the window's header: the sidebar key, back and forward, the search, status, Update and the account (on Windows
+            and Linux the window's title bar too); the player filling the window takes it away */}
+        {!room && <WindowHeader nav={nav} update={update} slim={slimNow} onSlim={onSlim} menu={(id) => onMenu.current(id)} />}
+        <Sidebar slim={slimNow} />
         <main ref={paneRef} className={`${t.body} ${d.pane}`}>
+          {/* the page's name, once its title has scrolled away */}
+          <PageName pane={paneRef} pathname={pathname} />
           {/* the music server keeps stopping: the one thing to do, atop every page; came back: a word at the foot */}
           <MusicServerWatch />
           {/* not the main computer: Home's one line says what this computer is doing; Devices keeps the switch (ThisComputer) */}
           {pathname === DESK && <SatelliteLine />}
           {children}
         </main>
-        {!room && <Toolbar pane={paneRef} pathname={pathname} nav={nav} update={update} />}
         {/* the right column: the side view, a preview's video at its top (Rail); put away, or the
             player filling the window, the video floats as a card instead */}
         {!room && !asideAway && <Rail />}
         {(room || asideAway) && <Booth floating />}
         {!room && <PlayerBar />}
         <PreviewHost slot={slot} />
+        {/* Edit Home's sheet: one in the window, opened from the rail's Home, Home's ••• and its rows' menus */}
+        <EditHomeSheet />
         {/* drop an album folder anywhere in the window to add it to the Mac; files dropped while the
             Mac can't be reached wait in the outbox and go when it's back (the dashboard's own). On a computer
             that isn't the main one, a copy goes home only when the main one will take it (ThisComputer) */}
@@ -759,8 +714,25 @@ function Window({ children }: { children: ReactNode }) {
             e.target.value = "";
           }}
         />
-        {toast && (
-          <Toast tone={toast.variant === "error" ? "danger" : undefined}>{toast.msg}</Toast>
+        {toast && toast !== undone && (
+          <Toast tone={toast.variant === "error" ? "danger" : undefined}>
+            {toast.msg}
+            {toast.undo && (
+              <>
+                {" "}
+                <Button
+                  look="word"
+                  icon={<Glyph name="undo" size={16} />}
+                  onClick={() => {
+                    toast.undo?.();
+                    setUndone(toast);
+                  }}
+                >
+                  Undo
+                </Button>
+              </>
+            )}
+          </Toast>
         )}
       </div>
     </SlotCtx.Provider>

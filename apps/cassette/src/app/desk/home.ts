@@ -71,6 +71,9 @@ function ask(force = false) {
     });
 }
 
+/** Ask the cloud for Home again now (the person changed their Home's choices: it makes Home with them). */
+export const askHomeAgain = () => ask(true);
+
 /** Home as the cloud made it; null until the first answer (or the kept copy) arrives. */
 export function useHome(): HomeAnswer | null {
   const [home, setHome] = useState<HomeAnswer | null>(kept);

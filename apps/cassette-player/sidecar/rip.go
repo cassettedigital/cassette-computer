@@ -448,6 +448,7 @@ func detectAndResolve() (*detectResult, error) {
 				// disc in the drive).
 				msg := discUnreadableMessage
 				log.Printf("detect: a disc is in the drive but couldn't be read (%s); showing the error state", probe.Message)
+				reportDiscTrouble(discStepRead, "", probe.Message, probe.Stalled)
 				publishRip(&RipProgress{
 					State:           "error",
 					Message:         msg,
@@ -471,6 +472,7 @@ func detectAndResolve() (*detectResult, error) {
 	discID, err := toc.DiscID()
 	if err != nil {
 		// A genuine TOC-read failure (this stays "error").
+		reportDiscTrouble(discStepTrackList, "", err.Error(), false)
 		publishRip(&RipProgress{State: "error", Message: "TOC error: " + err.Error(),
 			DrivePresent: true, DiscPresent: true, PermissionState: "granted"})
 		return nil, err
@@ -943,6 +945,7 @@ func ripTrackSet(prog *RipProgress, rel *MatchedRelease, indices []int, destDir,
 			progUpdate(prog, func() { setTrack(prog, j.idx, "encoding", -1, "") })
 			if _, err := encodeTagLand(j.wav, rel, j.tr, destDir); err != nil {
 				log.Printf("rip: encode/tag/land FAILED — track %d %q: %v", j.tr.Position, j.tr.Title, err)
+				reportDiscTroubleWith(discStepEncode, rel.DiscID, err.Error(), false, map[string]interface{}{"track": j.tr.Position, "tracks": len(rel.Tracks)})
 				progUpdate(prog, func() { setTrack(prog, j.idx, "error", -1, err.Error()) })
 				continue
 			}
@@ -982,6 +985,7 @@ func ripTrackSet(prog *RipProgress, rel *MatchedRelease, indices []int, destDir,
 			// returns fine (the iTunes / macOS CDDA path). Fall back to that file.
 			if fbErr := discOS.ripTrackFallbackToWAV(tr.Position, wav); fbErr != nil {
 				log.Printf("rip: track %d %q FAILED — cd-paranoia: %v; CDDA fallback: %v", tr.Position, tr.Title, err, fbErr)
+				reportDiscTroubleWith(discStepTrackRead, rel.DiscID, fmt.Sprintf("cd-paranoia: %v; fallback: %v", err, fbErr), isHelperStall(err), map[string]interface{}{"track": tr.Position, "tracks": len(rel.Tracks)})
 				progUpdate(prog, func() { setTrack(prog, i, "error", attempts, err.Error()) })
 				continue
 			}
@@ -1094,6 +1098,7 @@ func finalizeRip(prog *RipProgress, rel *MatchedRelease) {
 		case prog.CompletedTracks == 0:
 			prog.State = "error"
 			prog.Message = "Rip failed — no tracks were saved."
+			reportDiscTroubleWith(discStepRipFailed, rel.DiscID, "", false, map[string]interface{}{"tracks": prog.TrackCount})
 		case prog.CompletedTracks < prog.TrackCount:
 			// A3 — completeness gate: a partial rip is NEVER "done".
 			prog.State = "incomplete"
@@ -1670,6 +1675,8 @@ func handleRipReset(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			daDisc.Store(nil) // IOKit agrees it's gone → a genuine eject
+			// the next disc in may report its own trouble (rip_trouble_report.go)
+			forgetUnreadDiscTrouble()
 		}
 		dropRipHere() // a receiving computer's rip waiting to go home can't be finished now (send-home.go)
 		if ripFixtureMode {

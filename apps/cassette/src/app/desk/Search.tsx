@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Search: everything on your Mac and in your dial, filtered as you type in the field at the top of the
- * page (the rail's search key and "/" or Cmd-K open it; the field drives `?q=`). Records and artists come from the shelf the window already holds; songs from the
+ * Search: everything on your Mac and in your dial, filtered as you type in the window header's search
+ * (WindowHeader; "/" or Cmd-K put the cursor there; the field drives `?q=`, and this page reads it). Records and artists come from the shelf the window already holds; songs from the
  * Mac's song list, fetched once the first time you search (/api/player/desk/songs, which the paired
  * app sends to the cloud with its token); playlists and stations from the window's data.
  *
@@ -10,9 +10,9 @@
  * case aside. A song plays its record from that song on the Mac, as a song in a record's list does.
  */
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, type MouseEvent } from "react";
-import { EmptyInvite, Glyph, Grid, SongTable, Tile, useMenu, SectionHead } from "@discovery/cassette-kit";
+import { useSearchParams } from "next/navigation";
+import { useMemo, type MouseEvent } from "react";
+import { EmptyInvite, Grid, SongTable, Tile, useMenu, SectionHead } from "@discovery/cassette-kit";
 import { InlineLink } from "@/app/_taste/Button";
 import { Art, artistCovers, trackCovers } from "./Art";
 import { ArtistName } from "@/app/_taste/ArtistPicture";
@@ -36,56 +36,6 @@ const matcher = (q: string) => {
 
 const SHOW = { records: 12, artists: 8, songs: 40 };
 
-/** The field at the top of the page: the cursor lands in it, and each letter filters the page below. */
-export function SearchField({ q, count }: { q: string; count?: number }) {
-  const router = useRouter();
-  const field = useRef<HTMLInputElement>(null);
-  const typing = useRef<number | null>(null);
-  useEffect(() => {
-    // the cursor in the field, its words selected so typing replaces them
-    const focus = () => {
-      field.current?.focus();
-      field.current?.select();
-    };
-    focus();
-    window.addEventListener("desk:find", focus);
-    return () => window.removeEventListener("desk:find", focus);
-  }, []);
-  const go = (raw: string) => {
-    if (typing.current) window.clearTimeout(typing.current);
-    typing.current = window.setTimeout(() => {
-      const v = raw.trim();
-      router.replace(v ? `${DESK}/search?q=${encodeURIComponent(v)}` : `${DESK}/search`);
-    }, 120);
-  };
-  return (
-    <div className={d.searchHead}>
-      <label className={d.searchField}>
-        <Glyph name="search" size={24} />
-        <input
-          ref={field}
-          type="search"
-          placeholder="Search your library"
-          aria-label="Search your library"
-          autoComplete="off"
-          spellCheck={false}
-          defaultValue={q}
-          onChange={(e) => go(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              if (e.currentTarget.value) {
-                e.currentTarget.value = "";
-                go("");
-              } else router.back();
-            }
-          }}
-        />
-        {count !== undefined && <span className={d.searchCount}>{count}</span>}
-      </label>
-    </div>
-  );
-}
-
 /** Nothing in the library or on the radio matches (#50): Empty's Invite, as the website's Search says it (design wave 5
     stop 3b). The window's Search looks through what's here, so its advice is the spelling and Discover. */
 export function SearchNothing() {
@@ -98,7 +48,7 @@ export function SearchNothing() {
           name: "Browse instead.",
           line: (
             <>
-              <InlineLink href={`${DESK}/discover`}>Discover</InlineLink> has shelves of records by genre and mood.
+              <InlineLink href={`${DESK}/discover`}>Discover</InlineLink> has shelves of albums by genre and mood.
             </>
           ),
         },
@@ -137,19 +87,14 @@ export function Search() {
     };
   }, [q, shelf, playlists, stations, songs]);
 
-  if (!found) {
-    return (
-      <div className={d.page}>
-        <SearchField q={q} />
-      </div>
-    );
-  }
+  // nothing typed yet: the page waits under the header's field, with no words (the founder, 2026-12-19: "people know
+  // how to use search")
+  if (!found) return <div className={d.page} />;
   const total = found.records.length + found.artists.length + (found.songs?.length ?? 0) + found.playlists.length + found.stations.length;
   const playSong = (t: OwnedTrack) => (t.albumKey ? void owned.playRecord(t.albumKey, t.title) : owned.playList([t], 0, { from: "one song" }));
   const shownSongs = found.songs?.slice(0, SHOW.songs) ?? [];
   return (
     <div className={d.page}>
-      <SearchField q={q} count={found.songs === null ? undefined : total} />
       {found.songs !== null && total === 0 && <SearchNothing />}
 
       {found.records.length > 0 && (

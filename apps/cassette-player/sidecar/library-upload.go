@@ -153,20 +153,34 @@ func ensureDirUnderMusic(dest string) error { return ensureDirUnder(sidecarMusic
 // there, and only the folders below it are made, one level at a time (the third security read: a Cassette folder
 // moved or unplugged a moment before was made again at its old place, and songs landed in it).
 func ensureDirUnder(root, dest string) error {
+	_, err := makeDirsUnder(root, dest)
+	return err
+}
+
+// mkdirStep runs before each folder makeDirsUnder makes; a test stands in for something else making it first.
+var mkdirStep = func(dir string) {}
+
+// makeDirsUnder is ensureDirUnder, and says which folders it made itself: those whose own os.Mkdir succeeded. A folder
+// someone else made in the moment between looking and making (Finder, a drop-in, a rip) answers "exists" and isn't
+// listed, so a send never takes it for its own (BUG-1613: only a folder the send made gets its cover).
+func makeDirsUnder(root, dest string) (made []string, err error) {
 	dir := filepath.Dir(dest)
 	if err := dirStaysUnder(root, dir); err != nil {
-		return err
+		return nil, err
 	}
 	if info, err := os.Stat(root); err != nil || !info.IsDir() {
-		return fmt.Errorf("the folder %q isn't here", root)
+		return nil, fmt.Errorf("the folder %q isn't here", root)
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, d := range missingDirs(absRoot, dir) {
-		if err := os.Mkdir(d, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
-			return fmt.Errorf("mkdir: %w", err)
+		mkdirStep(d)
+		if err := os.Mkdir(d, 0o755); err == nil {
+			made = append(made, d)
+		} else if !errors.Is(err, fs.ErrExist) {
+			return made, fmt.Errorf("mkdir: %w", err)
 		}
 	}
 	musicDir, _ := filepath.Abs(root)
@@ -180,13 +194,13 @@ func ensureDirUnder(root, dest string) error {
 	musicDir = filepath.Clean(musicDir)
 	real, err := filepath.EvalSymlinks(dir)
 	if err != nil {
-		return fmt.Errorf("evalsymlinks dir: %w", err)
+		return made, fmt.Errorf("evalsymlinks dir: %w", err)
 	}
 	real = filepath.Clean(real)
 	if real != musicDir && !strings.HasPrefix(real, musicDir+string(filepath.Separator)) {
-		return fmt.Errorf("destination dir %q escapes music dir", real)
+		return made, fmt.Errorf("destination dir %q escapes music dir", real)
 	}
-	return nil
+	return made, nil
 }
 
 // dirStaysUnder: dir, read through every link on the way that exists already (realPath), is root or inside it. What

@@ -17,6 +17,12 @@
  * screenshot key, whose "Something look wrong?" is a tooltip, not a line. No subtitle, no field label (the
  * textarea is named for screen readers), and errors say what happened, not what is obvious.
  *
+ * THE APP'S LOG (founder, 2026-12-19, picked A): in the computer app the box says whether the app's log goes with the
+ * note, one quiet line between the note and the keys (lib/diagnostics/words.ts). The hub tells it when the box
+ * opens (hub-note.ts readHubLogAllowed): with the person's switch read as on, NOTE_LOG_GOES; off, not known yet, or
+ * not answered, NOTE_LOG_STAYS (fails closed). The note carries the log only when the box said it goes. On the
+ * website there's no hub and no log, so no line.
+ *
  * A free-text message POSTed to the diagnostics spine as report_type='user_feedback'
  * via submitWebFeedback (NOT as a synthetic error — so it never shows the admin a
  * bogus crash summary and groups by its message). Manual feedback always sends; it
@@ -29,7 +35,7 @@
  *
  * TRIGGER: renders no launcher of its own. It opens INSTANTLY on the global
  * Feedback door's event (components/feedback-door: the corner key, every account
- * menu, the help dock and Share Cassette all open it through openFeedback).
+ * menu and the help dock all open it through openFeedback).
  * Mounted once in the root layout so the event reaches it from anywhere: ReportProblemDoor hears the first opening and
  * loads this box then (with its styling), so no page waits on the box's styling before it paints (board #1454).
  *
@@ -51,13 +57,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionRow, Button, Dialog, Glyph, ICON, Note, Say, tokens as kit } from "@discovery/cassette-kit";
-import { newNoteKey, noteAttempt, submitWebFeedback, type NoteAttempt } from "@/lib/diagnostics/web-report";
+import { newNoteKey, noteAttempt, type NoteAttempt } from "@/lib/diagnostics/web-report";
+import { submitWebFeedback } from "@/lib/diagnostics/note-send";
+import { readHubLogAllowed } from "@/lib/diagnostics/hub-note";
+import { NOTE_LOG_GOES, NOTE_LOG_STAYS } from "@/lib/diagnostics/words";
+import { HUB_IN_REACH } from "@/lib/hub-origin";
 import { OPEN_FEEDBACK_EVENT, type FeedbackOpen } from "./feedback-door";
 import styles from "./ReportProblem.module.css";
 
 
 /** Dispatched on `window` once a note has been stored, so a surface waiting on a note can look again (none does
- *  since Invite friends became Share Cassette, 2026-12-14). */
+ *  since Invite friends became Share Cassette, 2026-12-14, which went on 2026-12-19). */
 export const REPORT_SENT_EVENT = "cassette:report-sent";
 
 const MAX_SHOT_BYTES = 8 * 1024 * 1024; // 8 MB — a screenshot, not a video.
@@ -72,6 +82,8 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  // the computer app's hub read the person's switch as on, so the log goes with this note (false until it says so)
+  const [logGoes, setLogGoes] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   // the "Thanks" pause before the box closes itself, so a close or a reopen can cancel it
   const closing = useRef<number | null>(null);
@@ -126,6 +138,19 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Each opening asks the hub again, so a switch turned off since the last note is never shown as on.
+  useEffect(() => {
+    if (!open || !HUB_IN_REACH) return;
+    let current = true;
+    setLogGoes(false);
+    void readHubLogAllowed().then((on) => {
+      if (current) setLogGoes(on);
+    });
+    return () => {
+      current = false;
+    };
+  }, [open]);
+
   function onOpenChange(next: boolean) {
     setOpen(next);
     if (!next) {
@@ -163,7 +188,7 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
     setError("");
     const attempt = noteAttempt(attemptRef.current, trimmed, shot, newNoteKey);
     attemptRef.current = attempt;
-    const stored = await submitWebFeedback(trimmed, { source: "feedback-form", screenshot: shot, idempotencyKey: attempt.key });
+    const stored = await submitWebFeedback(trimmed, { source: "feedback-form", screenshot: shot, idempotencyKey: attempt.key, hubLog: logGoes });
     if (!stored) {
       setSending(false);
       setError("That didn’t send. Try again.");
@@ -203,6 +228,8 @@ export function ReportProblem({ first }: { first?: FeedbackOpen } = {}) {
               if (error) setError("");
             }}
           />
+
+          {HUB_IN_REACH ? <Note>{logGoes ? NOTE_LOG_GOES : NOTE_LOG_STAYS}</Note> : null}
 
           <div className={styles.keys}>
             <ActionRow apart>

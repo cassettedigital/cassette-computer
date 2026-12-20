@@ -5,7 +5,7 @@
  * bar rests just below the toolbar with a small cover, the name and the same keys, so Play is never a
  * scroll away (the founder, 2026-10-31). It is lit faintly in the record's colour, takes no room in the
  * page while hidden, and can't be reached by Tab or a screen reader until it shows. While it shows, the
- * toolbar's own scrolled title steps aside for it (desk.module.css).
+ * window's scrolled name (DeskShell's PageName, this bar with the name alone) keeps away from the page.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -31,16 +31,18 @@ export function usePageBar<T extends HTMLElement>() {
   return { ref, shown };
 }
 
-export function PageBar({ shown, art, title, by, children }: { shown: boolean; art: ReactNode; title: string; by?: ReactNode; children: ReactNode }) {
+/** `name`: the bar with the page's name alone (DeskShell's PageName), at the page's width from the pane, for every page
+    that has no bar of its own. */
+export function PageBar({ shown, art, title, by, children, name }: { shown: boolean; art?: ReactNode; title: string; by?: ReactNode; children?: ReactNode; name?: boolean }) {
   return (
-    <div className={d.pageBarRail}>
+    <div className={d.pageBarRail} data-name={name || undefined}>
       <div className={d.pageBar} data-shown={shown || undefined} aria-hidden={!shown} inert={!shown}>
-        <span className={d.pageBarArt}>{art}</span>
+        {art && <span className={d.pageBarArt}>{art}</span>}
         <span className={d.pageBarWords}>
           <span className={d.pageBarTitle}>{title}</span>
           {by && <span className={d.pageBarBy}>{by}</span>}
         </span>
-        <span className={d.pageBarKeys}>{children}</span>
+        {children && <span className={d.pageBarKeys}>{children}</span>}
       </div>
     </div>
   );

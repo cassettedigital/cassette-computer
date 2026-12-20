@@ -261,6 +261,7 @@ export function buildPress(row: PressRowData | null, facts: RecordFacts, icons: 
       accent: str(c.accent).trim() || null,
       voice,
       speaker: str(c.speaker).trim() || null,
+      writer: str(s.author).trim() || null,
       slot,
       stance: str(c.stance) || "none",
       rowLabel: label,

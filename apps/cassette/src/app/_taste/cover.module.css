@@ -9,7 +9,7 @@
   border-radius: var(--r-cover);
   background: var(--sleeve);
   box-shadow: var(--cover-shadow);
-  transition: translate 0.35s var(--spring);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
 .art img {
   display: block;
@@ -17,12 +17,12 @@
   height: 100%;
   object-fit: cover;
 }
-/* the one hover: the cover lifts when its link is pointed at or focused */
+/* the one hover: the cover grows from its centre when its link is pointed at or focused (C-hover-grow) */
 :is(a, button):hover > .art,
 :is(a, button):focus-visible > .art,
 a.art:hover,
 a.art:focus-visible {
-  translate: 0 var(--cover-lift);
+  scale: var(--motion-grow);
 }
 /* the one ring, as an outline: the cover's box-shadow is its shadow */
 a.art:focus-visible {
@@ -60,6 +60,11 @@ a.art:focus-visible {
 }
 .title[data-shelf] {
   -webkit-line-clamp: 1;
+}
+/* beside its cover: the name's capitals start at the cover's top edge (the founder, 2026-12-19: the cover sat above the name) */
+.title[data-beside] {
+  margin-top: 0;
+  text-box: trim-start cap alphabetic;
 }
 .mark + .title {
   margin-top: 8px;

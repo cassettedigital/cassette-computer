@@ -669,11 +669,11 @@
   height: 28px;
   border-radius: var(--r-cover);
   background: var(--sleeve);
-  transition: translate 0.35s var(--spring);
+  transition: scale var(--motion-spring) var(--curve-spring);
 }
 .exemplars a:hover,
 .exemplars a:focus-visible {
-  translate: 0 var(--cover-lift);
+  scale: var(--motion-grow);
 }
 /* a cover's name, above it when pointed at a moment: the masthead's key label (masthead.module.css
    .key[data-tip]), never on a touch screen. The row's last cover sits at the column's edge, so its label

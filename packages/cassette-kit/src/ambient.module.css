@@ -3,28 +3,34 @@
  * now-playing card (nowcard.module.css) finds it by its data-wash mark.
  */
 
-/* ── the ambient backdrop (AmbientCoverBackdrop): the cover 1.4x, centred 42% down, under two scrims ── */
-/* ── the one wash behind a record (Ambient; tokens.json wash, every number a --wash-* token): the room, the cover's light
-      stretched past the host, the glass of the frame's sunken paper. No saturation, no tint, no shadow, no breathing ── */
+/* ── the one wash behind a record (Ambient; tokens.json wash, every number a --wash-* token): the light frost (card #1879,
+      the founder, 2026-12-19: "B, light frost"). The cover's light stretched past the host, its colours lifted a little,
+      under the play key's paper glass, thicker: its wash at the body, rising to the foot where the small words sit, its
+      sheen and its rim. No room: a record's colour is never a deep fill behind words (retired cover.deep-room). ── */
 .ambient {
   /* the light's centre: down from a picture above the words, or across from a cover at the card's start */
   --wash-x: 50%;
   --wash-y: var(--wash-light-centre);
   --wash-angle: 180deg;
+  --wash-foot: var(--wash-frost-foot);
+  --frost-from: var(--wash-foot-from);
+  --frost-to: var(--wash-foot-to);
+  --wash-sheen: var(--pk-glass-sheen, var(--play-glass-sheen));
   position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   border-radius: inherit;
   clip-path: inset(0 round var(--wash-radius, 0px));
-  background: var(--wash-room, var(--pk-surface-sunken));
+  background: var(--wash-paper, var(--pk-surface-base));
   pointer-events: none;
-  transition: background-color var(--wash-change) var(--curve-glide);
 }
 .ambient[data-ramp="across"] {
   --wash-x: var(--wash-light-centre);
   --wash-y: 50%;
   --wash-angle: 90deg;
+  /* a card's words sit beside its cover, all at the body: the frost is flat across it */
+  --wash-foot: var(--wash-frost-body);
 }
 .ambientLight {
   position: absolute;
@@ -34,6 +40,7 @@
   height: calc(var(--wash-light-scale) * 100%);
   max-width: none;
   object-fit: cover;
+  filter: blur(var(--play-glass-blur)) saturate(var(--wash-light-saturate));
   opacity: var(--wash-light-paused);
   transition: opacity var(--wash-lift) var(--curve-glide);
 }
@@ -41,14 +48,35 @@
   opacity: var(--wash-light-playing);
 }
 .ambientGlass {
-  --glass: var(--wash-paper, var(--pk-surface-sunken));
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    var(--wash-angle),
-    color-mix(in srgb, var(--glass) var(--wash-glass-0), transparent) var(--wash-glass-0-at),
-    color-mix(in srgb, var(--glass) var(--wash-glass-1), transparent) var(--wash-glass-1-at),
-    color-mix(in srgb, var(--glass) var(--wash-glass-2), transparent) var(--wash-glass-2-at),
-    color-mix(in srgb, var(--glass) var(--wash-glass-3), transparent) var(--wash-glass-3-at)
-  );
+  border-radius: inherit;
+  background:
+    /* the key's sheen on the light paper; on the dark, wash.frost.sheen.dark of it, so its white doesn't lift the ground
+       under the top lines (frost.test.ts holds this share to the token) */
+    linear-gradient(
+      155deg,
+      light-dark(var(--wash-sheen), color-mix(in srgb, var(--wash-sheen) 40%, transparent)),
+      transparent var(--play-glass-sheen-stop)
+    ),
+    linear-gradient(
+      var(--wash-angle),
+      var(--wash-frost-body) var(--frost-from),
+      var(--wash-foot) var(--frost-to)
+    )
+    /* under the frost, the paper laid over a dark light on the light paper (frost.ts frostLift: a light card, never grey) */
+    var(--frost-paper, transparent);
+}
+/* a picture beside small words all down the host (the window's player: its side column holds the times and Up Next):
+   the frost at its foot throughout, where words under 24 read at 4.5:1 */
+.ambient[data-ramp="beside"] {
+  --wash-x: 30%;
+  --wash-y: 50%;
+  --wash-angle: 90deg;
+  --frost-from: 0%;
+  --frost-to: 0%;
+}
+/* a card is a pane of glass of its own, so it carries the glass's rim; the player's room fills its window and needs none */
+.ambient[data-ramp="across"] .ambientGlass {
+  box-shadow: inset 0 0 0 1px var(--pk-glass-rim, var(--play-glass-rim));
 }

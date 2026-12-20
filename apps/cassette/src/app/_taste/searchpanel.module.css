@@ -6,7 +6,7 @@
  * as the kit's artist and song rows are (a face, a name, one line of facts), the lit row lifted in the
  * paper's own ink as the menus' hovered row is (never the record's colour, which on a page with none
  * fell back to a muddy brass). Its corners are the pill's (the area corner, as round as the 50px pill), and what sits
- * inside them is rounded to nest in them. No row lines. "Search everything" holds the foot while the rest scrolls. On a phone, a
+ * inside them is rounded to nest in them. No row lines, and no foot: it ends with its last match. On a phone, a
  * sheet to the bottom of the screen.
  */
 .panel {
@@ -17,13 +17,14 @@
 
   position: fixed;
   z-index: 70;
-  top: calc(72px + var(--top-dock-h, 0px)); /* the pill's 14px from the top, its 50px, and 8px of air */
+  /* the pill's 14px from the top, its 50px, what its words grew it by (FindField's --find-grow), and 8px of air */
+  top: calc(72px + var(--top-dock-h, 0px) + var(--find-grow, 0px));
   left: calc(50% - var(--rail-w, 0px) / 2);
-  width: min(720px, calc(100vw - 24px - var(--rail-w, 0px)));
-  max-height: calc(100vh - 96px - var(--top-dock-h, 0px));
+  width: min(520px, calc(100vw - 24px - var(--rail-w, 0px)));
+  max-height: calc(100vh - 96px - var(--top-dock-h, 0px) - var(--find-grow, 0px));
   overflow-y: auto;
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
-  scroll-padding: 8px 0 76px; /* a row the arrows reach never hides under the held foot */
+  scroll-padding: 8px 0;
   padding: 8px;
   border-radius: var(--r-area);
   background: light-dark(var(--raised), var(--bg));
@@ -202,50 +203,6 @@
   letter-spacing: var(--t-meta-track);
   text-transform: uppercase;
   color: var(--ink-3);
-}
-
-/* ── "Search everything": always last, held at the foot while the rest scrolls, the keys beside it ── */
-.all {
-  position: sticky;
-  bottom: 0;
-  margin-top: 8px;
-  --behind: light-dark(var(--raised), var(--bg)); /* the panel's own surface */
-  background: var(--behind);
-  box-shadow: 0 0 0 8px var(--behind); /* covers the panel's own edge, so nothing shows round it */
-}
-.all[data-lit] {
-  background: linear-gradient(var(--lit), var(--lit)), var(--behind);
-}
-.allKey {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--wash);
-  color: var(--ink-2);
-}
-.keys {
-  display: none;
-  font: var(--t-meta);
-  letter-spacing: var(--t-meta-track);
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--ink-3);
-}
-.keys kbd {
-  margin-left: 10px;
-  font: inherit;
-  letter-spacing: 0;
-  color: var(--ink-2);
-}
-.keys kbd:first-child {
-  margin-left: 0;
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .keys {
-    display: inline;
-  }
 }
 
 /* ── a phone: a sheet from under the pill to the bottom of the screen, as a phone's own search is ── */

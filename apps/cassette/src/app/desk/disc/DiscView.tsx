@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Glyph, Hero, ICON, Button, PlayKey, ActionRow } from "@discovery/cassette-kit";
 import type { TrackState, TrackStatus } from "@/lib/rip-status";
+import { InlinePress } from "@/app/_taste/Button";
 import type { ComingLine, DiscLook } from "./look";
 import d from "../desk.module.css";
 
@@ -51,11 +52,22 @@ export type DiscActs = {
   /** where "Not this album?" goes and where the landed record is; absent, the words are drawn without a link */
   chooseHref?: string;
   recordHref?: string;
+  /** Find lyrics on the finished disc's line, and Stop while it runs (lib/lyrics-remote); absent, drawn without a press */
+  lyrics?: () => void;
+  lyricsStop?: () => void;
 };
 
 function Line({ line, acts }: { line: ComingLine; acts: DiscActs }) {
-  const href = line.link?.to === "choose" ? acts.chooseHref : acts.recordHref;
-  const link = line.link ? href ? <Link href={href}>{line.link.word}</Link> : <span data-link="">{line.link.word}</span> : null;
+  const to = line.link?.to;
+  const press = to === "lyrics" ? acts.lyrics : to === "lyrics-stop" ? acts.lyricsStop : undefined;
+  const href = to === "choose" ? acts.chooseHref : to === "record" ? acts.recordHref : undefined;
+  const link = !line.link ? null : press ? (
+    <InlinePress onClick={press}>{line.link.word}</InlinePress>
+  ) : href ? (
+    <Link href={href}>{line.link.word}</Link>
+  ) : (
+    <span data-link="">{line.link.word}</span>
+  );
   return (
     <>
       {line.words}

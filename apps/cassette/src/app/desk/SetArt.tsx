@@ -10,7 +10,6 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Art } from "./Art";
-import d from "./desk.module.css";
 import s from "./SetArt.module.css";
 
 export function SetArt({
@@ -46,7 +45,7 @@ export function SetArt({
     );
   }
   return (
-    <span className={d.mixQuad}>
+    <span className={s.quad}>
       {records.slice(0, 4).map((covers, i) => (
         <Art key={covers[0] ?? i} src={covers} sizes={quarter} priority={priority} />
       ))}

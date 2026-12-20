@@ -141,20 +141,6 @@ export function RailAccountMenu({
           <Link href={accountHref} onClick={() => setOpen(false)} className={styles.item}>
             Account
           </Link>
-          {/* Share Cassette: the website's own page (BUG-957), so in the desktop app it opens in the browser */}
-          <Link
-            href="/account/invites"
-            onClick={(e) => {
-              setOpen(false);
-              if (inDesktopApp()) {
-                e.preventDefault();
-                openOutside(`${PUBLIC_SITE_URL}/account/invites`);
-              }
-            }}
-            className={styles.item}
-          >
-            Share Cassette
-          </Link>
           {/* the one Feedback door every menu shares (components/feedback-door) */}
           <button
             type="button"

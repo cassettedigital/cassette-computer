@@ -32,6 +32,10 @@ type trackTags struct {
 	Album           string
 	MBID            string
 	DurationSeconds int
+	// AlbumArtist and ReleaseMBID (MUSICBRAINZ_ALBUMID, the release) name the album the song came from: what a
+	// folder that just arrived asks its cover by, the way a rip asks for its disc's (send-cover.go).
+	AlbumArtist string
+	ReleaseMBID string
 }
 
 // Vorbis comment / ID3v2 conventions used by Picard and Navidrome. The
@@ -41,6 +45,9 @@ type trackTags struct {
 const (
 	vorbisMBIDKey      = "musicbrainz_trackid"
 	id3MBIDDescription = "MusicBrainz Track Id"
+	// the release the song is on (Picard's MusicBrainz Album Id)
+	vorbisReleaseMBIDKey      = "musicbrainz_albumid"
+	id3ReleaseMBIDDescription = "MusicBrainz Album Id"
 )
 
 // readTags returns the resolver-relevant tags for the given file. The
@@ -107,6 +114,8 @@ func readFLACTags(path string) (*trackTags, error) {
 		out.Title = firstVorbis(cmt, "title")
 		out.Album = firstVorbis(cmt, "album")
 		out.MBID = strings.TrimSpace(firstVorbis(cmt, vorbisMBIDKey))
+		out.AlbumArtist = strings.TrimSpace(firstVorbis(cmt, "albumartist"))
+		out.ReleaseMBID = strings.TrimSpace(firstVorbis(cmt, vorbisReleaseMBIDKey))
 	}
 
 	return out, nil
@@ -167,9 +176,10 @@ func readMP3Tags(path string) (*trackTags, error) {
 	defer tag.Close()
 
 	out := &trackTags{
-		Artist: strings.TrimSpace(tag.Artist()),
-		Title:  strings.TrimSpace(tag.Title()),
-		Album:  strings.TrimSpace(tag.Album()),
+		Artist:      strings.TrimSpace(tag.Artist()),
+		Title:       strings.TrimSpace(tag.Title()),
+		Album:       strings.TrimSpace(tag.Album()),
+		AlbumArtist: strings.TrimSpace(tag.GetTextFrame("TPE2").Text),
 	}
 
 	if tlen := strings.TrimSpace(tag.GetTextFrame("TLEN").Text); tlen != "" {
@@ -183,9 +193,11 @@ func readMP3Tags(path string) (*trackTags, error) {
 		if !ok {
 			continue
 		}
-		if strings.EqualFold(udf.Description, id3MBIDDescription) {
+		switch {
+		case strings.EqualFold(udf.Description, id3MBIDDescription):
 			out.MBID = strings.TrimSpace(udf.Value)
-			break
+		case strings.EqualFold(udf.Description, id3ReleaseMBIDDescription):
+			out.ReleaseMBID = strings.TrimSpace(udf.Value)
 		}
 	}
 

@@ -27,7 +27,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { accentVars, useCoverTiny, useCoverWash } from "@/app/_taste/colour";
+import { accentVars, useCoverAccent } from "@/app/_taste/colour";
+import { useCoverFrost } from "@/app/_taste/cover-frost";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { usePlayer, usePlayerTime, useFrameHooks } from "@/app/(taste)/_kit/player";
 import { YouTubeFrame } from "@/app/(taste)/_kit/YouTubeFrame";
@@ -53,12 +54,12 @@ const mmss = (s: number | null | undefined) =>
     so one record wears one colour wherever it shows. */
 export const tintCover = (a: Pick<DeskAlbum, "catalogCoverSmall" | "overrideCover">) => a.catalogCoverSmall ?? a.overrideCover;
 
-/** The record's colour as the kit's tint, and as the taste pages' accent, each in a version for both papers, and the
- *  room its wash stands on (the kit's wash: the iPhone Now Playing's room, --wash-room). */
+/** The record's colour as the kit's tint, and as the taste pages' accent, each in a version for both papers: words on
+ *  flat paper. Words on the record's wash take its frost ink instead (useCoverFrost, the light frost, card #1879). */
 export function useTint(src: string | null | undefined): CSSProperties {
-  const { accent, room } = useCoverWash(src ?? null);
+  const accent = useCoverAccent(src ?? null);
   const paper = accentVars(accent) as Record<string, string>;
-  return { ...paper, "--pk-tint-text": paper["--accent-ink"], "--pk-tint-glow": accent, "--wash-room": room } as CSSProperties;
+  return { ...paper, "--pk-tint-text": paper["--accent-ink"], "--pk-tint-glow": accent } as CSSProperties;
 }
 
 /** Start a record on the Mac by its key, optionally on a named song. */
@@ -717,16 +718,19 @@ export function Room() {
   const face = useFace();
   const leaveRoom = useLeaveRoom();
   const tint = useTint(face?.tintSrc);
-  // the wash's light: the same cover the record's colour is read from, drawn tiny (the kit's one wash, Ambient)
-  const light = useCoverTiny(face?.tintSrc);
+  // the wash: the same cover the record's colour is read from, drawn tiny under the light frost (the kit's one wash,
+  // Ambient), and the record's ink for words on it, which every word and key in the room wears (card #1879)
+  const frost = useCoverFrost(face?.tintSrc);
+  const light = frost.light;
+  const lit = { ...tint, "--pk-tint-text": frost.ink } as CSSProperties;
   const songMenu = useSongMenu();
   const cm = useMenu();
   if (!face) return null;
   const song = face.song ?? null;
   const onMenu = song ? (e: ReactMouseEvent) => cm.open(e, songMenu(song)) : undefined;
   return (
-    <div className={d.room} style={tint} data-playing={face.playing || undefined}>
-      <Ambient light={light} playing={face.playing} />
+    <div className={d.room} style={lit} data-playing={face.playing || undefined}>
+      <Ambient light={light} playing={face.playing} ramp="beside" lift={frost.lift} />
       <div className={d.roomStage} onContextMenu={onMenu}>
         <Sleeve face={face} />
       </div>

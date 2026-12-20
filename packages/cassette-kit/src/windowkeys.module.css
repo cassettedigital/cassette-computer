@@ -1,0 +1,44 @@
+/* The window's own buttons (WindowKeys), drawn as each system draws them. */
+.keys {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+.key {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pk-text-primary);
+  cursor: default;
+}
+.key:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+}
+/* Windows 11: 46 wide and the header's height, a wash under the pointer, close in the system's red */
+.keys[data-os="windows"] .key {
+  align-self: stretch;
+  width: 46px;
+}
+.keys[data-os="windows"] .key:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
+}
+.keys[data-os="windows"] .key[data-close]:hover {
+  background: var(--pk-danger);
+  color: var(--pk-text-on-fill);
+}
+/* Linux: the desktop's round keys, bare until pointed at */
+.keys[data-os="linux"] {
+  gap: 8px;
+  padding: 0 12px 0 4px;
+}
+.keys[data-os="linux"] .key {
+  width: 24px;
+  aspect-ratio: 1;
+  border-radius: var(--pk-r-pill);
+}
+.keys[data-os="linux"] .key:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 10%, transparent);
+}

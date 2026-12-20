@@ -6,21 +6,26 @@
  * everything). `fill` stretches it to its column; given `narrow` glyphs, it swaps its words for them when the words
  * won't fit. The desk's rail (Album and Up next) and the website's Tabs in their switch look both draw it. A file and
  * a sheet of its own (it lived in Desktop.tsx), so a website page that draws it carries none of the windows' parts.
+ *
+ * Given `onMenu`, a right-click on a choice opens what the caller offers for it. Choices put in order by hand (the
+ * rail's library keys) are SegmentedMove's (SegmentedMove.tsx): it hands this switch a `mover`, so the drag, its keys and
+ * their looks ride only onto the pages that reorder (the speed budgets: Discover draws this switch and never drags).
  */
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from "react";
 import g from "./segmented.module.css";
 
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-  size = "regular",
-  clearable,
-  fill,
-  narrow,
-}: {
+/** What a switch whose choices go in order by hand (SegmentedMove.tsx) gives it: its box, each choice's handlers and
+ *  marks, whether the last press was a drag (not a pick), and what it draws after the choices (the line, the ghost, the
+ *  spoken place). */
+export type SegmentedMover<T extends string> = {
+  box: RefObject<HTMLDivElement | null>;
+  choice: (v: T, text: string) => ButtonHTMLAttributes<HTMLButtonElement> & { [mark: `data-${string}`]: string | undefined };
+  wasDrag: () => boolean;
+  end: ReactNode;
+};
+
+export type SegmentedProps<T extends string> = {
   value: T | null;
   /** [value, word] or [value, word, glyph]: with a glyph the word is the spoken name and the tooltip */
   options: Array<[T, string] | [T, string, ReactNode]>;
@@ -33,8 +38,16 @@ export function Segmented<T extends string>({
   fill?: boolean;
   /** glyphs to show in place of the words when the column is too narrow for them */
   narrow?: Partial<Record<T, ReactNode>>;
-}) {
-  const box = useRef<HTMLDivElement>(null);
+  /** a right-click on a choice: what to offer for it */
+  onMenu?: (v: T, e: MouseEvent) => void;
+  /** SegmentedMove's: the drag into order */
+  mover?: SegmentedMover<T>;
+};
+
+export function Segmented<T extends string>({ value, options, onChange, label, size = "regular", clearable, fill, narrow, onMenu, mover }: SegmentedProps<T>) {
+  const own = useRef<HTMLDivElement>(null);
+  const box = mover?.box ?? own;
+
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const keys = options.map((o) => o[0]).join("|");
   const [tight, setTight] = useState(false);
@@ -76,7 +89,10 @@ export function Segmented<T extends string>({
           aria-label={glyph || tight ? text : undefined}
           title={glyph || tight ? text : undefined}
           data-glyph={glyph ? "" : undefined}
-          onClick={() => onChange(clearable && value === v ? null : v)}
+          data-choice={v}
+          {...mover?.choice(v, text)}
+          onClick={() => (mover?.wasDrag() ? undefined : onChange(clearable && value === v ? null : v))}
+          onContextMenu={onMenu ? (e) => onMenu(v, e) : undefined}
         >
           {glyph ?? (
             <>
@@ -86,6 +102,7 @@ export function Segmented<T extends string>({
           )}
         </button>
       ))}
+      {mover?.end}
     </div>
   );
 }

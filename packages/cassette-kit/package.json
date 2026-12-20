@@ -15,7 +15,9 @@
     "./rise.css": "./src/rise.css",
     "./play.css": "./src/play.css",
     "./bar.css": "./src/bar.css",
+    "./quick-lead.css": "./src/quick-lead.css",
     "./scales": "./src/system.generated.ts",
+    "./frost": "./src/frost.ts",
     "./images": "./src/images.ts",
     "./budgets": "./src/budgets.ts",
     "./words": "./system/words.ts",
@@ -28,6 +30,8 @@
     "./button-class": "./src/button-class.ts",
     "./arrow-class": "./src/arrow-class.ts",
     "./action-row": "./src/ActionRow.tsx",
+    "./segmented-move": "./src/SegmentedMove.tsx",
+    "./settings-move": "./src/SettingsMove.tsx",
     "./names": "./src/names.ts"
   },
   "scripts": {

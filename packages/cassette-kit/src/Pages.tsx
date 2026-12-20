@@ -28,7 +28,7 @@
  *                  there or couldn't load: one big line, a quiet line, its keys
  */
 
-import { isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type MouseEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 import { Glyph } from "./Glyph";
 import { useKitLink } from "./KitProvider";
 import { showCurrentPlace } from "./places-scroll";
@@ -73,6 +73,7 @@ export function Place({
   current,
   note,
   live,
+  onMenu,
 }: {
   href?: string;
   label: string;
@@ -81,6 +82,8 @@ export function Place({
   note?: ReactNode;
   /** a line under the name: what's on there, a Waveform first */
   live?: ReactNode;
+  /** a right-click on it: what the place offers (the window's Home: Edit Home…; the founder, 2026-12-19) */
+  onMenu?: (e: MouseEvent) => void;
 }) {
   const Link = useKitLink();
   const face = (
@@ -96,7 +99,7 @@ export function Place({
   return (
     <li>
       {href ? (
-        <Link href={href} className={pg.place} aria-current={current ? "page" : undefined} title={label}>
+        <Link href={href} className={pg.place} aria-current={current ? "page" : undefined} title={label} onContextMenu={onMenu}>
           {face}
         </Link>
       ) : (

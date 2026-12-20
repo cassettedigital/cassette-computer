@@ -112,6 +112,9 @@ type sendResult struct {
 	Landed  int `json:"landed"`
 	Already int `json:"already"`
 	Kept    int `json:"kept"`
+	// arrived is each album folder the commit made and put songs in: the only folders a sent cover is placed in, and
+	// the ones the main computer fills a cover for when none came (send-cover.go). Never on the wire.
+	arrived []string
 }
 
 // ─── Names, for every computer the main one could be ─────────────────────────
@@ -477,7 +480,15 @@ func beginSend(id string, entries []sendEntry) (map[string]string, error) {
 	if len(entries) == 0 {
 		return nil, refusal(http.StatusBadRequest, "nothing to send")
 	}
-	if len(entries) > sendMaxFiles {
+	// one send's limits count its songs; the covers beside them have their own (send-cover.go), so a drop the window
+	// takes is never refused for the covers it brought
+	songCount := 0
+	for _, e := range entries {
+		if !isSendCover(e.Path) {
+			songCount++
+		}
+	}
+	if songCount > sendMaxFiles || len(entries)-songCount > sendMaxFiles {
 		return nil, refusal(http.StatusRequestEntityTooLarge, errSendTooMuch.Error())
 	}
 	root := sendStagingRoot()
@@ -487,16 +498,43 @@ func beginSend(id string, entries []sendEntry) (map[string]string, error) {
 	files := map[string]int64{}
 	sums := map[string]string{}
 	places := map[string]bool{}
-	var total int64
+	// an album folder's cover may come beside its songs, one to a folder that has a song in this send (send-cover.go)
+	covers := map[string]bool{}
+	songFolders := map[string]bool{}
+	// coverFolders: folders with a song folder art may reach (FLAC or MP3). TODO(founder's call): folder art skips an
+	// album of only M4A files today (docs/reference/CASSETTE_FILE_WRITEBACK.md, "An unsupported file must fail out
+	// loud"), so a sent cover does too; widening that is the founder's decision, not this code's.
+	coverFolders := map[string]bool{}
+	for _, e := range entries {
+		if isLibraryAudio(e.Path) {
+			songFolders[sendFolderOf(e.Path)] = true
+		}
+		if isSupportedAudio(e.Path) {
+			coverFolders[sendFolderOf(e.Path)] = true
+		}
+	}
+	var total, coverTotal int64
 	for _, e := range entries {
 		rel := cleanSendRel(e.Path)
 		if rel == "" || rel != e.Path {
 			return nil, refusal(http.StatusBadRequest, "a name isn't clean: "+e.Path)
 		}
-		if _, err := sanitizeRelPath(rel); err != nil || !isLibraryAudio(rel) || hiddenRel(rel) {
+		cover := isSendCover(rel)
+		if _, err := sanitizeRelPath(rel); err != nil || (!cover && !isLibraryAudio(rel)) || hiddenRel(rel) {
 			return nil, refusal(http.StatusBadRequest, "not music: "+e.Path)
 		}
-		if e.Size <= 0 || e.Size > maxUploadBytesPerFile {
+		if cover {
+			if e.Size <= 0 || e.Size > sendMaxCoverBytes {
+				return nil, refusal(http.StatusBadRequest, "a cover's size is out of bounds: "+e.Path)
+			}
+			if !songFolders[sendFolderOf(rel)] {
+				return nil, refusal(http.StatusBadRequest, "a cover with no songs beside it: "+e.Path)
+			}
+			if covers[sendFolderOf(rel)] {
+				return nil, refusal(http.StatusBadRequest, "two covers for one folder: "+e.Path)
+			}
+			covers[sendFolderOf(rel)] = true
+		} else if e.Size <= 0 || e.Size > maxUploadBytesPerFile {
 			return nil, refusal(http.StatusBadRequest, "a song's size is out of bounds: "+e.Path)
 		}
 		// two spellings of one accented name, or two names that differ only in case, are one place on a Mac or
@@ -511,12 +549,19 @@ func beginSend(id string, entries []sendEntry) (map[string]string, error) {
 		}
 		files[rel] = e.Size
 		sums[rel] = e.Sum
-		total += e.Size
+		if cover {
+			coverTotal += e.Size
+		} else {
+			total += e.Size
+		}
 	}
-	if total > sendMaxBytes {
+	if total > sendMaxBytes || coverTotal > sendMaxCoverTotal {
 		return nil, refusal(http.StatusRequestEntityTooLarge, errSendTooMuch.Error())
 	}
 	skip := map[string]string{}
+	// told is what the sender is told it needn't upload: skip, and every cover whose folder is already here, which keeps
+	// what it has (a sent cover goes only into a folder the commit makes)
+	told := map[string]string{}
 	folders := map[string]bool{}
 	var need int64
 	for rel, size := range files {
@@ -528,6 +573,16 @@ func beginSend(id string, entries []sendEntry) (map[string]string, error) {
 			return nil, refusal(http.StatusBadRequest, err.Error())
 		}
 		folders[sendFolderKey(dest)] = true
+		if isSendCover(rel) {
+			// a folder already here keeps what it has, and an album of only M4A files gets no folder art
+			if _, err := os.Lstat(filepath.Dir(dest)); err == nil || !coverFolders[sendFolderOf(rel)] {
+				told[rel] = "kept"
+				delete(files, rel)
+				continue
+			}
+			need += size
+			continue
+		}
 		if st, err := os.Stat(dest); err == nil {
 			if emptySong(st) {
 				return nil, refusal(http.StatusConflict, errEmptySong.Error()+": "+rel)
@@ -576,7 +631,10 @@ func beginSend(id string, entries []sendEntry) (map[string]string, error) {
 		arrived: map[string]bool{}, touched: time.Now()}
 	b.set("staged")
 	sendBatches.m[id] = b
-	return skip, nil
+	for rel, why := range skip {
+		told[rel] = why
+	}
+	return told, nil
 }
 
 // uploadSend stages one listed file, at its listed size and with its listed sum (hashed as it arrives). A file already
@@ -616,7 +674,11 @@ func uploadSend(id, rel string, body io.Reader) error {
 	}
 	stagingUsed(root)
 	h := sha256.New()
-	if reason := landUploadUnder(b.staging, rel, io.TeeReader(io.LimitReader(body, size+1), h)); reason != "" {
+	land := landUploadUnder
+	if isSendCover(rel) {
+		land = landCoverUnder
+	}
+	if reason := land(b.staging, rel, io.TeeReader(io.LimitReader(body, size+1), h)); reason != "" {
 		return refusal(http.StatusBadRequest, reason)
 	}
 	if st, err := os.Stat(staged); err != nil || st.Size() != size {
@@ -687,6 +749,9 @@ func commitSend(id string) (sendResult, error) {
 	log.Printf("send: a receiving computer's send landed: %d songs, %d already here, %d kept as they were", res.Landed, res.Already, res.Kept)
 	if res.Landed > 0 {
 		signalIngest()
+	}
+	if len(res.arrived) > 0 {
+		afterSendLanded(res.arrived)
 	}
 	return res, nil
 }
@@ -805,10 +870,16 @@ func commitStaged(staging, music string, files map[string]int64, skip, sums map[
 		}
 	}
 	rels := make([]string, 0, len(files))
+	var coverRels []string
 	for rel := range files {
+		if isSendCover(rel) {
+			coverRels = append(coverRels, rel)
+			continue
+		}
 		rels = append(rels, rel)
 	}
 	sort.Strings(rels)
+	sort.Strings(coverRels)
 	// the journal (send-journal.go): a hub that stops mid-commit takes back what it placed at its next start. It goes
 	// once the commit ends, landed or taken back; a landed commit whose journal won't go isn't sure (the next start
 	// would take it back), and says so.
@@ -817,6 +888,10 @@ func commitStaged(staging, music string, files map[string]int64, skip, sums map[
 		return sendResult{}, fmt.Errorf("this computer can't keep a note of the send: %w", err)
 	}
 	var moved, made []string
+	// madeSet is every folder this commit made; landedDirs, the album folders among them that a song landed in
+	madeSet := map[string]bool{}
+	var landedDirs []string
+	landedSet := map[string]bool{}
 	// undo takes back what this commit moved in and made, and says whether it is sure it did
 	undo := func() (sure bool) {
 		sure = true
@@ -857,10 +932,16 @@ func commitStaged(staging, music string, files map[string]int64, skip, sums map[
 				return fail(err)
 			}
 		}
-		if err := ensureDirUnder(music, dest); err != nil {
+		ours, err := makeDirsUnder(music, dest)
+		// only a folder this commit's own os.Mkdir made counts as the send's (one made by someone else in the moment
+		// between listing and making answers "exists")
+		made = append(made, ours...)
+		for _, d := range ours {
+			madeSet[filepath.Clean(d)] = true
+		}
+		if err != nil {
 			return fail(err)
 		}
-		made = append(made, newDirs...)
 		if err := journal.note(journalLine{Place: dest, Size: files[rel], Sum: sums[rel]}); err != nil {
 			return fail(err)
 		}
@@ -884,7 +965,25 @@ func commitStaged(staging, music string, files map[string]int64, skip, sums map[
 		}
 		moved = append(moved, dest)
 		res.Landed++
+		if d := filepath.Clean(filepath.Dir(dest)); madeSet[d] && !landedSet[d] {
+			landedSet[d] = true
+			landedDirs = append(landedDirs, d)
+		}
 	}
+	// the covers, once every song is in: each only into a folder this commit made and only where no picture is. A cover
+	// that can't be placed never costs a song (the main computer fills that folder instead).
+	for _, rel := range coverRels {
+		dest, err := safeDestUnder(music, rel)
+		if err != nil {
+			continue
+		}
+		if err := placeSentCover(arrived[rel], dest, landedSet, journal, files[rel], sums[rel]); err != nil {
+			if !errors.Is(err, errCoverNotPlaced) {
+				log.Printf("send: a sent cover didn't go in beside its songs: %v", err)
+			}
+		}
+	}
+	res.arrived = landedDirs
 	if err := journal.drop(); err != nil {
 		// the songs are in, but the next start would take them back: not sure, never "landed"
 		return sendResult{}, fmt.Errorf("%w: the commit's note wouldn't go: %v", errCommitUnsure, err)
@@ -1502,7 +1601,8 @@ func lanSendDoor(navidrome *url.URL, w http.ResponseWriter, r *http.Request) {
 			refuse(refusal(http.StatusServiceUnavailable, "this computer can't tell how much room its music drive has"))
 			return
 		}
-		answer(http.StatusOK, map[string]any{"ok": true, "version": buildVersion})
+		// "covers": this computer takes an album folder's cover beside its songs (send-cover.go, BUG-1613)
+		answer(http.StatusOK, map[string]any{"ok": true, "version": buildVersion, "covers": true})
 		return
 	}
 	batch := r.URL.Query().Get("batch")
@@ -1771,6 +1871,12 @@ func sendVia(link *mainLink, files []sendFile, progress func(done int)) (sendRes
 		return v
 	}
 	abort := func() { _, _ = link.sendCall(http.MethodPost, "abort", q(), nil, 30*time.Second) }
+	// each album folder's own cover goes along, to a main computer that takes covers (send-cover.go, BUG-1613); the
+	// progress the window shows counts the songs
+	songs := len(files)
+	if mainTakesCovers(link) {
+		files = append(append([]sendFile(nil), files...), folderCoversFor(files)...)
+	}
 	list := make([]sendEntry, len(files))
 	for i, f := range files {
 		sum := fileSumHex(f.src)
@@ -1799,7 +1905,7 @@ func sendVia(link *mainLink, files []sendFile, progress func(done int)) (sendRes
 				return sendResult{}, err
 			}
 		}
-		if progress != nil {
+		if progress != nil && i < songs {
 			progress(i + 1)
 		}
 	}
@@ -2008,8 +2114,8 @@ func handleSendStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 // sendTreeHome sends the music under root to the main computer, each file at its place under root (a rip's
-// "<artist>/<album>/..."), as one send: songs only, as the doors take (the main computer finds the cover itself, as it
-// does for any album added there). The rip's own send (finalizeSentRip).
+// "<artist>/<album>/..."), as one send: the songs, and the cover beside them to a main computer that takes covers
+// (sendVia; sentRipCover put it there). The rip's own send (finalizeSentRip).
 func sendTreeHome(root string) (sendResult, error) { return sendToMain(treeFiles(root), nil) }
 
 // treeFiles is every song under root, as a send.
@@ -2143,6 +2249,12 @@ func finalizeSentRip(prog *RipProgress, rel *MatchedRelease) {
 		return
 	}
 	progUpdate(prog, func() { prog.State = "registering"; prog.Message = "Sending to " + main + "…" })
+	// the disc's own cover goes beside the songs, found the way a rip on the main computer finds it (BUG-1613)
+	ripDir := prog.LandedDir
+	if ripDir == "" && rel != nil {
+		ripDir = albumDir(rel)
+	}
+	sentRipCover(ripDir, rel)
 	res, err := sendRipHome(sendOutRoot())
 	if !errors.Is(err, errSendUnsure) {
 		_ = os.RemoveAll(sendOutRoot())

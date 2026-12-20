@@ -31,6 +31,8 @@ mod pairing;
 #[cfg(target_os = "macos")]
 mod reopen;
 mod update_channel;
+/// The desk's header as the window's own on Windows and Linux: one header, no system title bar or menu bar above it.
+mod title_bar;
 /// What the shell needs from Windows itself (the Windows port, 2026-11-07).
 mod win;
 
@@ -260,6 +262,10 @@ struct HubPaths {
     /// only - Windows has no audio helper (the OS now-playing integration is a
     /// macOS-only feature for now), so it carries None there.
     audio_helper: Option<PathBuf>,
+    /// This app's own version (tauri.conf.json, "0.5.63"), handed to the hub as
+    /// CASSETTE_APP_VERSION so its reports and check-ins say which app they came
+    /// from (sidecar hub-system.go). The hub's own build stamp is a commit, not this.
+    app_version: String,
 }
 
 fn resolve_hub_paths(app: &tauri::App) -> Option<HubPaths> {
@@ -302,6 +308,7 @@ fn resolve_hub_paths(app: &tauri::App) -> Option<HubPaths> {
         certs_dir: res.join("certs"),
         env_file: res.join("cassette.env"),
         audio_helper,
+        app_version: app.package_info().version.to_string(),
     })
 }
 
@@ -439,6 +446,7 @@ fn spawn_sidecar(paths: &HubPaths) -> std::io::Result<Child> {
         cmd.env(k, v);
     }
     cmd.env("CASSETTE_SUPERVISE", "1")
+        .env("CASSETTE_APP_VERSION", &paths.app_version)
         .env("CASSETTE_NAVIDROME_BIN", &paths.navidrome)
         .env("SIDECAR_BIND_ADDR", "127.0.0.1")
         .env("CASSETTE_LOCAL_KEY", pairing::local_key())
@@ -1186,6 +1194,22 @@ mod reclaim_port_tests {
 #[cfg(test)]
 mod shell_tests {
     use super::*;
+
+    // Linux draws the fast way everywhere but on NVIDIA's own driver (the founder's Fedora, 2026-12-19).
+    #[test]
+    fn only_nvidias_own_driver_draws_the_slow_way() {
+        let root = std::env::temp_dir().join(format!("cassette-gpu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("sys/module/nouveau")).unwrap();
+        assert!(!super::nvidia_own_driver(&root), "nouveau, Intel, AMD and Apple chips draw the fast way");
+        std::fs::create_dir_all(root.join("proc/driver/nvidia")).unwrap();
+        std::fs::write(root.join("proc/driver/nvidia/version"), "NVRM version: 550.54").unwrap();
+        assert!(super::nvidia_own_driver(&root), "NVIDIA's own driver keeps the safe way");
+        std::fs::remove_dir_all(root.join("proc")).unwrap();
+        std::fs::create_dir_all(root.join("sys/module/nvidia")).unwrap();
+        assert!(super::nvidia_own_driver(&root), "its kernel module alone is enough to tell");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     // BUG-1587: Linux's Check for Updates says a newer version is out only when it is.
     #[test]
@@ -1952,15 +1976,24 @@ fn tray_icon(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Whether NVIDIA's own (closed) Linux driver is loaded on the system rooted at `root`: it alone writes
+/// /proc/driver/nvidia/version, and its kernel module shows as /sys/module/nvidia. The open-source nouveau
+/// driver writes neither, so it keeps WebKitGTK's fast drawing like every other graphics chip.
+#[allow(dead_code)]
+fn nvidia_own_driver(root: &std::path::Path) -> bool {
+    root.join("proc/driver/nvidia/version").exists() || root.join("sys/module/nvidia").exists()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Persist Rust panics to disk before anything else can panic.
     install_panic_hook();
-    // Linux: WebKitGTK's DMA-BUF renderer draws an empty window on some graphics drivers (NVIDIA's own among
-    // them). Off unless the person set it themselves; the window draws the same either way. Set before any
-    // thread starts, so nothing reads the environment while it changes.
+    // Linux: WebKitGTK's DMA-BUF renderer is its fast way to draw, and the window is sluggish without it (the
+    // founder's Fedora on an M1, 2026-12-19: "much, much smoother" with it on). NVIDIA's own driver is the one
+    // place it has drawn an empty window, so only there is it turned off; a setting the person made themselves
+    // always wins. Set before any thread starts, so nothing reads the environment while it changes.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() && nvidia_own_driver(std::path::Path::new("/")) {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
@@ -1972,6 +2005,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             show_main_window(app);
         }))
+        .plugin(title_bar::plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         // The feed decides what to offer: normally only a higher number, but a
@@ -1995,9 +2029,20 @@ pub fn run() {
             restart_cassette,
             update_channel::update_channel,
             update_channel::set_update_channel,
+            title_bar::own_title_bar,
+            title_bar::show_app_menu,
+            title_bar::quit_cassette,
         ])
         .manage(Hub(Arc::new(Mutex::new(Vec::new()))))
         .menu(menu_bar)
+        // each page load hands the frame back to the system; the desk takes it again once its header is up (title_bar.rs)
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                if let Some(w) = webview.app_handle().get_webview_window(webview.label()) {
+                    title_bar::reset_on_load(&w);
+                }
+            }
+        })
         .on_menu_event(|app, event| {
             // The icon by the clock (Windows) sends the same ids as the menu bar, prefixed.
             let id = event.id().0.as_str();

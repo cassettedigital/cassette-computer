@@ -1,0 +1,30 @@
+/* The masthead's round key, one look for every round key in the masthead and the search field (FindField): the places,
+   search, and the field's close key; the window header's field takes it too. 40 wide; 38 tall, or the step a smaller
+   pill names (--round-key: the window header's row step, 34). */
+.key {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: var(--round-key, var(--key-chrome));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick),
+    color var(--motion-quick);
+  -webkit-tap-highlight-color: transparent;
+}
+.key:hover {
+  background: var(--wash);
+  color: var(--ink-e);
+}
+.key:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}

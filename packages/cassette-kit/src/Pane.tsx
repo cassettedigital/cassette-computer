@@ -29,7 +29,9 @@
  *                centred. `wide` is a place of records (shelves, a grid, a table), which runs to the frame's width from
  *                the same edge.
  *   PaneSection  a section: its SectionHead (an end beside it, at the column's end), then its rows.
- *   Settings     rows one above the other, held apart by the one row gap.
+ *   Settings     rows one above the other, held apart by the one row gap. Rows put in order by hand (Edit Home's
+ *                sheet) are SettingsMove's (SettingsMove.tsx, a file and sheet of its own so the drag rides only onto
+ *                the pages that reorder): it hands its rows their grips through RowMoverContext.
  *   Setting      one row: the setting's name, its value or state on the line under it, one key or switch at the
  *                column's end, and what it opens (its form) under it; a record, a face or a device leads its row with
  *                its picture (`art`). Never a line about it (W1): a name that says too little is renamed until it says
@@ -39,7 +41,7 @@
  * row 24 from the next, the name 4 over its value.
  */
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
 import { Bone, useWaiting } from "./Bone";
 import { useKitLink } from "./KitProvider";
 import { PageTitle } from "./PageTitle";
@@ -268,9 +270,29 @@ export function PaneSection({
 const NAMES = [4, 5.5, 4.5, 3.5, 5, 4];
 const VALUES = [9, 12, 7, 14, 10, 11];
 
-export function Settings({ label, waiting, children }: { label?: string; /** Its waiting form (inside Bone.tsx's Waiting): this many of its own rows, a name and its value as bones. */ waiting?: number; children?: ReactNode }) {
+/** What a Settings list put in order by hand (SettingsMove.tsx) gives each of its rows: the grip at its end (or the grip's
+ *  empty seat), and its marks (its class and data-*). */
+export type RowMover = {
+  grip: (row: string | undefined, fixed: boolean | undefined, word: string) => ReactNode;
+  marks: (row: string | undefined, fixed: boolean | undefined) => { className?: string } & { [mark: `data-${string}`]: string | undefined };
+};
+export const RowMoverContext = createContext<RowMover | null>(null);
+
+export function Settings({
+  label,
+  waiting,
+  mover,
+  children,
+}: {
+  label?: string;
+  /** Its waiting form (inside Bone.tsx's Waiting): this many of its own rows, a name and its value as bones. */
+  waiting?: number;
+  /** SettingsMove's: the list's box, its class, and what it draws after the rows (the line, the ghost) */
+  mover?: { box: RefObject<HTMLUListElement | null>; className: string; end: ReactNode };
+  children?: ReactNode;
+}) {
   return (
-    <ul className={s.settings} aria-label={label}>
+    <ul ref={mover?.box} className={mover ? `${s.settings} ${mover.className}` : s.settings} aria-label={label}>
       {waiting
         ? Array.from({ length: waiting }, (_, i) => (
             <li key={i} className={s.setting}>
@@ -286,9 +308,13 @@ export function Settings({ label, waiting, children }: { label?: string; /** Its
           ))
         : null}
       {children}
+      {mover?.end}
     </ul>
   );
 }
+
+/** A row's name, for the list put in order by hand to find and say (SettingsMove.tsx). */
+export const SETTING_NAME = s.name;
 
 export function Setting({
   art,
@@ -299,6 +325,8 @@ export function Setting({
   children,
   find,
   as: El = "li",
+  row,
+  fixed,
 }: {
   /** its picture, leading the row: a record's cover, a face, a device's glyph */
   art?: ReactNode;
@@ -315,10 +343,18 @@ export function Setting({
   find?: string;
   /** a setting outside Settings is a div */
   as?: "li" | "div";
+  /** its id in a list put in order by hand (SettingsMove): it wears a grip */
+  row?: string;
+  /** in such a list, a row that holds its place: the grip's seat stays empty */
+  fixed?: boolean;
 }) {
   const Link = useKitLink();
+  // in a list put in order by hand (SettingsMove), the row wears its grip, or the grip's empty seat
+  const mover = useContext(RowMoverContext);
+  const grip = mover?.grip(row, fixed, typeof name === "string" ? name : "this row") ?? null;
+  const { className: moved, ...marks } = mover?.marks(row, fixed) ?? {};
   return (
-    <El className={s.setting} data-art={art ? "" : undefined} data-find={find}>
+    <El className={moved ? `${s.setting} ${moved}` : s.setting} data-art={art ? "" : undefined} data-find={find} {...marks}>
       {art && <span className={s.art}>{art}</span>}
       <div className={s.words}>
         {href ? (
@@ -331,6 +367,7 @@ export function Setting({
         {value != null && <span className={s.value}>{value}</span>}
       </div>
       {end && <div className={s.end}>{end}</div>}
+      {grip}
       {children && <div className={s.more}>{children}</div>}
     </El>
   );

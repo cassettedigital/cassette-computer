@@ -14,10 +14,24 @@
  * browser reads it. A grey cover (saturation under 0.12), an unreadable one or none has no colour to give, so it paints
  * in the paper's ink, NO_COLOUR, and so does a record whose colour the browser is still reading (the founder's D12 A,
  * 2026-11-22: "Ink; brass for quotes"). Brass is only for other people's quoted words.
+ *
+ * No room. Until 2026-12-19 a record's wash behind words began with a "room": the record's hue at a mid-dark lightness,
+ * its saturation clamped into a band, painted under a sunken glass. Every grey, white or black cover came out the same
+ * tan brown (#8f7556), and the lyrics view and the Resume card grew too dark to read. The founder: "the view gets a little
+ * bit too dark to read all those words", "some of these browner or black backgrounds tend to end up looking kinda gross",
+ * then picked "B, light frost" (board card #1879, intent C-light-frost; the room is retired as cover.deep-room). Now the
+ * wash is the cover's own light under the play key's paper glass, thicker, and words in the record's colour on it wear its
+ * frost ink, read against the light's pixels (coverLight here, the ink in cover-frost.ts and the kit's frost.ts). Do not
+ * paint a record's colour as a ground behind words again: a colour that reads as an accent rarely reads as a room.
+ *
+ * Keep this file near its size (about 14,400 bytes): webpack groups colour.ts with the taste Button, colour-math and
+ * arrow-class by the bytes they share, and the room's ~1 KB gone split them, copying them into the artist layout (artist
+ * page script 268 KB over 267 in pnpm speed all, 2026-12-19). Say more here before you say less.
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SYSTEM } from "@discovery/cassette-kit/scales";
+import type { Rgb } from "@discovery/cassette-kit/frost";
 import { mediaUrl } from "@/lib/image-url";
 import { READ_SIZE, coverAt, hslToHex, pickColour, rgbToHsl } from "./colour-pick";
 import { contrast, hexToHsl, isHex } from "./colour-math";
@@ -121,20 +135,6 @@ function onCream(accent: string, min: number): string {
 }
 
 
-/**
- * The room behind a record (the kit's wash, tokens.json: the iPhone Now Playing's CoverTintMath.room): the cover's colour
- * at one steady strength, its hue with enough saturation to read as that colour, at a middle lightness both papers'
- * glass sits over. A grey cover takes the warm neutral room; an unreadable one, the neutral's. `base` is coverColor's.
- */
-export function roomOf(base: string | null | undefined): string {
-  const R = SYSTEM.wash.room;
-  // a cover that can't be read stands in with the warm neutral (the iPhone's CoverTint.neutral), so its room is the same
-  const from = !isHex(base) || base.toLowerCase() === READ_FAILED ? R.neutral : base;
-  const [h, s] = hexToHsl(from);
-  if (s < R.greyBelow) return hslToHex(R.greyHue, R.greySaturation, R.lightness);
-  return hslToHex(h, Math.min(Math.max(s, R.saturationMin), R.saturationMax), R.lightness);
-}
-
 /** A record's colour (an accentOf result) as a page sets it, --accent-c and --accent-ink, each in a
  *  version for both papers (light-dark(), read where a part uses it). */
 export function accentVars(accent: string): CSSProperties {
@@ -171,7 +171,9 @@ async function extract(url: string): Promise<string> {
   return pickColour(ctx.getImageData(0, 0, READ_SIZE, READ_SIZE).data);
 }
 
-const tinies = new Map<string, Promise<string | null>>();
+/** A cover's light: the picture the wash stretches, and its pixels, which the frost's ink is read against. */
+type Light = { src: string; lights: Rgb[] };
+const tinies = new Map<string, Promise<Light | null>>();
 
 /**
  * The wash's light (the kit's wash.light: the iPhone Now Playing's AmbientBackdropCache.tiny): the cover drawn at 32px on
@@ -180,6 +182,11 @@ const tinies = new Map<string, Promise<string | null>>();
  * the cover can't be read, and the wash is then its room and glass alone, as the phone's is.
  */
 export function coverTiny(url: string | null | undefined): Promise<string | null> {
+  return coverLight(url).then((l) => l?.src ?? null);
+}
+
+/** A cover's light and its pixels (cover-frost.ts reads the frost's ink against them). */
+export function coverLight(url: string | null | undefined): Promise<Light | null> {
   if (!url) return Promise.resolve(null);
   let p = tinies.get(url);
   if (!p) {
@@ -189,7 +196,7 @@ export function coverTiny(url: string | null | undefined): Promise<string | null
   return p;
 }
 
-async function makeTiny(url: string): Promise<string | null> {
+async function makeTiny(url: string): Promise<Light | null> {
   const L = SYSTEM.wash.light;
   const small = coverAt(url, 120);
   const img = await readable(small).catch((e) => (small === mediaUrl(url) ? Promise.reject(e) : readable(mediaUrl(url))));
@@ -230,7 +237,9 @@ async function makeTiny(url: string): Promise<string | null> {
     pass(tmp, px, false);
   }
   ctx.putImageData(frame, 0, 0);
-  return canvas.toDataURL("image/png");
+  const lights: Rgb[] = [];
+  for (let i = 0; i + 2 < px.length; i += 4) lights.push([px[i], px[i + 1], px[i + 2]]);
+  return { src: canvas.toDataURL("image/png"), lights };
 }
 
 /** A cover's light for the wash (coverTiny): null until it's made, or when it can't be. */
@@ -273,28 +282,6 @@ export function useCoverAccent(src: string | null | undefined, known?: string | 
     };
   }, [src, kept]);
   return kept ?? accent;
-}
-
-/**
- * A record's wash and accent from one read of its cover: the room behind it (roomOf) and its accent (accentOf). The room
- * starts as the unread cover's (the warm neutral) and takes the record's colour once it's read.
- */
-export function useCoverWash(src: string | null | undefined): { room: string; accent: string } {
-  const [read, setRead] = useState<{ room: string; accent: string }>(() => ({ room: roomOf(null), accent: NO_COLOUR }));
-  useEffect(() => {
-    if (!src) {
-      setRead({ room: roomOf(null), accent: NO_COLOUR });
-      return;
-    }
-    let live = true;
-    void coverColor(src).then((c) => {
-      if (live) setRead({ room: roomOf(c), accent: accentOf(c) });
-    });
-    return () => {
-      live = false;
-    };
-  }, [src]);
-  return read;
 }
 
 /**

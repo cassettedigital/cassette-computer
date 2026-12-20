@@ -15,17 +15,28 @@
   --side: clamp(204px, 17vw, 248px);
   --aside: var(--hold-aside); /* the side view (tokens.json hold.aside) */
   --bar: 76px;
+  --head: 52px; /* the window's header (WindowHeader) */
   position: relative;
   height: 100vh;
   min-height: 0;
   display: grid;
   grid-template-columns: var(--side) minmax(0, 1fr) var(--aside);
-  grid-template-rows: minmax(0, 1fr) var(--bar);
+  grid-template-rows: var(--head) minmax(0, 1fr) var(--bar);
   overflow: hidden;
+  /* the header's band and the rail's corner behind the page: the rail's surface, so the page sits in them as a
+     sheet, its top corners rounded where it meets them (the founder, 2026-12-19: "Let's build B") */
+  background: var(--pk-surface-base);
 }
 /* the full window: no side view and no bar (the room is the player) */
 .app.app[data-room] {
   grid-template-rows: minmax(0, 1fr);
+}
+.app.app[data-room] .side,
+.app.app[data-room] .pane {
+  grid-row: 1;
+}
+.app.app[data-room] .pane {
+  border-radius: 0;
 }
 /* the side view away, or floated over the page: the page keeps the width */
 .app.app[data-room],
@@ -35,7 +46,7 @@
 }
 .app.app[data-aside="over"] .aside {
   position: absolute;
-  top: 0;
+  top: var(--head);
   right: 0;
   bottom: var(--bar);
   z-index: 30;
@@ -47,7 +58,7 @@
 /* the library opened over a narrow window: it floats over the page, the page keeps its place */
 .app.app[data-rail-over] .side {
   position: absolute;
-  top: 0;
+  top: var(--head);
   bottom: var(--bar);
   left: 0;
   z-index: 30;
@@ -55,22 +66,26 @@
   box-shadow: 40px 0 32px -32px rgb(0 0 0 / 0.55); /* one side only, as the side view's */
 }
 .app.app .side {
-  grid-row: 1;
+  grid-row: 2;
+}
+/* the window's paper, set into the header's band and the rail (.app.app's surface) as a sheet */
+.app.app .pane {
+  border-radius: var(--pk-r-card) var(--pk-r-card) 0 0;
+  background-color: var(--bg);
+  background-image: var(--grain-paper, var(--grain-press));
 }
 
 .pane {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain; /* up and down only: a sideways swipe is Safari's Back (globals.css) */
-  /* the toolbar's room: the page starts under it and scrolls beneath it */
-  --mast-room: 68px;
-  /* where a sticky part rests: just under the toolbar (52 tall). A sticky offset counts from the pane's
-     padded edge, and the pane is padded by the toolbar's room, so the offset is the toolbar's height
-     less that room (measured: a plain 52px rested 120px down, songs showing above the table's head) */
-  --toolbar-h: 52px;
-  --sticky-top: calc(var(--toolbar-h) - var(--mast-room));
+  /* the page's room at its top, under the header (which is a row of its own, so nothing scrolls beneath it) */
+  --mast-room: 20px;
+  /* where a sticky part rests: at the pane's top edge. A sticky offset counts from the pane's padded edge, and the
+     pane is padded by its room, so the offset is that room taken back */
+  --sticky-top: calc(-1 * var(--mast-room));
   --pk-table-top: var(--sticky-top);
   --pk-table-head-bg: var(--surface);
   /* a desktop tile's disc: bigger than the phone's 34pt (about a quarter of a tile, as Spotify's) */
@@ -105,27 +120,15 @@
 }
 .side {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 10px 12px;
+  padding: 8px 10px 12px;
   overflow: hidden;
   background: var(--pk-surface-base);
   color: var(--pk-text-primary);
-}
-/* the Mac app's window runs to its top edge (lib/desktop-shell): the library's top keeps a band for
-   the window's buttons (tauri.conf.json trafficLightPosition puts them in the toolbar's line, 26 down),
-   and the toolbar and the side view's head rise into the same line. Elsewhere the band isn't there */
-.sideBand {
-  display: none;
-}
-:global(html[data-shell="mac"]) .sideBand {
-  display: block;
-  flex: none;
-  height: 36px;
-  margin-bottom: -14px; /* the column's gap: the library's top row starts 52 down, the toolbar's height */
 }
 .sideTop {
   display: flex;
@@ -153,49 +156,6 @@
   margin: -5px 0;
   color: var(--pk-accent-text);
 }
-.foldKey,
-.findKey {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--pk-r-pill); /* round everywhere (the founder, 2026-10-29): a key is a circle */
-  background: transparent;
-  color: var(--pk-text-tertiary);
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-.foldKey:hover,
-.findKey:hover {
-  background: color-mix(in srgb, var(--pk-text-primary) 7%, transparent);
-  color: var(--pk-text-primary);
-}
-.foldKey:focus-visible,
-.findKey:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
-}
-.findKey {
-  width: 52px;
-  height: 34px;
-  margin: 0 auto;
-  border-radius: var(--pk-r-pill);
-  background: color-mix(in srgb, var(--pk-text-primary) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
-  color: var(--pk-text-secondary);
-}
-/* the search key and the account, one row; folded, the key alone where it was */
-.sideFind {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-}
 .accountKey {
   display: flex;
   flex: none;
@@ -219,61 +179,21 @@
   outline: 2px solid var(--pk-text-primary);
   outline-offset: 2px;
 }
-.side[data-slim] .sideFind {
-  justify-content: center;
-}
-/* search is a key, not a field: a soft pill with the glass and its word as typed, as a key, lit under the pointer */
-.find {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--pk-r-pill);
-  background: color-mix(in srgb, var(--pk-text-primary) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
-  color: var(--pk-text-secondary);
-  font: 700 13px/1 var(--pk-f-display);
-  letter-spacing: var(--key-track);
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-.find:hover {
-  background: color-mix(in srgb, var(--pk-text-primary) 12%, transparent);
-  color: var(--pk-text-primary);
-}
-.find:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
-}
-.find svg {
-  flex: none;
-}
-
-/* a newer app: one key, lit in the accent, by the window's own buttons, the same place with the rail open
-   or folded (the founder, 2026-10-27; BUG-584). The look is the same everywhere; where it sits is the
-   system's, from html[data-shell] (lib/desktop-shell), and the window mounts it in both places
-   (Sidebar.tsx WindowUpdate) so only CSS chooses. A system with no rule here gets the toolbar's end. */
+/* a newer app: one key, lit in the accent, at the header's right beside the account (WindowHeader WindowUpdate; the
+   founder, 2026-12-19: "We already make room on the top right for 'update'"), in sentence case at the 14px floor */
 .winUpdate {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 26px;
-  padding: 0 11px 0 10px;
+  height: 30px;
+  padding: 0 14px 0 12px;
   border: 0;
   border-radius: var(--pk-r-pill);
   background: color-mix(in srgb, var(--pk-accent-progress) 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-accent-progress) 45%, transparent);
   color: var(--pk-accent-text);
-  font: 700 11px/1 var(--pk-f-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: var(--key-letters);
+  letter-spacing: var(--key-track);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -287,32 +207,6 @@
 }
 .winUpdate:disabled {
   cursor: default;
-}
-/* the Mac: the page runs under the window's buttons (tauri.conf.json trafficLightPosition, x 20), so the
-   key sits in their line, beside the zoom button. Folded, the rail is narrower than the buttons and this,
-   so the toolbar's back and forward step right for it */
-.winUpdate[data-place="lights"] {
-  display: none;
-}
-:global(html[data-shell="mac"]) .winUpdate[data-place="lights"] {
-  display: flex;
-  position: fixed;
-  top: 13px;
-  left: 90px; /* the gap the window's own buttons keep between each other (11px from the zoom button) */
-  z-index: 30;
-}
-:global(html[data-shell="mac"]) .app[data-slim][data-update] .toolbar {
-  padding-left: 120px;
-}
-/* Windows, Linux and anything after: the system's own title bar holds the window's buttons above the page,
-   at its right, so the key takes the right end of the toolbar just under them, in the page's flow. It
-   moves with the toolbar and can't cover the rail or the page */
-.winUpdate[data-place="bar"] {
-  flex: none;
-  margin-left: auto;
-}
-:global(html[data-shell="mac"]) .winUpdate[data-place="bar"] {
-  display: none;
 }
 .updateDot {
   flex: none;
@@ -600,7 +494,7 @@ button.libTitle:hover {
       column, so the page sits between two matching rails ── */
 .aside {
   grid-column: 3;
-  grid-row: 1;
+  grid-row: 2;
   position: relative;
   min-height: 0;
   display: flex;
@@ -701,7 +595,7 @@ button.libTitle:hover {
 /* ── the player: one bar along the window's foot ── */
 .bar {
   grid-column: 1 / -1;
-  grid-row: 2;
+  grid-row: 3;
   position: relative;
   z-index: 25;
   display: grid;
@@ -1087,51 +981,6 @@ button.barMode:focus-visible {
   flex: none;
   margin: 0 auto 0 0;
 }
-/* the search page's head: the field itself, as big as a page's title */
-.searchHead {
-  margin-bottom: 18px;
-}
-.searchField {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding: 0 18px;
-  border-radius: var(--pk-r-pill); /* a field you type into is a capsule */
-  background: var(--pk-surface-raised);
-  color: var(--pk-text-secondary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
-}
-.searchField:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--pk-text-secondary);
-}
-.searchField input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--pk-text-primary);
-  font: 700 24px/1 var(--pk-f-display);
-  letter-spacing: 0.02em;
-  appearance: none;
-}
-.searchField input:focus,
-.searchField input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.searchField input::placeholder {
-  color: var(--pk-text-tertiary);
-}
-.searchField input::-webkit-search-cancel-button {
-  display: none;
-}
-.searchCount {
-  font: var(--pk-t-metadata);
-  color: var(--pk-text-tertiary);
-}
 .shelfRow {
   margin-bottom: 8px;
 }
@@ -1169,79 +1018,145 @@ button.barMode:focus-visible {
   padding-bottom: 4px;
 }
 
-/* ── the toolbar: back and forward, and the page's name once its title has scrolled away ── */
-/* laid over the top of the pane (the same grid cell), so the page scrolls beneath it */
-.toolbar {
-  grid-column: 2;
+/* ── the window's header (WindowHeader): one line, 52 tall, held still. The sidebar key, back and forward from the
+      window's left at a fixed place, whatever the rail is doing; the search over the page column; status, Update
+      and the account from its right. On the Mac the page runs under the window's buttons (tauri.conf.json
+      trafficLightPosition: x 20, in the header's line), so the left keys start after them; on Windows and Linux
+      the header is the title bar (title_bar.rs), its menu key first and the window's own buttons last ── */
+.header {
+  grid-column: 1 / -1;
   grid-row: 1;
-  align-self: start;
   position: relative;
-  z-index: 20;
+  z-index: 26;
+  min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  height: 52px;
-  /* its right edge is where the page's scroll track starts, measured (DeskShell Toolbar): the column's
-     edge under overlay scrollbars, short of the track when it has a lane of its own */
-  padding: 0 24px;
-  transition:
-    background-color 0.2s,
-    box-shadow 0.2s;
-}
-.toolbar[data-scrolled] {
-  background: color-mix(in srgb, var(--bg) 84%, transparent);
-  backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.8);
-}
-.history {
-  display: flex;
-  gap: 2px;
-}
-.navKey {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--pk-r-pill);
-  background: transparent;
+  padding: 0 16px 0 12px;
   color: var(--pk-text-primary);
-  cursor: pointer;
 }
-.navKey:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pk-text-primary) 8%, transparent);
+/* every room a system needs is read off html (desktop-shell.ts sets it before the first paint), so nothing moves:
+   the Mac's traffic lights; where the header is the title bar, the menu key and the window's keys */
+:global(html[data-shell="mac"]) .header {
+  padding-left: 84px;
 }
-.navKey:disabled {
-  color: var(--pk-text-tertiary);
-  cursor: default;
+:global(html[data-own-title]:is([data-shell="windows"], [data-shell="linux"])) .header {
+  padding-right: 0;
 }
-.navKey:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
+.menuSlot,
+.ownSlot {
+  display: none;
+}
+:global(html[data-own-title]:is([data-shell="windows"], [data-shell="linux"])) :is(.menuSlot, .ownSlot) {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+:global(html[data-own-title]:is([data-shell="windows"], [data-shell="linux"])) .menuSlot {
+  min-width: var(--key-row);
+}
+/* the window's keys' own widths (WindowKeys): three 46s on Windows, three 24s 8 apart with their 4 and 12 on Linux */
+:global(html[data-own-title][data-shell="windows"]) .ownSlot {
+  min-width: 138px;
+}
+:global(html[data-own-title][data-shell="linux"]) .ownSlot {
+  min-width: 104px;
+}
+.headNav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* the search over the page column: from the rail's edge to the side view's, the field in its middle */
+.headFind {
+  position: absolute;
+  inset: 0 var(--aside) 0 var(--side);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.app.app[data-aside] .headFind,
+.app.app[data-room] .headFind {
+  right: 0;
+}
+/* the header's search pill, the field bare inside it (FindField), held to the column's width */
+.headField {
+  /* the founder, 2026-12-19: "The header bar search is a bit tall and thick ... it takes up the entire header". A
+     desktop toolbar's field, 32 in the 52 header, its keys at the mouse step (24) */
+  --round-key: var(--key-mouse);
+  /* the header holds still (C-window-header): the field's words keep to one line and scroll along it (FindField) */
+  --find-wrap: pre;
+  pointer-events: auto;
+  width: min(440px, 100%);
+  min-width: 280px;
+  height: 32px;
+  padding-left: var(--space-4);
+  border-radius: var(--pk-r-pill);
+  background: color-mix(in srgb, var(--pk-text-primary) 7%, var(--pk-surface-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+}
+/* in use, the field turns to paper with a firmer edge, as a desktop toolbar's field does, not the focus ring (the
+   founder, 2026-12-19: "the outline that lands on it when you click in is kinda hideous") */
+.headField:focus-within {
+  background: var(--pk-surface-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 24%, transparent);
+}
+/* the field's shortcut, while nothing is typed */
+.headHint {
+  flex: none;
+  font: var(--t-meta);
+}
+.headFind textarea {
+  /* the field's letters, the masthead's: 16px mono, never less */
+  font: 500 16px/24px var(--f-mono);
+  letter-spacing: 0.02em;
+}
+.headField [role="search"] {
+  gap: var(--space-8);
+}
+.headField [role="search"] > svg {
+  width: 16px;
+  height: 16px;
+}
+/* its keys round at the mouse step, in the 32 pill (the arrow, and the close key once something is typed) */
+.headField [role="search"] button {
+  width: var(--key-mouse);
+  height: var(--key-mouse);
+}
+/* status, Update and the account, from the right; a word that comes grows leftward */
+.headYou {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+.headStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  color: var(--pk-text-secondary);
+  font: var(--t-meta);
+  white-space: nowrap;
+}
+.headStatus::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pk-text-tertiary);
 }
 .flip {
   display: inline-flex;
   rotate: 180deg;
 }
-.toolTitle {
-  margin: 0;
-  overflow: hidden;
-  font: var(--pk-t-nav-title);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--pk-text-primary);
-  opacity: 0;
-  translate: 0 4px;
-  transition:
-    opacity 0.2s,
-    translate 0.2s;
-}
-.toolbar[data-scrolled] .toolTitle {
-  opacity: 1;
-  translate: 0 0;
-}
-
 /* ── controls a desktop page heads with ── */
 .headTools {
   display: flex;
@@ -1291,6 +1206,26 @@ button.barMode:focus-visible {
   .quickGrid[data-four="4"] > li:nth-child(n + 5) {
     display: none;
   }
+}
+
+/* a row of Home, as the person has it: its name takes the right-click that moves or hides it (home-prefs.ts); the box
+   draws nothing of its own, so the page's rhythm is its sections' */
+.homeRow {
+  display: contents;
+}
+/* Home's ••• (Edit Home): at the page's top end, level with its first row's name: one line of a row name's type, where
+   a row name stands, the key centred on it */
+.homePage {
+  position: relative;
+}
+.homeMore {
+  position: absolute;
+  top: var(--pk-heading-top);
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+  font: var(--t-head-small-page);
 }
 
 /* ── Albums as a list ── */
@@ -2310,46 +2245,6 @@ button.barMode:focus-visible {
   margin-bottom: var(--space-24);
 }
 
-/* no internet: a quiet line under the name (the page that needs it is below) */
-.offlineMark {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  align-self: flex-start;
-  margin: -6px 0 -4px 8px;
-  padding: 3px 9px 3px 8px;
-  border-radius: var(--pk-r-pill);
-  background: var(--pk-surface-raised);
-  color: var(--pk-text-secondary);
-  font: var(--pk-t-caption);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.offlineMark::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pk-text-tertiary);
-}
-/* folded: just the dot, centred under the mark, its word on hover */
-.side[data-slim] .offlineMark {
-  align-self: center;
-  margin: -6px 0 -4px;
-  padding: 5px;
-  font-size: 0;
-  gap: 0;
-}
-/* a narrow rail: the search key's hint gives its room to the words */
-.side {
-  container: rail / inline-size;
-}
-@container rail (width < 224px) {
-  .find kbd {
-    display: none;
-  }
-}
 .lostKeys {
   display: flex;
   gap: 22px;
@@ -2588,19 +2483,6 @@ button.barMode:focus-visible {
   gap: 8px;
 }
 
-/* ── a made-for-you playlist's picture when it has no drawn cover: four of its records (MadeForYou.tsx) ── */
-.mixQuad {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  width: 100%;
-  height: 100%;
-}
-.mixQuad > * {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
 /* the playlists we make, under yours */
 .madeSection {
   margin-top: 40px;
@@ -2700,10 +2582,9 @@ button.barMode:focus-visible {
   -webkit-user-drag: none;
 }
 
-/* ── a page's slim bar (PageBar): once the head has scrolled away it rests just under the toolbar with a
-      small cover, the name and the same keys; lit faintly in the record's colour, glass over the songs.
-      It takes no room in the page (a zero-height sticky rail), and the toolbar's own scrolled title steps
-      aside while it shows ── */
+/* ── a page's slim bar (PageBar): once the head has scrolled away it rests at the page's top, just under the header,
+      with a small cover, the name and the same keys; lit faintly in the record's colour, glass over the songs.
+      It takes no room in the page (a zero-height sticky rail) ── */
 .pageBarRail {
   position: sticky;
   top: var(--sticky-top);
@@ -2799,8 +2680,27 @@ button.barMode:focus-visible {
   flex: 1 1 auto;
   min-width: 0;
 }
-.app:has(.pageBar[data-shown]) .toolTitle {
-  opacity: 0;
+
+/* the page's name alone (DeskShell's PageName): its rail at the page's own width, from the pane; on a page with a
+   bar of its own, only that one. While it can show, what sticks at the page's top rests under it */
+.pageBarRail[data-name] {
+  width: calc(100% - 2 * var(--space-32));
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.pane:has(.page .pageBarRail) > .pageBarRail[data-name] {
+  display: none;
+}
+/* the bar's 4 from the top, its 64 and 4 under it */
+.pane:has(> .pageBarRail[data-name]):not(:has(.page .pageBarRail)) {
+  --under-name: calc(var(--sticky-top) + var(--space-48) + var(--space-24));
+  --pk-table-top: var(--under-name);
+}
+.pane:has(> .pageBarRail[data-name]):not(:has(.page .pageBarRail)) .atHead {
+  top: var(--under-name);
+}
+.pane:has(> .pageBarRail[data-name]):not(:has(.page .pageBarRail)) .az {
+  top: calc(var(--under-name) + var(--space-12));
 }
 
 /* an album you own: the Hero, the songs, room at the foot */
@@ -3655,7 +3555,6 @@ button.libTitle,
 .ringName,
 .onAirStation,
 .pane .atTitle,
-.toolTitle,
 .boothText > .lookBy {
   padding-bottom: var(--pk-drop);
   margin-bottom: calc(-1 * var(--pk-drop));
@@ -3679,4 +3578,10 @@ button.libTitle,
 }
 .lineSettings {
   margin: 0 0 var(--space-24);
+}
+
+/* Edit Home's sheet: Home's rows, made for you, less like this, a gap apart (EditHome.tsx) */
+.editHome {
+  display: grid;
+  gap: var(--space-48);
 }

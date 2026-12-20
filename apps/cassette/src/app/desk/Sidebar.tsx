@@ -3,53 +3,57 @@
 /**
  * The rail: where you are, what's on, and everything you keep, one click from playing.
  *
- *   top       the mark, and the key that folds the rail to its icons (it remembers)
- *   search    a key that opens the search at the top of the page, results coming in as you type
- *             ("/" or Cmd-K from anywhere), with your account beside it (2026-10-22)
+ *   top       the mark (the sidebar key, search and the account live in the window's header, WindowHeader: the
+ *             rail is plain navigation, the founder 2026-12-19: "make the left purely for basic nav")
  *   places    Home, Albums, Artists, Playlists, Discover, Radio, Devices: names only (counts and a
  *             connected line were noise). Radio names the station that's on.
  *   library   your playlists, your stations and the records you've played lately, as rows with their
  *             art (a desktop player's library, not a list of words). The kit's switch along its head
  *             filters it; under the pointer the art becomes a play key; what's playing wears the bars;
  *             a click looks into it in the side view; a right click opens its menu. It runs to the
- *             rail's foot and scrolls on its own.
+ *             rail's foot and scrolls on its own. The switch's keys go in the person's order and can be
+ *             hidden, key and rows, from a key's right-click or by dragging a key (rail-kinds.ts; the
+ *             founder, 2026-12-19, "B, key and rows"); the list under All follows the keys' order.
  *
- * Folded, the rail keeps the fold key, the search key, the icons and the library's art, each where it
- * was (the mark and the account step aside), with names as tooltips. A newer app shows by the window's
- * own buttons, above all of it (WindowUpdate). No rules between anything; the
- * place you're on is a lit row.
+ * Folded, the rail keeps the mark, the icons and the library's art, each where it was, with names as tooltips.
+ * Nothing in it moves when the window's status changes: that is the header's (WindowHeader). No rules between
+ * anything; the place you're on is a lit row.
  */
 
+import { EDIT_HOME_LINE } from "./EditHome";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { LogoMark } from "@/app/_taste/Brand";
 import { useRadio } from "@/app/components/radio/RadioProvider";
 import { useSatelliteSide } from "./ThisComputer";
 import { useOwned } from "./owned";
-import { Glyph, Place, Places, Segmented, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
-import { playlistSongs } from "./playlists";
-import { Art, albumCovers } from "./Art";
-import { useListening } from "./listening";
-import { useDesk, useDeskAccount } from "./DeskShell";
-import { useSavedStations } from "./saved-stations";
-import { useStationMenu } from "./station-menu";
+import { useDesk } from "./DeskShell";
+import type { DeskAccount } from "./DeskShell";
 import { signOut } from "@/lib/sign-out";
 import { feedbackMenuItem } from "@/app/components/feedback-door";
 import { AvatarDisc } from "@/app/components/AvatarDisc";
-import { useDesktopUpdate } from "@/app/components/UpdatePill";
+import type { useDesktopUpdate } from "@/app/components/UpdatePill";
+import { inDesktopApp, openOutside } from "@/lib/open-outside";
+import { PUBLIC_SITE_URL } from "@/lib/urls";
+import { Glyph, Place, Places, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
+import { SegmentedMove } from "@discovery/cassette-kit/segmented-move";
+import { playlistSongs } from "./playlists";
+import { Art, albumCovers } from "./Art";
+import { useListening } from "./listening";
+import { useSavedStations } from "./saved-stations";
+import { useStationMenu } from "./station-menu";
 import { useLibraryIngest } from "@/lib/library-ingest";
 import { importStatus, type ImportStatus } from "@/lib/import-status";
-import type { DeskAccount } from "./DeskShell";
 import { useDragging, useDragOver, useDropMusic } from "./drag";
 import { KIND_WORD, LibraryRow, type LibraryItem, type LibraryKind } from "./LibraryRow";
 import { useStartRecord } from "./Player";
 import { useAddToPlaylist, useQueueLines, useRecordMenu } from "./Shelves";
 import { useOnline } from "./network";
+import { useHomePrefs } from "./use-home-prefs";
+import { KIND_WORDS, hiddenKinds, moveKind, shownKinds, stepKind, withKindHidden, type RailKind } from "./rail-kinds";
 import { useShell } from "@/app/dashboard/_shell/shell-context";
 import { DESK, deskPlaylist, type OwnedTrack } from "./types";
-import { inDesktopApp, openOutside } from "@/lib/open-outside";
-import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { DiscRow } from "./disc";
 import d from "./desk.module.css";
 
@@ -67,10 +71,16 @@ function ImportLive({ s }: { s: ImportStatus }) {
   );
 }
 
-function RailPlace({ href, label, glyph, live, exact }: { href: string; label: string; glyph: Concept; live?: ReactNode; exact?: boolean }) {
+function RailPlace({ href, label, glyph, live, exact, menu }: { href: string; label: string; glyph: Concept; live?: ReactNode; exact?: boolean; /** what a right-click on it offers */ menu?: MenuEntry[] }) {
   const path = usePathname();
+  const cm = useMenu();
   const on = exact ? path === href : path === href || path.startsWith(`${href}/`);
-  return <Place href={href} label={label} glyph={<Glyph name={glyph} size={ICON.row} />} current={on} live={live} />;
+  return (
+    <>
+      <Place href={href} label={label} glyph={<Glyph name={glyph} size={ICON.row} />} current={on} live={live} onMenu={menu ? (e) => cm.open(e, menu) : undefined} />
+      {menu && cm.menu}
+    </>
+  );
 }
 
 type Kind = "all" | LibraryKind;
@@ -78,15 +88,17 @@ type Item = LibraryItem;
 
 const FILTER_KEY = "desk-taste-rail-filter";
 
+// The account key and the update key draw in the window's header (WindowHeader) and are kept in this file, their
+// first home, until each moves onto a part of its own: the avatar's key and the accent key are raw buttons today.
+
 /**
- * The account, beside the search key: the avatar opens the desk's own menu (the kit's, as every menu
- * here is, kept inside the window), not the old library's pop-up. The same places as every rail's
- * account menu: the other workspaces you can go to, then one Account row (Account and Settings are one place,
- * round Account, the founder 2026-12-06: it opens the window's own Account on You), then Feedback (the one door
- * every menu shares, components/feedback-door) and signing out. The artist
- * studio lives on the website, so it opens in the browser rather than in a window that can't draw it.
+ * The account, at the window header's right (WindowHeader): the avatar opens the desk's own menu (the kit's, as every menu here is, kept inside the window). The
+ * same places as every rail's account menu: the other workspaces you can go to, then one Account row (Account and
+ * Settings are one place, round Account, the founder 2026-12-06: it opens the window's own Account on You), then
+ * Feedback (the one door every menu shares, components/feedback-door) and signing out. The artist studio lives on the
+ * website, so it opens in the browser rather than in a window that can't draw it.
  */
-function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string } }) {
+export function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string } }) {
   const router = useRouter();
   const cm = useMenu();
   // isCreator: anyone Studio lets in (an artist, a writer, a site admin); studioLabel: "Studio" for everyone
@@ -114,27 +126,16 @@ function AccountKey({ account }: { account: DeskAccount & { studioLabel?: string
 }
 
 /**
- * A newer app, by the window's own buttons, the same place open or folded (the founder, 2026-10-27;
- * BUG-584: beside the account it squeezed the search key off the window's edge, and folded it wasn't
- * there at all). One click installs it and the app restarts. Nothing while the app is current, or on
- * the web. The window holds the check (DeskShell) and mounts this in its two places; the system the
- * app runs on decides which one shows (desk.module.css, html[data-shell], lib/desktop-shell):
- *   "lights": on the Mac, in the line of the close, minimise and zoom buttons the page runs under;
- *   "bar": everywhere else (Windows, Linux), at the right end of the toolbar, under the system's own
- *   title bar and its buttons, in the page's flow, so it can't land on anything.
+ * A newer app: one click installs it and the app restarts (the founder, 2026-10-27). Its one place is the window
+ * header's right, beside the account, on every system (the founder, 2026-12-19: "We already make room on the top right for
+ * 'update'"). Nothing while the app is current, or on the web.
  */
-export function WindowUpdate({
-  version,
-  installing,
-  install,
-  place,
-}: Pick<ReturnType<typeof useDesktopUpdate>, "version" | "installing" | "install"> & { place: "lights" | "bar" }) {
+export function WindowUpdate({ version, installing, install }: Pick<ReturnType<typeof useDesktopUpdate>, "version" | "installing" | "install">) {
   if (!version) return null;
   return (
     <button
       type="button"
       className={d.winUpdate}
-      data-place={place}
       onClick={() => void install()}
       disabled={installing}
       data-installing={installing || undefined}
@@ -183,6 +184,7 @@ function Library({ slim }: { slim: boolean }) {
   const online = useOnline();
   const { showToast } = useShell();
   const [kind, setKind] = useState<Kind>("all");
+  const { prefs, change } = useHomePrefs();
   // the window's one drop (drag.tsx): onto a playlist, or onto "New playlist" to start one
   const { toNew, toPlaylist } = useAddToPlaylist();
   useDropMusic((target, music) => (target === "new" ? void toNew(music) : toPlaylist(target, music)));
@@ -258,9 +260,37 @@ function Library({ slim }: { slim: boolean }) {
     });
     return [...playlists, ...stations, ...records];
   }, [data, savedStations, stationMenu, recent, radio, track, playing, playList, toggle, st, router, recordMenu, queue, online, showToast]);
+  // the keys in the person's order, a hidden kind gone with its rows (rail-kinds.ts); a lit key that was hidden is All
+  const held = (["playlist", "station", "record"] as const).filter((k) => items.some((i) => i.kind === k));
+  const kinds = shownKinds(prefs.library, held);
+  const away = hiddenKinds(prefs.library, held);
+  const lit = kind !== "all" && kinds.includes(kind) ? kind : "all";
+  const listed = kinds.flatMap((k) => items.filter((i) => i.kind === k));
   // during a drag the playlists show whatever the switch says, since they're where it can land
-  const shown = kind === "all" ? items : items.filter((i) => i.kind === kind || (dragging && i.kind === "playlist"));
-  const kinds = (["playlist", "station", "record"] as const).filter((k) => items.some((i) => i.kind === k));
+  const shown = lit === "all" ? listed : items.filter((i) => i.kind === lit || (dragging && i.kind === "playlist"));
+  const NOT_KEPT_HERE = "I couldn't save that, so your sidebar is back as it was.";
+  const setLibrary = (next: (l: typeof prefs.library) => typeof prefs.library) => change((p) => ({ ...p, library: next(p.library) }), { notKept: NOT_KEPT_HERE });
+  // the way back: each hidden kind's Show line, at the foot of a key's menu, or a row's once one kind is left
+  const showLines: MenuEntry[] = away.map((k) => ({ label: `Show ${KIND_WORDS[k]}`, onSelect: () => setLibrary((l) => withKindHidden(l, k, false)) }));
+  const keyMenu = (k: RailKind, e: MouseEvent) => {
+    const left = stepKind(prefs.library, kinds, k, -1);
+    const right = stepKind(prefs.library, kinds, k, 1);
+    const word = KIND_WORDS[k];
+    cm.open(e, [
+      { label: "Move left", disabled: !left, onSelect: () => left && setLibrary(() => left) },
+      { label: "Move right", disabled: !right, onSelect: () => right && setLibrary(() => right) },
+      "separator",
+      {
+        label: `Hide ${word}`,
+        onSelect: () => {
+          setLibrary((l) => withKindHidden(l, k, true));
+          showToast(`${word} are out of the sidebar`, { undo: () => setLibrary((l) => withKindHidden(l, k, false)) });
+        },
+      },
+      ...(showLines.length ? (["separator", ...showLines] as MenuEntry[]) : []),
+    ]);
+  };
+  const rowMenu = (i: Item): MenuEntry[] => (kinds.length > 1 || !showLines.length ? i.menu : [...i.menu, "separator", ...showLines]);
 
   return (
     <section className={d.library} aria-label="Your library">
@@ -268,22 +298,24 @@ function Library({ slim }: { slim: boolean }) {
       {!slim && kinds.length > 1 && (
         <div className={d.libHead}>
           {/* the kit's switch: one lit at a time, and pressing the lit one again shows everything */}
-          <Segmented<LibraryKind>
+          <SegmentedMove<LibraryKind>
             label="Show only"
             size="small"
             clearable
             fill
             narrow={{ playlist: <Glyph name="playlist" size={ICON.small} />, station: <Glyph name="radio" size={ICON.small} />, record: <Glyph name="album" size={ICON.small} /> }}
-            value={kind === "all" ? null : kind}
+            value={lit === "all" ? null : lit}
             onChange={(k) => pick(k ?? "all")}
-            options={kinds.map((k) => [k, `${KIND_WORD[k]}s`])}
+            options={kinds.map((k) => [k, KIND_WORDS[k]])}
+            onMenu={keyMenu}
+            onMove={(k, before) => setLibrary((l) => moveKind(l, kinds, k, before))}
           />
         </div>
       )}
       <ul className={d.libList}>
         {dragging && <NewPlaylistDrop slim={slim} />}
         {shown.map((i) => (
-          <LibraryRow key={i.key} i={i} slim={slim} kindWord={kind === "all" ? KIND_WORD[i.kind] : null} onMenu={(e) => cm.open(e, i.menu)} />
+          <LibraryRow key={i.key} i={i} slim={slim} kindWord={lit === "all" ? KIND_WORD[i.kind] : null} onMenu={(e) => cm.open(e, rowMenu(i))} />
         ))}
       </ul>
       {cm.menu}
@@ -291,30 +323,8 @@ function Library({ slim }: { slim: boolean }) {
   );
 }
 
-export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) => void }) {
-  const { offline: drawnOffline } = useDesk();
-  const account = useDeskAccount();
-  // offline when the window was drawn from the kept copy, or when the network has gone since
-  const online = useOnline();
-  const offline = drawnOffline || !online;
+export function Sidebar({ slim }: { slim: boolean }) {
   const radio = useRadio();
-  const router = useRouter();
-
-  // "/" or Cmd/Ctrl-K (or Cmd-F) from anywhere that isn't a text field opens the search, at the top
-  // of the page; the search page listens for "desk:find" to put the cursor in its field
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-      if ((e.key === "/" && !typing) || (["k", "f"].includes(e.key.toLowerCase()) && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey)) {
-        e.preventDefault();
-        if (window.location.pathname !== `${DESK}/search`) router.push(`${DESK}/search`);
-        window.dispatchEvent(new Event("desk:find"));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
 
   const tuned = radio.station && radio.status !== "idle" ? radio.station : null;
   // music going in: Devices says how far, quietly, wherever you are (the note at the window's foot can be tucked)
@@ -326,53 +336,17 @@ export function Sidebar({ slim, onSlim }: { slim: boolean; onSlim: (v: boolean) 
 
   return (
     <nav className={d.side} aria-label="Library" data-slim={slim || undefined}>
-      {/* in the Mac app's window: the room the window's buttons sit in, which moves the window */}
-      <div className={d.sideBand} data-tauri-drag-region aria-hidden="true" />
-      <div className={d.sideTop} data-tauri-drag-region="deep">
-        {/* folded, the mark steps aside for the fold key, so nothing below moves */}
-        {!slim && (
-          <Link href={DESK} className={d.brand} title="Home">
-            <LogoMark className={d.brandMark} />
-            <span>Cassette</span>
-          </Link>
-        )}
-        <button type="button" className={d.foldKey} aria-label={slim ? "Open the sidebar" : "Fold the sidebar"} title={slim ? "Open the sidebar" : "Fold the sidebar"} onClick={() => onSlim(!slim)}>
-          <span className={slim ? undefined : d.flip}>
-            <Glyph name="chevronRight" size={ICON.small} />
-          </span>
-        </button>
-      </div>
-      {/* no internet: the window is the copy kept on this Mac; the music still plays from it. Its own
-          line under the name, so the name never gives up its room */}
-      {offline && (
-        <p className={d.offlineMark} title="No internet. Your music still plays from this computer.">
-          Offline
-        </p>
-      )}
-
-      {/* search is a key that opens the search at the top of the page (results come in as you type
-          there), with your account beside it; folded, the key alone, in the same place */}
-      <div className={d.sideFind}>
-        {/* a link, so the shipped app has the search page ready before the click (prefetched) and a
-            click always goes; on the search page it only puts the cursor back in the field */}
-        <Link
-          href={`${DESK}/search`}
-          className={slim ? d.findKey : d.find}
-          aria-label="Search (⌘K)"
-          title="Search (⌘K)"
-          onClick={(e) => {
-            if (window.location.pathname === `${DESK}/search`) e.preventDefault();
-            window.dispatchEvent(new Event("desk:find"));
-          }}
-        >
-          <Glyph name="search" size={slim ? 18 : 17} />
-          {!slim && <span>Search</span>}
+      <div className={d.sideTop}>
+        <Link href={DESK} className={d.brand} title="Home" aria-label="Home">
+          <LogoMark className={d.brandMark} />
+          {/* folded, the mark alone, in the same place */}
+          {!slim && <span>Cassette</span>}
         </Link>
-        {!slim && account && <AccountKey account={account} />}
       </div>
 
       <Places folded={slim}>
-        <RailPlace href={DESK} label="Home" glyph="home" exact />
+        {/* Home, right-clicked: Edit Home, the sheet over Home (the founder, 2026-12-19, "A, the sheet") */}
+        <RailPlace href={DESK} label="Home" glyph="home" exact menu={[EDIT_HOME_LINE]} />
         <RailPlace href={`${DESK}/albums`} label="Albums" glyph="album" />
         <RailPlace href={`${DESK}/artists`} label="Artists" glyph="artist" />
         <RailPlace href={`${DESK}/playlists`} label="Playlists" glyph="playlist" exact />

@@ -555,43 +555,50 @@ export const SYSTEM = {
     "appFloor": 13
   },
   "wash": {
-    "room": {
-      "saturationMin": 0.4,
-      "saturationMax": 0.65,
-      "lightness": 0.45,
-      "greyBelow": 0.08,
-      "greyHue": 0.09,
-      "greySaturation": 0.25,
-      "neutral": "#6B5A44"
-    },
     "light": {
       "downsample": 32,
       "blur": 8,
       "scale": 1.4,
       "centre": 0.42,
-      "playing": 0.75,
-      "paused": 0.62
+      "saturate": 1.2,
+      "playing": 1,
+      "paused": 0.86
     },
-    "glass": {
-      "surface": "surfaceSunken",
-      "stops": [
-        [
-          0.5,
-          0
-        ],
-        [
-          0.62,
-          0.42
-        ],
-        [
-          0.86,
-          0.62
-        ],
-        [
-          0.9,
-          1
-        ]
-      ]
+    "frost": {
+      "glass": "play.glass",
+      "light": {
+        "body": 0.68,
+        "foot": 0.9,
+        "ground": 0.7
+      },
+      "dark": {
+        "body": 0.9,
+        "foot": 0.92
+      },
+      "footFrom": 0.58,
+      "footTo": 0.72,
+      "ink": 5,
+      "sheen": {
+        "light": 0.5,
+        "dark": 0.08
+      },
+      "quiet": 5,
+      "quietInk": {
+        "light": "#4C4236",
+        "dark": "#C2B599"
+      },
+      "wash": {
+        "light": "#FAF5EC",
+        "dark": "#1C1914"
+      },
+      "base": {
+        "light": "#F3EADB",
+        "dark": "#1C1914"
+      },
+      "paperInk": {
+        "light": "#15110E",
+        "dark": "#EDE4D0"
+      }
     },
     "motion": {
       "lift": 900,

@@ -731,6 +731,13 @@ func heartbeatLoop(state *SidecarState) {
 			"lanPort":     lanPortNum(),
 			"sidecarPort": sidecarPortNum(),
 			"computerId":  computerID,
+			// which app and system this computer runs (hub-system.go), so a device list and a report can say
+			"appVersion": hubAppVersion(),
+			"appBuild":   buildVersion,
+			"osName":     hubOSName(),
+		}
+		if v := hubOSVersion(); v != "" {
+			body["osVersion"] = v
 		}
 		if lanTLSPin != "" {
 			body["lanTlsPin"] = lanTLSPin

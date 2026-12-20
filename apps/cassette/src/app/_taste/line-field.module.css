@@ -1,0 +1,69 @@
+/*
+ * The line field (LineField.tsx): the input in its line's own type, one hairline under it that darkens to two while
+ * it's typed in, its keys bare at its end, centred on the typed line whatever its type. No capsule, no ring. The
+ * input's own class is doubled where a state restyles it, so a state always outweighs the base.
+ */
+.field {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.box {
+  position: relative;
+  display: grid;
+}
+.input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 calc(var(--key-row) + var(--space-4)) var(--space-4) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink-4);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-e);
+  font: inherit;
+  letter-spacing: inherit;
+  transition: border-color var(--motion-quick) var(--curve-move);
+}
+.input[data-keys="2"] {
+  padding-right: calc(var(--key-row) * 2 + var(--space-8));
+}
+.input::placeholder {
+  color: var(--ink-3);
+}
+.input.input:hover {
+  border-bottom-color: var(--ink-3);
+}
+.input.input:focus {
+  outline: none;
+  border-bottom-color: var(--ink-e);
+  box-shadow: inset 0 -1px 0 var(--ink-e);
+}
+.input.input[data-invalid] {
+  border-bottom-color: var(--danger);
+  box-shadow: inset 0 -1px 0 var(--danger);
+}
+/* a code: tracked numerals */
+.input.mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--t-label-track);
+}
+.eye,
+.send {
+  --key-action: var(--key-row);
+  position: absolute;
+  top: 0.5lh;
+  right: 0;
+  translate: 0 -50%;
+  display: flex;
+}
+.eye {
+  right: var(--key-row);
+}
+/* the error under it, in the metadata a value line is drawn in */
+.error {
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  color: var(--danger);
+}

@@ -1,0 +1,58 @@
+/*
+ * QuickCard's lead form (Desktop.tsx `lead`): Resume, leading Lately on the window's Home (the founder, 2026-12-18, card
+ * #1822, "Go with your picks"; C-now-playing at a quick card's size). It sits on its record's light frost (the kit's
+ * Ambient, ramp across, drawn inside the card; card #1879, "B, light frost"), its words lifted above it, and how far in
+ * along its foot under the words. The line's colour is desktop.module.css .qLine's own (--q-ink, which only the lead
+ * sets, to the frost's ink).
+ *
+ * Its own sheet, which only the window loads (app/desk/layout.tsx, and the state pictures' entry), because the kit's
+ * desktop sheet rides onto website pages that never draw a lead (Discover, the pitch pages; their sheet budgets).
+ * The selectors are written to outweigh the card's own (.quick, .quick:hover, .quick[data-on]) whatever order the
+ * sheets land in.
+ */
+li[data-lead] {
+  --wash-radius: var(--pk-r-control);
+  isolation: isolate;
+}
+/* the words and the key over the frost (the frost is the card's first child, marked data-wash) */
+li[data-lead] > :not([data-wash]) {
+  position: relative;
+  z-index: 1;
+}
+/* pointed at, a hairline closes round the card, over the picture as the selected ring is; the frost under the words
+   holds still, so they read the same at rest and under the pointer (C-pointer: everything clickable hovers) */
+li[data-lead]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-raised);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow var(--motion-quick) var(--curve-move);
+  pointer-events: none;
+}
+li[data-lead]:hover::before {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-text-primary) 36%, transparent);
+}
+li[data-lead][data-selected]::after {
+  z-index: var(--layer-raised);
+}
+/* under the words, as wide as they may run, a step below the line: the card keeps its height */
+[data-q-progress] {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: var(--pk-r-pill);
+  background: color-mix(in srgb, var(--pk-text-primary) 14%, transparent);
+  pointer-events: none;
+}
+[data-q-progress]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--q-at, 0) * 100%);
+  border-radius: inherit;
+  background: var(--q-ink, var(--pk-text-primary));
+}

@@ -213,7 +213,11 @@ func resolveDisc(toc *TOC, discID string, readCT func() *CDText) (*RipResolution
 		add(best, "discid", 1.0)
 		discIDHit = true
 	} else {
-		profile.recordNegative("mb_disc_id", "not_found")
+		reason := discIDMissReason(err)
+		if reason == "busy" {
+			log.Printf("rip: MusicBrainz stayed busy for disc %s; naming it from the other sources (%v)", discID, err)
+		}
+		profile.recordNegative("mb_disc_id", reason)
 	}
 
 	// CD-TEXT (best-effort) — read once, seeds rung 4 and names the import-anyway
@@ -247,7 +251,11 @@ func resolveDisc(toc *TOC, discID string, readCT func() *CDText) (*RipResolution
 			mbHits++
 		}
 		if mbHits == 0 {
-			profile.recordNegative("mb_fuzzy_toc", "no_match")
+			if mbBusyRecently() {
+				profile.recordNegative("mb_fuzzy_toc", "busy")
+			} else {
+				profile.recordNegative("mb_fuzzy_toc", "no_match")
+			}
 		}
 		if ct != nil && ct.Album != "" {
 			for _, rel := range searchReleasesByCDText(ct.AlbumArtist, ct.Album, n) {

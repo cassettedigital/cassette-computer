@@ -114,6 +114,7 @@ func (w *discWatch) tick() {
 	if s := loadRip(); s.State == "idle" && s.PermissionState != "denied" {
 		if still, _ := discOS.opticalMediaPresent(); still {
 			log.Println("disc: the read found no disc while one is in the drive; showing the error state")
+			reportDiscTrouble(discStepMissed, "", "", false)
 			publishRip(&RipProgress{
 				State:           "error",
 				Message:         discUnreadableMessage,
@@ -130,6 +131,7 @@ func (w *discWatch) tick() {
 // fresh (no media now, so no disc is spun).
 func publishDiscGone() {
 	daDisc.Store(nil)
+	forgetUnreadDiscTrouble() // the next disc in may report its own trouble (rip_trouble_report.go)
 	dropRipHere()
 	probe := discOS.probeDrive()
 	publishRip(&RipProgress{
