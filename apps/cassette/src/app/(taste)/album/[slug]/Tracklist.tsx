@@ -20,15 +20,17 @@
  * ever one list of previews on screen.
  *
  * On the website every song carries the same two keys a cover does (the founder, 2026-11-26: "Now do song rows the
- * same way"), CoverActions' row form at the end of its leader, just before its length: Buy, the song first as a
- * download and then this record's stores (lib/song-buy.ts), and Save, the song itself. Pointed at, the whole row lies on the wash, the leader steps aside and the keys grow in where
- * it ran, in room the leader always keeps, so the title and the length never move.
+ * same way"), CoverActions' row form just before its length: Buy, the song first as a download and then this record's
+ * stores (lib/song-buy.ts), Save, the song itself, and share where the song has a video (a song with none has no share
+ * key: no dead keys). Every row holds the same plain room for them between its title and its length, with no leader
+ * (the founder's A, 2026-12-19), so pointed at, the row lies on the wash and the keys grow into that room while the
+ * title and the length never move. One row is lit at a time, by the row form's own rule (cover-actions.module.css).
  */
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Bars } from "@/app/_taste/Bars";
-import { Bone, SectionHead } from "@discovery/cassette-kit";
+import { Bone, breakLong, SectionHead } from "@discovery/cassette-kit";
 import k from "@/app/_taste/taste.module.css";
 import { fmtTime } from "@/app/(taste)/_kit/format";
 import type { Playable } from "@/app/_taste/play";
@@ -142,7 +144,7 @@ function SongFace({ t, i = 0, mark, words }: { t?: AlbumTrack; i?: number; mark?
         <span className={a.tLine}>
           {t ? (
             <>
-              <span>{t.title}</span>
+              <span>{breakLong(t.title)}</span>
               {t.featured.length > 0 && <span className={a.feat}> feat. {t.featured.join(", ")}</span>}
             </>
           ) : (
@@ -411,8 +413,8 @@ export function TracklistView(
       );
     return (
       <li key={t?.id ?? `waiting-${n}`} className={share ? a.item : undefined} data-row-host={share ? "" : undefined}>
-        {/* on the website the row and its keys share one cell, the keys at the end of the leader, before the length;
-            beside them, never inside the row's button, the share key (a song with no video says so before sending) */}
+        {/* on the website the row and its keys share one cell, the keys in the row's held room before the length, never
+            inside the row's button; share is the keys' last, on a song with a video */}
         {share ? (
           <span className={a.rowCell}>
             {rowEl}
@@ -427,6 +429,7 @@ export function TracklistView(
                     record: { slug: p.slug, title: p.title, buy: p.buy },
                   }}
                   saved={!!live?.saved?.has(t.id)}
+                  after={i >= 0 ? <ShareSong albumSlug={p.slug} trackId={t.id} title={t.title} hasVideo /> : null}
                 />
               </span>
             )}
@@ -434,8 +437,6 @@ export function TracklistView(
         ) : (
           rowEl
         )}
-        {/* the share key's column, held while it waits (the key draws faintly, as it does until pointed at) */}
-        {share && <ShareSong albumSlug={p?.slug ?? ""} trackId={t?.id ?? 0} title={t?.title ?? ""} hasVideo={!!t && i >= 0} className={a.share} />}
         {open && own && t && (
           <div className={a.ownVideo}>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
@@ -457,7 +458,7 @@ export function TracklistView(
   const list = groups.map((g) => (
     <Fragment key={g.disc}>
       {p?.multiDisc && <h3 className={a.disc}>Disc {g.disc}</h3>}
-      <ol className={a.list} data-cols={cols || undefined}>
+      <ol className={a.list} data-cols={cols || undefined} data-row-list={share || undefined}>
         {g.tracks.map((t, n) => row(t, n))}
       </ol>
     </Fragment>

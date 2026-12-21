@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AccountBody } from "@/app/settings/_bodies/AccountBody";
 import { AppearanceBody } from "@/app/settings/_bodies/AppearanceBody";
+import { DrawingSettings } from "@/app/desk/Drawing";
 import { HiddenBody } from "@/app/settings/_bodies/HiddenBody";
 import { PurchasesBody } from "@/app/settings/_bodies/PurchasesBody";
 import { fetchPlayer, isTokenMode } from "@/lib/player-client";
@@ -42,7 +43,9 @@ export default async function DeskAccount({ searchParams }: { searchParams: Prom
     <div className={d.settings}>
       <AccountSwitch view={view} hidden={hidden} />
       {view === "appearance" ? (
-        <AppearanceBody />
+        <AppearanceBody>
+          <DrawingSettings />
+        </AppearanceBody>
       ) : view === "purchases" ? (
         <PurchasesBody here={here} />
       ) : view === "hidden" ? (

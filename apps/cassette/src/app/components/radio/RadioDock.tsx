@@ -139,7 +139,7 @@ export function RadioDockView({
             <span className={styles.matchArt} aria-hidden="true" />
           )}
           <span className={styles.matchText}>
-            <span className={styles.matchKicker}>{match.exact ? "The record" : "Looks like"}</span>
+            <span className={styles.matchKicker}>{match.exact ? "The album" : "Looks like"}</span>
             <span className={styles.matchTitle}>
               {match.title} · {match.artistName}
             </span>

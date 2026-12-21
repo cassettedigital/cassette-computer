@@ -68,10 +68,10 @@ export function PickKeys({ p, signedIn, surface }: { p: DiscoverHero; signedIn: 
         className={buttonClass(play ? "line" : "fill")}
         href={albumHref(p.slug)}
         data-give={play ? "word" : "name"}
-        aria-label={play ? "See the record" : undefined}
+        aria-label={play ? "See the album" : undefined}
       >
         {play && <Glyph name="album" size={ICON.small} />}
-        <Say whole="See the record" short={play ? undefined : "Record"} />
+        <Say whole="See the album" short={play ? undefined : "Album"} />
       </Link>
       {p.buy.options.length > 0 && <BuyMenu slug={p.slug} options={p.buy.options} pick={p.buy.pick} apple={p.buy.apple} signedIn={signedIn} surface={surface} />}
     </>
@@ -87,7 +87,7 @@ export function PickKeysWaiting() {
     <>
       {play}
       <Button look="line" give="word" icon={<Glyph name="album" size={ICON.small} />}>
-        <Say whole="See the record" />
+        <Say whole="See the album" />
       </Button>
       <BuyWaiting />
     </>

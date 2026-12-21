@@ -4,6 +4,10 @@
  * The radio night's flyer (RadioNightBanner draws it once tonight's night is on): its look, the test card's letters
  * for its clock and the lineup sheet, loaded only then, so a page that carries the banner never waits for them before
  * it draws (board #1454). Everything a person sees is as it was; the banner says when and why it shows.
+ *
+ * It is a moment (MOMENTS in the kit's system/intent.ts, R-moments, the founder, 2026-12-18): a one-off event face with
+ * its own look on purpose. data-moment on its root is how a drawn page tells the design gate so; a new moment is the
+ * founder's to name, never added here on its own.
  */
 
 import Link from "next/link";
@@ -129,7 +133,7 @@ export function RadioNightFlyer({
     : `On air now: ${title}${on?.channel ? ` on ${on.channel}` : ""}. ${next ? `Next up at ${hour(next.start)}: ${nextWhat}` : "The last show"}. Join the night.`;
 
   return (
-    <div ref={rootRef} className={[b.banner, float ? b.float : "", className ?? ""].filter(Boolean).join(" ")} data-live={live || undefined} data-open={open || undefined} data-size={size}>
+    <div ref={rootRef} className={[b.banner, float ? b.float : "", className ?? ""].filter(Boolean).join(" ")} data-moment="radio-night-flyer" data-live={live || undefined} data-open={open || undefined} data-size={size}>
       {/* keyed by what's on, so the flyer is slapped down afresh when the night opens and on every hour */}
       <div key={live ? `on-${index}` : "before"} className={b.flyer}>
         {/* the flyer is the link, all of it but the Schedule key */}

@@ -154,8 +154,8 @@
   margin: 0;
   font: var(--pk-t-caption);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--pk-text-tertiary);
 }
 /* the show on now: its own picture, its name, who's hosting and until when */

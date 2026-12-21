@@ -41,7 +41,7 @@
  * row 24 from the next, the name 4 over its value.
  */
 
-import { createContext, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
+import { createContext, isValidElement, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
 import { Bone, useWaiting } from "./Bone";
 import { useKitLink } from "./KitProvider";
 import { PageTitle } from "./PageTitle";
@@ -353,6 +353,9 @@ export function Setting({
   const mover = useContext(RowMoverContext);
   const grip = mover?.grip(row, fixed, typeof name === "string" ? name : "this row") ?? null;
   const { className: moved, ...marks } = mover?.marks(row, fixed) ?? {};
+  // a word key standing alone at the end lines its letters up with the switches (C-end-word-key; the founder,
+  // 2026-12-19: "B, word keys"); a key in a row of keys, or a round glyph key, keeps its place
+  const hangs = isValidElement<{ look?: string; round?: boolean }>(end) && end.props.look === "word" && !end.props.round;
   return (
     <El className={moved ? `${s.setting} ${moved}` : s.setting} data-art={art ? "" : undefined} data-find={find} {...marks}>
       {art && <span className={s.art}>{art}</span>}
@@ -366,7 +369,11 @@ export function Setting({
         )}
         {value != null && <span className={s.value}>{value}</span>}
       </div>
-      {end && <div className={s.end}>{end}</div>}
+      {end && (
+        <div className={s.end} data-hang={hangs ? "" : undefined}>
+          {end}
+        </div>
+      )}
       {grip}
       {children && <div className={s.more}>{children}</div>}
     </El>

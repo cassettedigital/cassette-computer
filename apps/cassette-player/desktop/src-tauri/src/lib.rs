@@ -25,12 +25,16 @@ use tauri::{Emitter, Manager, RunEvent};
 /// commands are invoked from the webview to pair the device and read the stored
 /// token — the client half of dropping the bundled DB credential.
 mod add_music;
+mod drawing;
 mod xdg_music;
 mod pairing;
 /// Starting Cassette again on the Mac through the system's launcher, not as a child of the copy that quits.
 #[cfg(target_os = "macos")]
 mod reopen;
 mod update_channel;
+mod update_quiet;
+/// Updating a .deb, .rpm or AppImage install from the window, the way the Mac and Windows update (2026-12-20).
+mod linux_update;
 /// The desk's header as the window's own on Windows and Linux: one header, no system title bar or menu bar above it.
 mod title_bar;
 /// What the shell needs from Windows itself (the Windows port, 2026-11-07).
@@ -1195,22 +1199,6 @@ mod reclaim_port_tests {
 mod shell_tests {
     use super::*;
 
-    // Linux draws the fast way everywhere but on NVIDIA's own driver (the founder's Fedora, 2026-12-19).
-    #[test]
-    fn only_nvidias_own_driver_draws_the_slow_way() {
-        let root = std::env::temp_dir().join(format!("cassette-gpu-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("sys/module/nouveau")).unwrap();
-        assert!(!super::nvidia_own_driver(&root), "nouveau, Intel, AMD and Apple chips draw the fast way");
-        std::fs::create_dir_all(root.join("proc/driver/nvidia")).unwrap();
-        std::fs::write(root.join("proc/driver/nvidia/version"), "NVRM version: 550.54").unwrap();
-        assert!(super::nvidia_own_driver(&root), "NVIDIA's own driver keeps the safe way");
-        std::fs::remove_dir_all(root.join("proc")).unwrap();
-        std::fs::create_dir_all(root.join("sys/module/nvidia")).unwrap();
-        assert!(super::nvidia_own_driver(&root), "its kernel module alone is enough to tell");
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
     // BUG-1587: Linux's Check for Updates says a newer version is out only when it is.
     #[test]
     fn a_newer_linux_version_is_told_apart() {
@@ -1490,14 +1478,23 @@ fn log_update(msg: &str) {
 /// feed serves, or an error when the feed couldn't be asked, so "couldn't
 /// check" is never shown as "up to date" (BUG-790). The pill polls this to decide
 /// whether to show itself. A dev build (no configured updater) resolves to None.
+/// `asked` is the person's check (Check for Updates, the Test builds switch): it
+/// always finds the newest. The app's own check (asked false or left out) stays
+/// quiet for three days after an update unless the release is urgent (update_quiet.rs).
 #[tauri::command]
-async fn check_for_update(app: tauri::AppHandle) -> Result<Option<String>, String> {
+async fn check_for_update(app: tauri::AppHandle, asked: Option<bool>) -> Result<Option<String>, String> {
     let Ok(updater) = update_channel::updater(&app) else {
         return Ok(None);
     };
+    let asked = if asked == Some(true) { update_quiet::Asked::ByThePerson } else { update_quiet::Asked::OnItsOwn };
     match update_channel::check(&updater).await {
         Ok(Some(update)) => {
-            log_update(&format!("update {} available", update.version));
+            let urgent = update_quiet::is_urgent(&update.raw_json);
+            if !update_quiet::offer_now(asked, urgent, update_quiet::arrived(&app), update_quiet::now_secs()) {
+                log_update(&format!("update {} out; quiet for three days after the last update", update.version));
+                return Ok(None);
+            }
+            log_update(&format!("update {} available{}", update.version, if urgent { " (urgent)" } else { "" }));
             Ok(Some(update.version))
         }
         Ok(None) => Ok(None),
@@ -1571,10 +1568,10 @@ fn linux_latest_version() -> Result<String, String> {
         .ok_or_else(|| "no version in the answer".to_string())
 }
 
-/// Check for Updates on Linux (BUG-1587). Linux has no update feed (publish-linux-download.mts places files only),
-/// so the updater's answer there was always "nothing new", and the window said "Cassette is up to date" whatever was
-/// out. This asks the site which version is out and says plainly whether this computer has it; when it doesn't, it
-/// gives the install line, which puts the new version over this one and restarts Cassette.
+/// Check for Updates on a Linux copy that can't tell how it was installed (BUG-1587), so the feed offers it nothing
+/// (linux_update.rs): a .deb, .rpm or AppImage install asks the feed and updates from the window, as the Mac does.
+/// This asks the site which version is out and says plainly whether this computer has it; when it doesn't, it gives
+/// the install line, which puts the new version over this one and restarts Cassette.
 #[cfg(target_os = "linux")]
 fn linux_update_check(app: tauri::AppHandle) {
     use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
@@ -1622,7 +1619,9 @@ static UI_READY: AtomicBool = AtomicBool::new(false);
 /// window never loaded (a release whose UI won't start would otherwise strand
 /// everyone on it), or Check for Updates was chosen before it did. Asks before
 /// installing. `say_when_nothing` is for a check the person asked for, which
-/// always gets an answer.
+/// always gets an answer. It never waits out the quiet stretch after an update
+/// (update_quiet.rs): it's either the person's check, or a window that won't start,
+/// which has no working app to take a break with.
 fn shell_update_check(app: tauri::AppHandle, say_when_nothing: bool) {
     use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
     tauri::async_runtime::spawn(async move {
@@ -1648,16 +1647,23 @@ fn shell_update_check(app: tauri::AppHandle, say_when_nothing: bool) {
                         }
                         tauri::async_runtime::spawn(async move {
                             log_update(&format!("installing update {version} (shell check)"));
-                            if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
-                                log_update(&format!("download/install of {version} FAILED: {e:?}"));
-                                shell_dialog(&app2, format!(
-                                        "Cassette {version} couldn't be installed ({e}). \
-                                         Try again from Cassette > Check for Updates."
-                                    ))
-                                    .title("Update didn't install")
-                                    .kind(MessageDialogKind::Warning)
-                                    .show(|_| {});
-                                return;
+                            match put_update_in_place(&update).await {
+                                Ok(true) => {}
+                                Ok(false) => {
+                                    log_update(&format!("update {version} not installed: the password box was closed (shell check)"));
+                                    return;
+                                }
+                                Err(e) => {
+                                    log_update(&format!("download/install of {version} FAILED: {e}"));
+                                    shell_dialog(&app2, format!(
+                                            "Cassette {version} couldn't be installed ({e}). \
+                                             Try again from Cassette > Check for Updates."
+                                        ))
+                                        .title("Update didn't install")
+                                        .kind(MessageDialogKind::Warning)
+                                        .show(|_| {});
+                                    return;
+                                }
                             }
                             log_update(&format!("update {version} installed — relaunching"));
                             relaunch(&app2);
@@ -1748,6 +1754,10 @@ pub(crate) fn relaunch(app: &tauri::AppHandle) {
         app.exit(0);
         return;
     }
+    // An AppImage runs from inside its own mounted image; a new copy started from there keeps that folder open, so
+    // the old image's mount (and its replaced file) would stay until the next quit. The new copy starts from "/".
+    #[cfg(target_os = "linux")]
+    let _ = std::env::set_current_dir("/");
     app.restart()
 }
 
@@ -1763,10 +1773,34 @@ fn update_allowed(version: (u64, u64, u64)) -> bool {
     version >= UPDATE_FLOOR
 }
 
+/// Puts a newer build in place: the updater downloads it and checks its signature against the key the app carries,
+/// then installs it its own way on the Mac and Windows and for an AppImage; a .deb or .rpm install goes in through the
+/// system's package manager after its password box (linux_update.rs). Ok(false) when the person closed the password
+/// box: nothing changed.
+async fn put_update_in_place(update: &tauri_plugin_updater::Update) -> Result<bool, String> {
+    let package = linux_update::package();
+    if !matches!(package, Some(linux_update::Package::Deb | linux_update::Package::Rpm)) {
+        return update.download_and_install(|_chunk, _total| {}, || {}).await.map(|_| true).map_err(|e| format!("{e:?}"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let package = package.expect("a .deb or .rpm install");
+        let bytes = update.download(|_chunk, _total| {}, || {}).await.map_err(|e| format!("{e:?}"))?;
+        let version = update.version.clone();
+        let done = tauri::async_runtime::spawn_blocking(move || linux_update::install_package(package, &bytes, &version))
+            .await
+            .map_err(|e| e.to_string())??;
+        return Ok(done == linux_update::Installed::Done);
+    }
+    #[allow(unreachable_code)]
+    Err("no installer for this system".into())
+}
+
 /// Download + install the newer build, then relaunch into it. Invoked when the
-/// person clicks the pill. The plugin verifies the signature before it swaps the
-/// bundle. On success this restarts and never returns; on failure it returns the
-/// error string so the pill can surface it.
+/// person clicks the pill. The plugin verifies the signature before anything is
+/// swapped. On success this restarts and never returns; on failure it returns the
+/// error string so the pill can surface it. A closed password box (Linux) answers
+/// Ok with nothing changed, and the Update key stays.
 #[tauri::command]
 async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
     let updater = update_channel::updater(&app).map_err(|e| e.to_string())?;
@@ -1776,11 +1810,18 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
         .ok_or_else(|| "no update available".to_string())?;
     let version = update.version.clone();
     log_update(&format!("installing update {version}"));
-    if let Err(e) = update.download_and_install(|_chunk, _total| {}, || {}).await {
-        // Log the FULL error so a failed swap/verify is diagnosable from the shell
-        // log instead of vanishing into the pill's catch.
-        log_update(&format!("download/install of {version} FAILED: {e:?}"));
-        return Err(e.to_string());
+    match put_update_in_place(&update).await {
+        Ok(true) => {}
+        Ok(false) => {
+            log_update(&format!("update {version} not installed: the password box was closed"));
+            return Ok(());
+        }
+        Err(e) => {
+            // Log the FULL error so a failed swap/verify is diagnosable from the shell
+            // log instead of vanishing into the pill's catch.
+            log_update(&format!("download/install of {version} FAILED: {e}"));
+            return Err(e);
+        }
     }
     log_update(&format!("update {version} installed — relaunching"));
     // the hub reaped and the Mac's launcher asked for the new copy, as every restart is (relaunch)
@@ -1976,26 +2017,138 @@ fn tray_icon(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Whether NVIDIA's own (closed) Linux driver is loaded on the system rooted at `root`: it alone writes
-/// /proc/driver/nvidia/version, and its kernel module shows as /sys/module/nvidia. The open-source nouveau
-/// driver writes neither, so it keeps WebKitGTK's fast drawing like every other graphics chip.
-#[allow(dead_code)]
-fn nvidia_own_driver(root: &std::path::Path) -> bool {
-    root.join("proc/driver/nvidia/version").exists() || root.join("sys/module/nvidia").exists()
+/// How this run draws on Linux, decided once at the start (drawing.rs). Unset off Linux.
+static DRAWING: std::sync::OnceLock<DrawingRun> = std::sync::OnceLock::new();
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+struct DrawingRun {
+    nvidia: bool,
+    /// The person set WEBKIT_DISABLE_DMABUF_RENDERER themselves: we leave it alone and say nothing.
+    preset: bool,
+    safe: bool,
+    ask: bool,
+}
+
+#[cfg(target_os = "linux")]
+fn settle_drawing() {
+    let preset = std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some();
+    let nvidia = drawing::this_computer_nvidia();
+    let dir = drawing::config_dir();
+    let saved = dir.as_deref().map(drawing::read).unwrap_or_default();
+    let mut start = drawing::decide(nvidia, preset, &saved);
+    if let Some(next) = &start.save {
+        // A test start that can't write "trying" down couldn't tell a crash afterwards: it stays safe instead.
+        if dir.as_deref().map(|d| drawing::write(d, next)).transpose().ok().flatten().is_none() {
+            start.safe = true;
+            start.ask = false;
+        }
+    }
+    if start.safe {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    let _ = DRAWING.set(DrawingRun { nvidia, preset, safe: start.safe, ask: start.ask });
+}
+
+/// Write the drawing choice; every change of it comes through here.
+fn save_drawing(next: drawing::Saved) -> Result<(), String> {
+    let dir = drawing::config_dir().ok_or("the app has no config folder")?;
+    drawing::write(&dir, &next)
+}
+
+/// What the window shows about drawing (DrawingNote and the Appearance row in the web app).
+#[tauri::command]
+fn drawing_state() -> drawing::State {
+    let saved = drawing::config_dir().as_deref().map(drawing::read).unwrap_or_default();
+    match DRAWING.get() {
+        Some(r) => drawing::state_of(r.nvidia, r.preset, r.safe, &saved),
+        None => drawing::state_of(false, false, false, &saved),
+    }
+}
+
+/// The one-time note was put away.
+#[tauri::command]
+fn drawing_noted() -> Result<(), String> {
+    let mut saved = drawing::config_dir().as_deref().map(drawing::read).unwrap_or_default();
+    saved.noted = true;
+    save_drawing(saved)
+}
+
+/// Try the faster way: restart drawing it, and ask (drawing.rs step 1).
+#[tauri::command]
+fn drawing_try(app: tauri::AppHandle) -> Result<(), String> {
+    save_drawing(drawing::Saved { way: Some("test".into()), noted: true, failed: false })?;
+    log_watchdog("restart asked for from the window (trying the faster way to draw)");
+    relaunch(&app);
+    Ok(())
+}
+
+/// Back to the safe way, by choice, from Appearance.
+#[tauri::command]
+fn drawing_go_safe(app: tauri::AppHandle) -> Result<(), String> {
+    save_drawing(drawing::Saved { way: Some("safe".into()), noted: true, failed: false })?;
+    log_watchdog("restart asked for from the window (back to the safe way to draw)");
+    relaunch(&app);
+    Ok(())
+}
+
+/// The test start's question, in a system dialog, which draws even when the window can't: Keep It keeps the
+/// faster way; Go Back, or no answer in drawing::ANSWER_SECS, goes back to the safe way and restarts.
+#[cfg(target_os = "linux")]
+fn ask_drawing_kept(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        // the window and its first page come up first, so the person can see what they are judging
+        std::thread::sleep(Duration::from_secs(3));
+        let answered = Arc::new(AtomicBool::new(false));
+        let (once, asker) = (answered.clone(), app.clone());
+        let _ = app.run_on_main_thread(move || {
+            use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+            let settle_on = asker.clone();
+            shell_dialog(
+                &asker,
+                "Cassette is trying the faster way to draw its window. If you can see it behind this box, keep it. \
+                 If the window is empty, go back, or wait and Cassette goes back by itself.",
+            )
+            .title("Can you see Cassette?")
+            .kind(MessageDialogKind::Info)
+            .buttons(MessageDialogButtons::OkCancelCustom("Keep It".into(), "Go Back".into()))
+            .show(move |keep| {
+                if !once.swap(true, Ordering::SeqCst) {
+                    drawing_answered(&settle_on, keep);
+                }
+            });
+        });
+        std::thread::sleep(Duration::from_secs(drawing::ANSWER_SECS));
+        if !answered.swap(true, Ordering::SeqCst) {
+            let back = app.clone();
+            let _ = app.run_on_main_thread(move || drawing_answered(&back, false));
+        }
+    });
+}
+
+#[cfg(target_os = "linux")]
+fn drawing_answered(app: &tauri::AppHandle, keep: bool) {
+    let next = if keep {
+        drawing::Saved { way: Some("fast".into()), noted: true, failed: false }
+    } else {
+        drawing::Saved { way: Some("safe".into()), noted: true, failed: true }
+    };
+    if let Err(e) = save_drawing(next) {
+        eprintln!("[cassette] couldn't save the drawing choice: {e}");
+    }
+    if !keep {
+        log_watchdog("the faster way to draw wasn't kept; back to the safe way");
+        relaunch(app);
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Persist Rust panics to disk before anything else can panic.
     install_panic_hook();
-    // Linux: WebKitGTK's DMA-BUF renderer is its fast way to draw, and the window is sluggish without it (the
-    // founder's Fedora on an M1, 2026-12-19: "much, much smoother" with it on). NVIDIA's own driver is the one
-    // place it has drawn an empty window, so only there is it turned off; a setting the person made themselves
-    // always wins. Set before any thread starts, so nothing reads the environment while it changes.
+    // Linux: how the window draws this run (drawing.rs, BUG-1601). WebKitGTK reads its setting once from the
+    // environment, so it is set before any thread starts, while nothing else can be reading it.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() && nvidia_own_driver(std::path::Path::new("/")) {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-    }
+    settle_drawing();
 
     tauri::Builder::default()
         // MUST be the first plugin (the plugin's contract): a second launch is
@@ -2027,6 +2180,10 @@ pub fn run() {
             check_for_update,
             install_update,
             restart_cassette,
+            drawing_state,
+            drawing_noted,
+            drawing_try,
+            drawing_go_safe,
             update_channel::update_channel,
             update_channel::set_update_channel,
             title_bar::own_title_bar,
@@ -2077,10 +2234,35 @@ pub fn run() {
             if !menu_item_works_hidden(id) {
                 show_main_window(app);
             }
-            // Linux has no update feed: the shell asks the site which version is out and says so (BUG-1587).
+            // A Linux copy that can't tell how it was installed isn't offered updates: the shell asks the site which
+            // version is out and gives the install line (BUG-1587). Every other copy asks the feed, as the Mac does.
             #[cfg(target_os = "linux")]
-            if id == "update" {
+            if id == "update" && linux_update::package().is_none() {
                 linux_update_check(app.clone());
+                return;
+            }
+            // A .deb or .rpm copy asks the feed first. While the website's switch for package installs is off
+            // (config/release.ts LINUX_PACKAGE_UPDATES, card #1924) the feed offers it nothing, like a copy from before,
+            // and the page would say "up to date" past a newer release: so an asked check that finds nothing in the
+            // feed goes the way those copies go, the site's version and the pasted install line (BUG-1587).
+            #[cfg(target_os = "linux")]
+            if id == "update"
+                && matches!(linux_update::package(), Some(linux_update::Package::Deb | linux_update::Package::Rpm))
+            {
+                let app2 = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let offered = match update_channel::updater(&app2) {
+                        Ok(updater) => matches!(update_channel::check(&updater).await, Ok(Some(_))),
+                        Err(_) => false,
+                    };
+                    if offered && !UI_READY.load(Ordering::SeqCst) {
+                        shell_update_check(app2.clone(), true);
+                    } else if offered {
+                        let _ = app2.emit("cassette:menu", "update");
+                    } else {
+                        linux_update_check(app2.clone());
+                    }
+                });
                 return;
             }
             // Before the page is up it can't answer Check for Updates; the shell does.
@@ -2099,6 +2281,7 @@ pub fn run() {
             }
             // A test build's first launch keeps this computer on test builds through releases (update_channel.rs).
             update_channel::settle_on_launch(app.handle());
+            update_quiet::settle_on_launch(app.handle());
             // Closing the window (red button / Cmd+W) hides it and the music keeps
             // playing, the way Music.app does (the founder, 2026-10-28 audit Q4). It
             // used to quit, which stopped the music. The window is never destroyed,
@@ -2132,6 +2315,9 @@ pub fn run() {
                 {
                     fit_window_to_screen(&main_window);
                     let _ = main_window.show();
+                    if DRAWING.get().is_some_and(|r| r.ask) {
+                        ask_drawing_kept(app.handle().clone());
+                    }
                 }
                 if let Ok(theme) = main_window.theme() {
                     let _ = main_window.set_background_color(Some(window_paper(theme)));
@@ -2384,8 +2570,33 @@ mod relaunch_tests {
         let end = at + body[at..].find("\n}\n").unwrap();
         assert!(body[at..end].contains("app.restart()"), "the one app.restart() is relaunch()'s fallback");
         assert!(body[at..end].contains("reopen::leave_waiter()"), "on the Mac, relaunch() has the launcher start the new copy");
+        let restart = at + body[at..end].find("app.restart()").unwrap();
+        assert!(
+            body[at..restart].contains("set_current_dir(\"/\")"),
+            "an updated AppImage's new copy starts outside the old image, or the old mount stays until the next quit"
+        );
         let install = body.find("async fn install_update(").unwrap();
         let install_end = install + body[install..].find("\n}\n").unwrap();
         assert!(body[install..install_end].contains("relaunch(&app)"), "the Update pill's install restarts through relaunch()");
     }
 }
+
+#[cfg(test)]
+mod menu_update_tests {
+    /// BUG-1620: Check for Updates is answered by the page once it is up (the update hook, apps/cassette
+    /// src/lib/use-desktop-update.ts, which every window page runs), and by the shell only before that.
+    #[test]
+    fn the_shell_answers_check_for_updates_only_while_the_page_is_not_up() {
+        let src = include_str!("lib.rs");
+        let body = src.split("mod menu_update_tests").next().unwrap();
+        let code: String = body.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        let at = code.find("// Before the page is up it can't answer").unwrap_or_else(|| code.find("id == \"update\" && !UI_READY").unwrap());
+        let tail = &code[at..];
+        let shell = tail.find("id == \"update\" && !UI_READY.load(Ordering::SeqCst)").unwrap();
+        let handed = tail.find("app.emit(\"cassette:menu\", id)").unwrap();
+        assert!(shell < handed, "before the page is up the shell checks; after it, the item goes to the page");
+        assert!(tail[shell..handed].contains("shell_update_check(app.clone(), true)"));
+        assert!(!code.contains("sleep(MENU_UPDATE_PATIENCE") && !code.contains("ASKED_CHECKS"), "no timer: the page answers or the shell does, never both");
+    }
+}
+

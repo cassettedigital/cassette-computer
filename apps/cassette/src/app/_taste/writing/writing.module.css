@@ -216,7 +216,7 @@ a.bylineName:hover {
 .h2,
 .h3 {
   margin: 0;
-  text-transform: uppercase;
+  text-transform: none;
   text-wrap: balance;
 }
 .h2 {

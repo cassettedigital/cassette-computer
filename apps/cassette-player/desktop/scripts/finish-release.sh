@@ -18,6 +18,8 @@
 #
 # Usage:  ./scripts/finish-release.sh                (version read from tauri.conf.json)
 #         RELEASE_NOTES="What changed" ./scripts/finish-release.sh
+#       RELEASE_URGENT=1 marks it urgent: apps older than it take it at once, past their quiet three days
+#       after an update (publish-desktop-release.mts --urgent; src-tauri/src/update_quiet.rs).
 #
 # Nothing here rebuilds, re-signs the .app, or touches /Applications.
 set -euo pipefail
@@ -101,7 +103,7 @@ echo "==> Uploading archive + feed manifest to R2…"
 PUBLISH_OUT=$( cd "$WEB_DIR" && pnpm dlx tsx scripts/publish-desktop-release.mts \
     --archive "$TARBALL" --sig "$TARBALL.sig" \
     --version "$VERSION" --target "$TARGET" --arch "$ARCH" \
-    ${DMG_ARGS[@]+"${DMG_ARGS[@]}"} --notes "${RELEASE_NOTES:-}" --built-from "$PUBLISH_FROM" | tee /dev/stderr )
+    ${DMG_ARGS[@]+"${DMG_ARGS[@]}"} --notes "${RELEASE_NOTES:-}" --built-from "$PUBLISH_FROM" $( [[ "${RELEASE_URGENT:-}" == 1 ]] && echo --urgent ) | tee /dev/stderr )
 
 rm -f "$TARBALL" "$TARBALL.sig"
 

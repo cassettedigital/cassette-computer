@@ -88,7 +88,7 @@ function GetTheApp() {
         </p>
       ) : (
         <p className={a.say}>
-          Cassette plays the music on your own computer. The app finds the albums already there, and every record
+          Cassette plays the music on your own computer. The app finds the albums already there, and every album
           comes with its page.
         </p>
       )}
@@ -178,7 +178,7 @@ function Account({ account, paired }: { account: DeskAccount | null; paired: boo
     ...(isAdmin ? [{ href: "/admin/pipeline", name: "Admin", line: "The catalog, the people and the journal's inbox." }] : []),
     { href: "/account/you", name: "Name, photo and password", line: "How you appear, and how you sign in." },
     { href: "/account/appearance", name: "Appearance", line: "Light, dark or your device's setting, and your colours." },
-    { href: "/account/purchases", name: "Purchases", line: "Records you bought here, ready to download again." },
+    { href: "/account/purchases", name: "Purchases", line: "Albums you bought here, ready to download again." },
     ...(paired ? [{ href: "/apps", name: "Apps", line: "Cassette on another computer, and the phones." }] : []),
   ];
   return (
@@ -209,7 +209,7 @@ function Account({ account, paired }: { account: DeskAccount | null; paired: boo
 /* ── around Cassette ── */
 
 const AROUND: Door[] = [
-  { href: "/discover", name: "Discover", line: "Records worth owning, new and older, picked by how they sound." },
+  { href: "/discover", name: "Discover", line: "Albums worth owning, new and older, picked by how they sound." },
   { href: "/radio", name: "Radio", line: "Real stations from all over, live, by mood, decade or city." },
   { href: "/guides", name: "Guides", line: "How Cassette works, help with it, and owning your music." },
   { href: "/manifesto", name: "What I believe", line: "Paying artists, finding music, and AI." },

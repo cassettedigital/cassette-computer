@@ -1,0 +1,101 @@
+/*
+ * A price and where it goes (PriceSplit.tsx): the name in the body type made bold over its line in the caption type;
+ * what you get in the row title's type; a pill of a bar the space scale's twelve high, a share's width its size
+ * (--share); the rows under it, a square of the share's ink before each name, the amounts in figures that line up.
+ * The inks are the paper's ink in steps, and the accent for yours.
+ */
+.split {
+  display: grid;
+  gap: var(--space-12);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+.split > :is(.bar, .rows) {
+  justify-self: stretch;
+}
+.head {
+  display: grid;
+  gap: var(--space-4);
+}
+.name {
+  margin: 0;
+  color: var(--pk-text-primary);
+  font: var(--t-line);
+  font-weight: 600;
+}
+.line {
+  margin: 0;
+  color: var(--pk-text-tertiary);
+  font: var(--pk-t-caption);
+}
+.lead {
+  margin: 0;
+  color: var(--pk-text-primary);
+  font: var(--pk-t-row-title);
+}
+.lead > span {
+  color: var(--pk-text-secondary);
+  font: var(--t-line);
+}
+.lead[data-loss] {
+  color: var(--pk-danger);
+}
+.bar {
+  display: flex;
+  gap: var(--space-4);
+  height: var(--space-12);
+  overflow: hidden;
+  border-radius: var(--pk-r-pill);
+}
+.bar > span {
+  flex: var(--share) 1 0;
+  min-width: 2px;
+  background: var(--ink);
+}
+.split [data-ink] {
+  --ink: var(--pk-text-primary);
+}
+.split [data-ink="second"] {
+  --ink: color-mix(in srgb, var(--pk-text-primary) 62%, var(--pk-surface-base));
+}
+.split [data-ink="third"] {
+  --ink: color-mix(in srgb, var(--pk-text-primary) 40%, var(--pk-surface-base));
+}
+.split [data-ink="fourth"] {
+  --ink: color-mix(in srgb, var(--pk-text-primary) 22%, var(--pk-surface-base));
+}
+.split [data-ink="yours"] {
+  --ink: var(--pk-accent-progress);
+}
+.rows {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--pk-text-primary);
+  font: var(--t-line);
+}
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.rows dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.rows dt::before {
+  content: "";
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--pk-r-small);
+  background: var(--ink);
+}
+.rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rows [data-ink="yours"] {
+  font-weight: 600;
+}

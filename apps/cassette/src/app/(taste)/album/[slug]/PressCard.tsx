@@ -17,7 +17,8 @@
  */
 
 import type { CSSProperties } from "react";
-import { Accent, Byline, QuoteCard } from "@/app/_taste/Quote";
+import { Byline } from "@/app/_taste/Byline";
+import { Accent, QuoteCard } from "@/app/_taste/Quote";
 import type { PressEntry } from "@/app/(taste)/_kit/types";
 import { headParts, headlineOf, quoteLength, shiftLength, strokeOf } from "./shape";
 import a from "./album.module.css";

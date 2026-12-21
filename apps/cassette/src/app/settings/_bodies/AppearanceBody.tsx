@@ -4,12 +4,15 @@
  */
 
 import { AppearancePicker } from "@/app/dashboard/appearance/AppearancePicker";
+import type { ReactNode } from "react";
 import { SettingsPage } from "../_parts/parts";
 
-export function AppearanceBody() {
+/** `children`: sections only one window has, after light or dark (the Linux window's Drawing, desk/Drawing.tsx). */
+export function AppearanceBody({ children }: { children?: ReactNode }) {
   return (
     <SettingsPage title="Appearance">
       <AppearancePicker />
+      {children}
     </SettingsPage>
   );
 }

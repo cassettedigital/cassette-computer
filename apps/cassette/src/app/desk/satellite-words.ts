@@ -51,7 +51,7 @@ export type SwitchCounts = {
 
 export type Light = "live" | "idle" | "offline";
 
-export const records = (n: number) => `${n.toLocaleString()} ${n === 1 ? "record" : "records"}`;
+export const records = (n: number) => `${n.toLocaleString()} ${n === 1 ? "album" : "albums"}`;
 
 /** The main computer as people see it. */
 export const mainName = (s: Pick<ComputerStatus, "main">) => s.main || "your main computer";

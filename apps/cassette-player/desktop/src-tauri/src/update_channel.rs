@@ -94,6 +94,11 @@ pub fn updater(app: &tauri::AppHandle) -> tauri_plugin_updater::Result<Updater> 
     if let Some(word) = word {
         builder = builder.header(HEADER, word)?;
     }
+    // Linux: which of its three packages this copy is, so the feed hands it the file it installs (linux_update.rs).
+    // A copy that can't tell says nothing, and the feed offers it nothing.
+    if let Some(package) = crate::linux_update::package() {
+        builder = builder.header(crate::linux_update::HEADER, package.word())?;
+    }
     if on_test_builds(word, &app.package_info().version.to_string()) {
         // not paired, or the Keychain didn't answer: asked unsigned, and the feed gives the public answer
         if let Ok(Some(token)) = crate::pairing::get_device_token() {

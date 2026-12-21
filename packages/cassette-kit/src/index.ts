@@ -19,6 +19,7 @@ export { Alone, Brief } from "./Brief";
 export { SectionHead } from "./SectionHead";
 export { AsWritten, WithNames } from "./AsWritten";
 export { glueName } from "./glue";
+export { breakLong } from "./longWords";
 export { named } from "./names";
 export { PageTitle } from "./PageTitle";
 export { Chip, FilterBar } from "./Chip";
@@ -60,6 +61,19 @@ export { FoldKey } from "./FoldKey";
 export { Bone, BoneText, Waiting, useWaiting } from "./Bone";
 export { EmptyInvite, NextStepCard, type NextStep } from "./Empty";
 export { ReadingColumn, AdviceList, type Advice } from "./Reading";
+// an editor's parts (the merch maker's, card #1813): each its own file and sheet, so only an editor carries them
+export { Light } from "./Light";
+export { ColourMenu, Swatch, FontSample, type Colour } from "./Swatch";
+export { PickBar, ThingFace } from "./PickBar";
+export { CanvasStage, PickFrame, CropFrame, CanvasOutline, Marquee, Guide, CanvasTag, CanvasGhost, CanvasWords, type CropEdge } from "./CanvasStage";
+export { PiecePicks, PiecePick, PieceFace } from "./PiecePick";
+export { PickTray, PickTile, useFilePick } from "./PickTray";
+export { PickList, PickRow } from "./PickList";
+export { DocTabs, type DocTab } from "./DocTabs";
+export { ToolRail, ToolGroup, type RailView } from "./ToolRail";
+export { PriceSplit, type Share } from "./PriceSplit";
+export { InPlaceField } from "./InPlaceField";
+export { ProofCard, ProofCards } from "./ProofCard";
 export { ARROW } from "./arrow-class";
 export { default as tokens } from "./tokens.module.css";
 /** the light share of tokens for a website page that draws a kit control (the switch) and nothing else of the kit */

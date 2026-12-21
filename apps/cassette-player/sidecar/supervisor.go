@@ -231,6 +231,7 @@ func installSupervisorSignalHandler() {
 		// quits + reaps the headless mpv child, which is otherwise orphaned).
 		playbackOut.shutdown()
 		killSupervisedNavidrome()
+		releaseAllAwake() // let a rip's stay-awake claim go (BUG-1609)
 		os.Exit(0)
 	}()
 }

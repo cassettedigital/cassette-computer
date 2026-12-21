@@ -23,42 +23,11 @@ import { Intro } from "./Intro";
 import { KnownFor } from "./KnownFor";
 import { Records, RecordsView } from "./Records";
 import { Songs } from "./Songs";
-import type { ArtistPayload, PhotoCredit } from "../_lib/types";
-import { cleanPhotoCredit } from "@/lib/photo-credit";
+import type { ArtistPayload } from "../_lib/types";
+import { PhotoCredit } from "@/app/_taste/PhotoCredit";
 import s from "./artist.module.css";
 import { ArtistRows } from "@/app/_taste/ArtistRows";
 import { AsWritten, SectionHead, Waiting } from "@discovery/cassette-kit";
-
-/** "Photo: Gruesome Gary · CC BY-SA 4.0 · Wikimedia Commons" (artist-taste/a/[slug]/Opener.tsx:135-159). */
-function Credit({ c }: { c: PhotoCredit }) {
-  // BUG-482: rows stored before the cleaner existed still carry Commons file names and "( talk )" links.
-  const author = cleanPhotoCredit(c.author);
-  return (
-    <p className={s.credit}>
-      Photo{author ? `: ${author}` : ""}
-      {c.license && (
-        <>
-          {" · "}
-          {c.licenseUrl ? (
-            <InlineLink href={c.licenseUrl} target="_blank" rel="noopener noreferrer">
-              {c.license}
-            </InlineLink>
-          ) : (
-            c.license
-          )}
-        </>
-      )}
-      {c.sourceUrl && (
-        <>
-          {" · "}
-          <InlineLink href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
-            Wikimedia Commons
-          </InlineLink>
-        </>
-      )}
-    </p>
-  );
-}
 
 /**
  * The page's last line for an artist who hasn't claimed it: the way in, the old page's footer link, said
@@ -147,7 +116,7 @@ export function ArtistBody({ p, like, surface = "web" }: { p: ArtistPayload; lik
       {!ours && shelf}
       <div className={`${k.ed} ${s.foot}`}>
         <div className={k.wrap}>
-          {credit && <Credit c={credit} />}
+          {credit && <PhotoCredit credit={credit} />}
           {surface === "web" && <Claim slug={p.slug} name={p.name} claim={p.creator.claim} ended={p.creator.ended} />}
         </div>
       </div>

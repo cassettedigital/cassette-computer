@@ -9,8 +9,7 @@
   margin: 0 0 4px;
   padding-left: 16px;
   font: var(--pk-t-section-label);
-  letter-spacing: var(--pk-k-section-label);
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--pk-text-tertiary);
 }
 .dialSection {

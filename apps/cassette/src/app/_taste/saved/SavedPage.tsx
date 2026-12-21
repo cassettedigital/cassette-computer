@@ -10,7 +10,7 @@
  * and "Owned vs not owned should be a filter, too - they are two different categories of intent, entirely". So it shows
  * the read's one list in two switches of facts, never blended (lib/saved/shape.ts), the house's Tabs for each:
  *
- *   Yours | Not yours        then   Songs | Records   (Artists under Not yours, once one is saved)
+ *   Yours | Not yours        then   Songs | Albums    (Artists under Not yours, once one is saved)
  *
  * each choice only when it holds something, newest first under Today, This week and Earlier, opening on the view the
  * person used last (a cookie the server reads, so the first frame is already it). Yours › Songs is the saved-songs
@@ -56,7 +56,7 @@ import { named } from "@discovery/cassette-kit/names";
 
 const keyOf = (x: SaveItem) => `${x.kind}:${x.id}`;
 const WHOSE_WORD: Record<Whose, string> = { yours: "Yours", not: "Not yours" };
-const WHAT_WORD: Record<What, string> = { song: "Songs", record: "Records", artist: "Artists" };
+const WHAT_WORD: Record<What, string> = { song: "Songs", record: "Albums", artist: "Artists" };
 
 /** The view and the clock, kept for the next visit, so the server draws the first frame as the person left it. */
 const YEAR = 60 * 60 * 24 * 365;
@@ -265,7 +265,7 @@ export function SavedPage({
         ...base,
         meta: [named(x.artist), named(x.record?.title)].filter(Boolean).join(" · "),
         open: () => (playOwn?.(x) ? undefined : x.href ? go(x.href) : undefined),
-        openLabel: playOwn ? `Play ${x.title}` : x.href ? `Go to ${x.record?.title ?? "its record"}` : x.title,
+        openLabel: playOwn ? `Play ${x.title}` : x.href ? `Go to ${x.record?.title ?? "its album"}` : x.title,
         end: keys(
           x.localId ? both("add", "playlist", "Add to playlist", `Add ${x.title} to a playlist`, { onClick: (e) => void addTo(x, e) }) : null,
           <span key="share" className={v.more}>
@@ -313,7 +313,7 @@ export function SavedPage({
     // a record
     return {
       ...base,
-      meta: [named(x.artist), "Record"].filter(Boolean).join(" · "),
+      meta: [named(x.artist), "Album"].filter(Boolean).join(" · "),
       open: () => (x.owned && playOwn?.(x) ? undefined : x.href ? go(x.href) : undefined),
       openLabel: x.owned && playOwn ? `Play ${x.title}` : `Go to ${x.title}`,
       end: x.owned
@@ -364,7 +364,7 @@ export function SavedPage({
       {shown.length === 0 ? (
         <EmptyInvite
           head="Nothing saved yet"
-          next={{ line: "Tap the bookmark on a song, a record or an artist, and it waits here.", action: { label: "Discover", href: "/discover" } }}
+          next={{ line: "Tap the bookmark on a song, an album or an artist, and it waits here.", action: { label: "Discover", href: "/discover" } }}
         />
       ) : segmented ? (
         <>

@@ -115,12 +115,12 @@
   .over {
     display: block;
   }
-  :is(:hover, :focus-within, :has([aria-expanded="true"])) > .over::before,
-  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"])) .over::before {
+  :is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) > .over::before,
+  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) .over::before {
     opacity: 1;
   }
-  :is(:hover, :focus-within, :has([aria-expanded="true"])) > .over :is(.keys > button, .keys > * > button),
-  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"])) .over :is(.keys > button, .keys > * > button) {
+  :is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) > .over :is(.keys > button, .keys > * > button),
+  :global([data-cover-host]):is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) .over :is(.keys > button, .keys > * > button) {
     opacity: 1;
     scale: 1;
   }
@@ -137,7 +137,7 @@
   scale: 1;
 }
 /* Buy's stores open: this cover over its neighbours, where a browser has no top layer for the stores to open in */
-:has([aria-expanded="true"]) > .over {
+:has([aria-expanded="true"]:not(:where([role="menu"] *))) > .over {
   z-index: var(--layer-raised);
 }
 
@@ -159,7 +159,8 @@
   --key-gap: var(--space-8);
 }
 .row > button,
-.row > * > button {
+.row > * > button,
+.after > * > button {
   opacity: 0;
   scale: var(--motion-spring-from);
   transition:
@@ -168,12 +169,23 @@
     background-color var(--motion-quick) var(--curve-move),
     border-color var(--motion-quick) var(--curve-move);
 }
-/* up while the row is pointed at (no menu open: one lit, 12-18), has the keyboard's focus (a click's would keep
-   them up once the pointer left) or has Buy open */
-:global([data-row-host]):is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .row > button,
-:global([data-row-host]):is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .row > * > button,
+/* One row lit at a time, by this one rule for every song row that carries the row form (the album's tracklist, SongList's
+   rows): the row a pointer is on, while no menu is open (data-menu on the root); the row holding something open
+   outside a menu's panel (its Buy; never what says expanded inside a panel: Buy's Rough Trade fold says so inside its
+   closed panel, and lit every row whose Buy had been pointed at, for good; the founder, 2026-12-19); or the row holding the
+   keyboard's focus while the pointer isn't on its list (a list marks itself data-row-list), so a key that took the
+   focus back (Escape closing Buy) never leaves its row lit beside the one pointed at. Lit, the row lies on the wash
+   and its keys are up (scripts/ci/row-hover.mjs holds it) */
+@media (hover: hover) and (pointer: fine) {
+  :global([data-row-host]):has(.row):is(:hover:not(:global([data-menu]) *), :has([aria-expanded="true"]:not(:where([role="menu"] *))), :has(:focus-visible):not(:global([data-row-list]):hover *)) {
+    background: var(--wash);
+  }
+}
+:global([data-row-host]):is(:hover:not(:global([data-menu]) *), :has([aria-expanded="true"]:not(:where([role="menu"] *))), :has(:focus-visible):not(:global([data-row-list]):hover *)) :is(.row > button, .row > * > button, .after > * > button),
 .row[data-shown] > button,
-.row[data-shown] > * > button {
+.row[data-shown] > * > button,
+.row[data-shown] .after > * > button,
+.after > [data-open] > button {
   opacity: 1;
   scale: 1;
 }
@@ -184,6 +196,10 @@
     --control-line-alpha: 0%;
   }
   .row:not([data-shown]) > :first-child:not(button) {
+    display: none;
+  }
+  /* a row's own last key (a song's share) waits with Buy: the player's share has the song playing */
+  .row:not([data-shown]) > .after {
     display: none;
   }
   .row > button {
@@ -198,6 +214,10 @@
     --control-line-alpha: 0%;
   }
   .row:not([data-shown]) > :first-child:not(button) {
+    display: none;
+  }
+  /* a row's own last key (a song's share) waits with Buy: the player's share has the song playing */
+  .row:not([data-shown]) > .after {
     display: none;
   }
   .row > button {

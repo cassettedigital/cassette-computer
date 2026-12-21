@@ -42,11 +42,16 @@
           "flac",
           "cd-paranoia",
           "libcdio-utils",
-          "libchromaprint-tools"
+          "libchromaprint-tools",
+          "pkexec | policykit-1"
         ],
         "recommends": [
           "mpv-mpris"
-        ]
+        ],
+        "files": {
+          "/usr/lib/Cassette/install-update": "linux/install-update",
+          "/usr/share/polkit-1/actions/digital.cassette.install-update.policy": "linux/digital.cassette.install-update.policy"
+        }
       },
       "rpm": {
         "depends": [
@@ -58,11 +63,16 @@
           "/usr/bin/flac",
           "/usr/bin/cd-paranoia",
           "/usr/bin/cd-info",
-          "/usr/bin/fpcalc"
+          "/usr/bin/fpcalc",
+          "/usr/bin/pkexec"
         ],
         "recommends": [
           "mpv-mpris"
-        ]
+        ],
+        "files": {
+          "/usr/lib/Cassette/install-update": "linux/install-update",
+          "/usr/share/polkit-1/actions/digital.cassette.install-update.policy": "linux/digital.cassette.install-update.policy"
+        }
       }
     }
   }

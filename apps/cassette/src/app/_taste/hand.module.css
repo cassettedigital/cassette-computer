@@ -1,6 +1,7 @@
 /*
  * The old printer's pointing hand (P9): out at the left edge of its row (the row is positioned and keeps
- * room at its left), centred on the row, in the record's colour as text.
+ * room at its left), centred on the row, in the record's colour as text. --hand-size sets its size where the
+ * list is drawn to scale (How it works' drawn album page); everywhere else it is 24px.
  */
 .hand {
   position: absolute;
@@ -11,7 +12,7 @@
 .hand::before {
   content: "\261E";
   display: block;
-  font: 400 24px/1 "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
+  font: 400 var(--hand-size, 24px)/1 "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
   font-variant-emoji: text;
   color: var(--accent-ink, var(--accent-c));
   opacity: 0;

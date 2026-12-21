@@ -9,7 +9,7 @@
  */
 
 import { monogram } from "./outlet";
-import q from "./quote.module.css";
+import q from "./byline.module.css";
 
 export type MarkSize = 20 | 24 | 32;
 

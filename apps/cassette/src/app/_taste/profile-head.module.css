@@ -1,0 +1,377 @@
+/*
+ * The head of a profile page (ProfileHead.tsx), the one shape for whoever a page is about: an artist, a label, an
+ * outlet (the founder, 2026-12-19). The artist page's head, made a part; its rules moved here from artist.module.css
+ * with their counts. Sizes come from the `taste` size container (phone below 760, wide at 760 and up, roomy at 1100),
+ * never the viewport.
+ */
+
+/* The covers carry it (on top on a phone, on the right when wide); the photo is a small circle beside
+   the facts; the name is the one big moment, fitted to its column (useFitName). Nothing clips the
+   header: the covers' glow fades out before the page's margin and the top of the page (CoverGlow), so
+   no edge ever cuts it. */
+.head {
+  position: relative;
+  padding: 16px 0 0;
+}
+.grid {
+  --cv: clamp(124px, 38cqi, 168px); /* a cover's side in the stack */
+  --colw: calc(100cqi - 2 * var(--gutter)); /* the text column, for the name's first-paint estimate */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  row-gap: 20px;
+}
+.text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* the covers: whole, overlapped, fanned; the front one is the most central record. Each is the shared
+   cover (its shadow, its corners, its lift when pointed at); the glow behind is the shared CoverGlow,
+   soft. Under them, the line that names the cover pointed at, kept even when empty */
+.stackBox {
+  display: grid;
+  justify-items: center;
+  row-gap: 4px;
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.stack {
+  position: relative;
+  isolation: isolate;
+  width: calc(var(--cv) * 2.12);
+  height: calc(var(--cv) * 1.16);
+  /* on a phone the stack sits in the middle, further from the window's sides than the page's margin */
+  --glow-room: calc((100cqi - var(--cv) * 2.12) / 2 - 8px);
+}
+.stack[data-n="2"] {
+  width: calc(var(--cv) * 1.7);
+}
+.stack[data-n="1"] {
+  width: calc(var(--cv) * 1.2);
+}
+/* two classes, so the fan's placement outweighs the shared cover's own box */
+.stack .stackCover {
+  position: absolute;
+  top: calc(var(--cv) * 0.08);
+  left: 50%;
+  width: var(--cv);
+  height: var(--cv);
+  transform: translateX(-50%);
+  /* the fan moves on the touch curve (quick, then a long settle, no bounce); the shared lift keeps its own.
+     Leaving, a cover stays over the front one for a beat while it tucks back, then goes behind */
+  transition:
+    transform 0.5s var(--touch),
+    translate 0.35s var(--spring),
+    z-index 0s 0.12s;
+}
+.stackCover[data-at="0"] {
+  z-index: 3;
+}
+.stack[data-n="3"] .stackCover[data-at="1"] {
+  z-index: 1;
+  transform: translateX(calc(-50% - var(--cv) * 0.56)) rotate(-6deg) scale(0.88);
+}
+.stack[data-n="3"] .stackCover[data-at="2"] {
+  z-index: 2;
+  transform: translateX(calc(-50% + var(--cv) * 0.56)) rotate(6deg) scale(0.88);
+}
+.stack[data-n="2"] .stackCover[data-at="0"] {
+  transform: translateX(calc(-50% + var(--cv) * 0.24));
+}
+.stack[data-n="2"] .stackCover[data-at="1"] {
+  z-index: 1;
+  transform: translateX(calc(-50% - var(--cv) * 0.3)) rotate(-6deg) scale(0.9);
+}
+/* pointing at a record brings it to the front of the stack as it lifts. It doesn't snap there (the founder,
+   2026-11-06: "a smidge clippy"): a cover at the back straightens and grows to full size as it eases a
+   little outward, and crosses over the front cover a beat after it starts to move, while the front one
+   gives way a touch, so the two trade places rather than one cutting over the other */
+.stack[data-n] .stackCover[data-at]:is(:hover, :focus-visible) {
+  z-index: 4;
+  transition:
+    transform 0.5s var(--touch),
+    translate 0.35s var(--spring),
+    z-index 0s 0.06s;
+}
+.stack[data-n="3"] .stackCover[data-at="1"]:is(:hover, :focus-visible) {
+  transform: translateX(calc(-50% - var(--cv) * 0.62)) rotate(-2deg) scale(0.98);
+}
+.stack[data-n="3"] .stackCover[data-at="2"]:is(:hover, :focus-visible) {
+  transform: translateX(calc(-50% + var(--cv) * 0.62)) rotate(2deg) scale(0.98);
+}
+.stack[data-n="2"] .stackCover[data-at="1"]:is(:hover, :focus-visible) {
+  transform: translateX(calc(-50% - var(--cv) * 0.36)) rotate(-2deg) scale(0.98);
+}
+.stack[data-n="3"]:has(.stackCover:not([data-at="0"]):is(:hover, :focus-visible)) .stackCover[data-at="0"] {
+  transform: translateX(-50%) scale(0.95);
+}
+.stack[data-n="2"]:has(.stackCover[data-at="1"]:is(:hover, :focus-visible)) .stackCover[data-at="0"] {
+  transform: translateX(calc(-50% + var(--cv) * 0.24)) scale(0.95);
+}
+/* the record pointed at, named: its title in the caption type, its year in the meta type */
+.stackCap {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 22px;
+  margin: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s var(--fade);
+}
+.stackCap[data-on] {
+  opacity: 1;
+}
+.stackTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-e);
+}
+.stackYear {
+  flex: none;
+  color: var(--ink-3);
+}
+/* a touch screen has no pointing: a tap opens the record, so no line is kept for a name */
+@media (hover: none) {
+  .stackCap {
+    display: none;
+  }
+}
+
+/* the facts, with the photo as a small circle when there is one (its rules: profile-photo.module.css) */
+.factsRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 24px;
+}
+/* the name: fitted from the first frame when the page was built with its widths (.name[data-fit] below); a name the
+   display face can't draw is fitted by useFitName (--ns), an estimate from its length and the column until then */
+.name {
+  --cap: 80px;
+  --floor: 40px;
+  margin: 14px 0 0;
+  font: 800 var(--ns, min(var(--cap), calc(var(--colw) / (var(--L, 8) * 0.47)))) / 0.86 var(--f-display);
+  letter-spacing: -0.012em;
+  /* as its artist writes */
+  white-space: nowrap;
+  color: var(--ink-e);
+}
+.factsRow + .name {
+  margin-top: 16px;
+}
+.nameLine {
+  display: block;
+}
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  font: 800 100px / 1 var(--f-display);
+  letter-spacing: -0.012em;
+  /* as its artist writes */
+}
+/* the artist's key before the session answers (ArtistKey): drawn as Save from the first frame, as it is for someone
+   signed out; held unseen only in a browser that was signed in last time (html[data-who="in"], the root layout's mark),
+   until it knows whether they follow the artist (the founder, 2026-11-23: never Save flipping to Following) */
+:global(html[data-who="in"]) .acts [data-until] {
+  visibility: hidden;
+}
+/* a name measured where the page was built (name-fit.ts: its widths at 100px, --w1 whole and --w2 its wider line of two)
+   is fitted here from the first frame, by fitName's own sums against the column it stands in: the box is that column
+   (100cqi), and the 99.5 is the hook's half a percent to spare. Its own name-fit.test.ts holds these sums to fitName's. */
+.nameBox {
+  container-type: inline-size;
+}
+.factsRow + .nameBox > .name {
+  margin-top: 16px;
+}
+.name[data-fit] {
+  --one: calc(9950cqi / var(--w1));
+  --two: calc(9950cqi / var(--w2));
+  /* the size the hook used to set (--ns): one line while that holds the floor; under it, (floor - one) x 100000
+     outgrows everything and the two lines' size wins */
+  --ns: min(var(--cap), var(--two), max(var(--one), (var(--floor) - var(--one)) * 100000));
+}
+/* the name never wraps, except at its one break (between the server's two lines) and only when one line would fall
+   under the floor: then, and only then, is it held to the column */
+.nameFit {
+  display: inline-block;
+  vertical-align: top;
+  width: max-content;
+  max-width: calc(100cqi + 100000px - 100000 * clamp(0px, (var(--floor) - var(--one)) * 100000, 1px));
+  white-space: normal;
+}
+.nameWords {
+  white-space: nowrap;
+}
+
+/* their own wordmark in the name's place (an outlet's) */
+.mast {
+  margin: 16px 0 0;
+  line-height: 0;
+}
+
+/* their wordmark (ProfileMark), off the image ladder: drawn in the page's ink through its own shape (a mask), a long one
+   the column's width, 560px at most, a tall one about two lines of the name high, 200px */
+.wordmark,
+.markBox {
+  aspect-ratio: var(--mw) / var(--mh);
+  width: min(100%, 560px, calc(var(--mw) / var(--mh) * 200px));
+}
+.wordmark {
+  display: block;
+  background: var(--ink-e);
+  -webkit-mask: var(--src) center / contain no-repeat;
+  mask: var(--src) center / contain no-repeat;
+}
+/* their name in the wordmark's place when its picture failed (ProfileMark), in the mark's own box: nothing under it moves */
+.markBox {
+  display: flex;
+  align-items: center;
+  container-type: size;
+}
+/* fitted to the box rather than the column: no wider than it, and no taller (a line is 0.86 of its size) */
+.markBox > .name {
+  --colw: 100cqi;
+  --cap: 110cqh;
+  margin: 0;
+}
+/* the first sentence or two of their Wikipedia article, credited under it with the shared byline (a
+   "W" for its mark, the way out) the way a press quote is */
+.lead {
+  max-width: 58ch;
+  margin: 16px 0 0;
+  font: var(--t-body);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.leadBy {
+  margin-top: 12px;
+}
+
+/* Preview and Follow: the shared ActionRow, one line at every width */
+.acts {
+  margin-top: 24px;
+  /* the row inside takes its width from here (it contains its own) */
+  width: 100%;
+}
+/* a claimed artist's own links, under the buttons: the label type, the way-out arrow */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* two classes, so the link's own colours outweigh the paper's `.root a` (BUG-633) */
+.linkOut.linkOut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.linkOut.linkOut:hover {
+  color: var(--ink);
+}
+.linkOut:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--r-small);
+}
+/* ═════════════════════════════ phone ═════════════════════════════ */
+/* the text under the covers: the whole top centred on the covers' line, as the album page's is (the founder,
+   2026-11-17): the photo and facts as one group, each label over its value, the name, the lead (balanced, so
+   its lines rag evenly both sides) and its credit, the buttons (a centred ActionRow, Intro.tsx) and the links */
+@container taste (width < 760px) {
+  .factsRow,
+  .factsRow dl,
+  .links {
+    justify-content: center;
+  }
+  .factsRow dl > div {
+    justify-items: center;
+    text-align: center;
+  }
+  /* facts too long to sit beside the photo on one line go under it, rather than folding beside it off-centre */
+  .factsRow {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  .name,
+  .mast,
+  .lead,
+  .leadBy {
+    text-align: center;
+  }
+  .mast > * {
+    margin-inline: auto;
+  }
+  .lead {
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+}
+
+/* ═════════════════════════════ wide ═════════════════════════════ */
+@container taste (width >= 760px) {
+  .head {
+    padding-top: clamp(12px, 1.6cqi, 24px);
+  }
+  /* the text left, the covers right */
+  .grid {
+    --igap: clamp(32px, 4.5cqi, 72px);
+    --cv: clamp(188px, 19cqi, 272px);
+    --colw: calc(min(100cqi - 64px, 1200px) - var(--cv) * 2.12 - var(--igap));
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--igap);
+  }
+  .head:not([data-art]) .grid {
+    --colw: min(100cqi - 64px, 1200px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stackBox {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .stack {
+    --glow-room: initial; /* wide: the stack meets the wrap's edge, so the page's margin is the room */
+    --glow-up: 40%; /* a short stack: its light may rise as far as the page's room above allows */
+  }
+  .text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .name {
+    --cap: 112px;
+    --floor: 64px;
+  }
+  .lead {
+    font-size: 18px;
+  }
+  .acts {
+    margin-top: 24px;
+  }
+}
+@container taste (width >= 1100px) {
+  .name {
+    --cap: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack .stackCover {
+    transition: none;
+  }
+}

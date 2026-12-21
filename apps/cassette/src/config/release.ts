@@ -20,7 +20,19 @@
 export type Platform = "macos" | "ios" | "android" | "windows" | "linux";
 
 /** The Linux build out now (bundle-linux.sh's tauri.conf.json version): its download note names the file. */
-const LINUX_VERSION = "0.5.65";
+const LINUX_VERSION = "0.5.66";
+
+/**
+ * Whether a .deb or .rpm copy of the Linux app is offered updates it installs itself (board card #1924, 2026-12-21).
+ * The founder has not yet chosen how such a copy asks for the computer's password: the system's own password box
+ * (option A, built) or a terminal with the install line (option B). Until they do, this stays false: the update feed
+ * answers a copy that says deb or rpm exactly as it answers a Linux copy that says nothing (no update offered), and
+ * that copy's Check for Updates gives the pasted install line, as 0.5.66 and older do (BUG-1587). AppImage copies are
+ * not affected and keep updating themselves. Turning it on is this one line: the feed then offers .deb and .rpm copies
+ * their own records (already written by publish-linux-download.mts), which install through the password box. It is a
+ * website change, so it needs no desktop release. The quiet days and --urgent apply to all three either way.
+ */
+export const LINUX_PACKAGE_UPDATES = false;
 
 export type PlatformStatus = "available" | "coming_soon";
 
@@ -66,8 +78,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "macOS",
     status: "available",
     stage: "beta",
-    version: "0.5.65", // the release whose disk image /api/desktop/download serves; bump with each published DMG
-    sizeLabel: "162 MB", // Cassette-0.5.65.dmg in the desktop bucket (161,986,814 bytes, 2026-12-19); update with the version
+    version: "0.5.66", // the release whose disk image /api/desktop/download serves; bump with each published DMG
+    sizeLabel: "162 MB", // Cassette-0.5.66.dmg in the desktop bucket (162,085,611 bytes, 2026-12-19); update with the version
     // Apple silicon only (only darwin-aarch64 is built); 13.5 is the bundled Node 24's floor.
     requirement: "Apple silicon · macOS 13.5 or later",
     // Signed-in only; redirects to the latest notarized disk image (scripts/publish-desktop-release.mts --dmg).
@@ -112,8 +124,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "Windows",
     status: "available",
     stage: "early",
-    version: "0.5.65", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
-    sizeLabel: "152 MB", // Cassette_0.5.65_x64-setup.exe in the desktop bucket (152,491,112 bytes, 2026-12-19); update with the version
+    version: "0.5.66", // the signed installer publish-desktop-release.mts --target windows placed; it is also the update
+    sizeLabel: "153 MB", // Cassette_0.5.66_x64-setup.exe in the desktop bucket (152,562,472 bytes, 2026-12-19); update with the version
     requirement: "Windows 10 or 11, 64-bit",
     // Signed-in only, like macOS; redirects to the installer in the private desktop bucket.
     downloadUrl: "/api/desktop/download/windows/x86_64",
@@ -129,8 +141,8 @@ export const RELEASE: Record<Platform, PlatformRelease> = {
     label: "Linux",
     status: "available",
     stage: "early",
-    version: LINUX_VERSION, // the .deb scripts/publish-linux-download.mts placed; a download only, no update feed yet
-    sizeLabel: "108 MB", // Cassette_0.5.65_amd64.deb in the desktop bucket (108,160,540 bytes, 2026-12-19); update with the version
+    version: LINUX_VERSION, // the build scripts/publish-linux-download.mts placed: the download, and the version Linux copies are offered in the app
+    sizeLabel: "108 MB", // Cassette_0.5.66_amd64.deb in the desktop bucket (108,286,358 bytes, 2026-12-19); update with the version
     // Built on Ubuntu 22.04 (linux-desktop.yml), so it runs there and on anything newer. This line and the link below
     // are the .deb for Intel and AMD, the one Setup and the window's Away offer; /apps offers every file and chip
     // (LINUX_OUT, below).
@@ -179,16 +191,16 @@ export const LINUX_FORMATS: { format: LinuxFormat; word: string; for: string }[]
  */
 export const LINUX_OUT: Record<LinuxChip, Partial<Record<LinuxFormat, { sizeLabel: string | null }>>> = {
   x86_64: {
-    deb: { sizeLabel: "108 MB" }, // Cassette_0.5.65_amd64.deb (108,160,540 bytes, 2026-12-19)
-    rpm: { sizeLabel: "108 MB" }, // Cassette-0.5.65-1.x86_64.rpm (108,370,639 bytes, 2026-12-19)
-    appimage: { sizeLabel: "184 MB" }, // Cassette_0.5.65_amd64.AppImage (183,863,800 bytes, 2026-12-19)
+    deb: { sizeLabel: "108 MB" }, // Cassette_0.5.66_amd64.deb (108,286,358 bytes, 2026-12-19)
+    rpm: { sizeLabel: "109 MB" }, // Cassette-0.5.66-1.x86_64.rpm (108,505,857 bytes, 2026-12-19)
+    appimage: { sizeLabel: "184 MB" }, // Cassette_0.5.66_amd64.AppImage (183,994,872 bytes, 2026-12-19)
   },
-  // 0.5.65's ARM files were built on this Mac's ARM Linux machine from the release tag (GitHub's ARM machines cost
+  // 0.5.66's ARM files were built on this Mac's ARM Linux machine from the release tag (GitHub's ARM machines cost
   // a private repo money), with the same bundle-linux.sh and smoke-linux.sh the workflow runs
   aarch64: {
-    deb: { sizeLabel: "106 MB" }, // Cassette_0.5.65_arm64.deb (105,860,274 bytes, 2026-12-19)
-    rpm: { sizeLabel: "106 MB" }, // Cassette-0.5.65-1.aarch64.rpm (106,120,537 bytes, 2026-12-19)
-    appimage: { sizeLabel: "181 MB" }, // Cassette_0.5.65_aarch64.AppImage (180,955,656 bytes, 2026-12-19)
+    deb: { sizeLabel: "106 MB" }, // Cassette_0.5.66_arm64.deb (105,991,162 bytes, 2026-12-19)
+    rpm: { sizeLabel: "106 MB" }, // Cassette-0.5.66-1.aarch64.rpm (106,246,186 bytes, 2026-12-19)
+    appimage: { sizeLabel: "181 MB" }, // Cassette_0.5.66_aarch64.AppImage (181,049,864 bytes, 2026-12-19)
   },
 };
 

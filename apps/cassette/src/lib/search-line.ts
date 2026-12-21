@@ -140,7 +140,7 @@ export function artistTitle(name: string, has: { records: boolean; reviews: bool
  */
 export function artistFactLine(a: { name: string; disambiguation?: string | null }): string {
   const dis = typeof a.disambiguation === "string" ? a.disambiguation.trim().replace(/\s+\|\s+/g, ", ") : "";
-  if (!dis) return `${a.name}: records, tracklists and previews on Cassette.`;
+  if (!dis) return `${a.name}: albums, tracklists and previews on Cassette.`;
   const said = dis.charAt(0).toUpperCase() + dis.slice(1);
   return /[.!?]$/.test(a.name) ? `${a.name} ${said}.` : `${a.name}: ${said}.`;
 }
@@ -212,12 +212,12 @@ export function artistSearchLine(
   if (record && song && !sameName) parts.push(`Best known for ${record} and “${song}”${stop(song)}`);
   else if (record) parts.push(`Best known for ${record}${stop(record)}`);
   else if (song) parts.push(`Best known for “${song}”${stop(song)}`);
-  parts.push(reviewed ? "Their records, and what critics said about them, on Cassette." : "Their records on Cassette.");
+  parts.push(reviewed ? "Their albums, and what critics said about them, on Cassette." : "Their albums on Cassette.");
   return parts.join(" ");
 }
 
 /** Cassette in one sentence, for a searcher who has never heard of it: player first, then finding (founder, 2026-11-18). */
-export const CASSETTE_IN_ONE_LINE = "Cassette plays the music you own and helps you find your next record.";
+export const CASSETTE_IN_ONE_LINE = "Cassette plays the music you own and helps you find your next album.";
 
 /**
  * A page's own short line, with who Cassette is after it when that fits a search listing (Bing flags lines

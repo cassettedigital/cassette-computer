@@ -121,6 +121,29 @@ export type Kept = {
   promoteTo?: string;
 };
 
+/**
+ * A moment: a one-off event face with its own look on purpose (the radio night's taped flyer), which the design gate
+ * reads as "moment" instead of fail, so a real failure beside it still shows. Naming one is the founder's alone: it
+ * needs their own words and the day, and system.test.ts refuses an entry without them.
+ */
+export type Moment = {
+  id: string;
+  /** what it is, in plain words */
+  what: string;
+  /** the attribute value on the moment's own root element (`data-moment="<marker>"`), which is how a drawn page says
+   *  "this is a moment"; absent when no drawn page carries one yet (the gate then reads the page as it always did) */
+  marker?: string;
+  /** the files that draw it, from the repository's top; a path ending in "/" is a folder */
+  files: string[];
+  /** stylesheets among its files whose pointed lift is kept (the design check's `lifts` section reads this) */
+  keepsLifts?: string[];
+  /** the founder's own words, exactly as said */
+  words: string;
+  /** the day the founder said it, YYYY-MM-DD */
+  date: string;
+  source: Source[];
+};
+
 /** What a retired look leaves behind in the code, so it can be found and never rebuilt. */
 export type Tell = {
   /** a regular expression's source, matched across a file's whole text */

@@ -112,10 +112,13 @@ export function PageHead({
   meta,
   lede,
   after,
+  picture,
   wrap = true,
   name = false,
 }: {
   eyebrow?: ReactNode;
+  /** A person's picture above their name, in a box the caller sizes (a writer's Commons photo, the founder 2026-12-19). */
+  picture?: ReactNode;
   tile?: GlyphName;
   title?: ReactNode;
   /** The title is a name (an outlet's), drawn as it writes it, never in the title's capitals (C-names-as-written). */
@@ -129,6 +132,7 @@ export function PageHead({
   return (
     <header className={wrap ? `${t.wrap} ${f.head}` : f.head}>
       {eyebrow ? <p className={f.eyebrow}>{eyebrow}</p> : null}
+      {picture}
       <PageTitle tile={tile ? <GlyphTile icon={tile} /> : undefined} words={words} name={name}>
         {title}
       </PageTitle>

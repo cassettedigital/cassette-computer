@@ -205,11 +205,10 @@
     transform: translateY(-5px);
   }
   /* the name takes the line the leader's least leaves it and wraps there, like any line of words; a word too long for
-     it breaks rather than pushing the leader into the length (BUG-1414: a name held at its longest word, one word to
-     a line, and the leader run through its length and past the column) */
+     it breaks (.t) rather than pushing the leader into the length (BUG-1414: a name held at its longest word, one word
+     to a line, and the leader run through its length and past the column) */
   .tLine > span {
     min-width: 0;
-    overflow-wrap: break-word;
   }
 }
 .disc {
@@ -241,10 +240,9 @@
   columns: var(--song-col) 2;
   column-gap: 48px;
 }
-/* the keys' room past the leader's own least (four row keys less 20), the row's end padding 8 not 10, the share key's
-   column and its 4 gap */
+/* the keys' room (album.module.css .item --keys-room) past the leader's own least 20, the row's end padding 8 not 10 */
 .list[data-cols]:has(> .item) {
-  --song-col: calc(var(--song-name-room) + 135px + var(--key-row) * 4 - 20px - 2px + var(--key-row) + var(--space-4));
+  --song-col: calc(var(--song-name-room) + 135px + var(--key-row) * 4 + var(--space-16) - 20px - 2px);
 }
 .list[data-cols] > li {
   break-inside: avoid;
@@ -299,11 +297,14 @@ button.row:focus-visible .n > b,
 .row[aria-pressed="true"] .n > b {
   visibility: hidden;
 }
-/* every song at full ink, with or without a preview: the list's song title, the same as the artist's */
+/* every song at full ink, with or without a preview: the list's song title, the same as the artist's. A word longer
+   than its room breaks inside it, as the kit's names do, at every width: whole, "Supercalifragilisticexpialidocious"
+   ran under its row's Save at a phone's width, and into its length in the window (the navigator, 2026-12-19) */
 .t {
   font: var(--play-line-font);
   color: var(--ink-e);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .feat {
   font: var(--t-label);
@@ -1108,18 +1109,16 @@ button.row:focus-visible .n > b,
 }
 
 
-/* ── Buy and Save (CoverActions' row form) at each leader's end, the share key (ShareSong.tsx) after the row, on the
-   website. Pointed at or focused, the row lies on the wash, the leader steps aside and the keys come up where it ran;
-   a touch screen shows the share key faintly ── */
+/* ── Buy, Save and (a song with a video) share, CoverActions' row form, before each length, on the website. The row
+   keeps their room whether they show or not, so nothing in it moves; one row lights at a time, by the row form's own
+   rule (cover-actions.module.css [data-row-host]) ── */
 .item {
+  --keys-room: calc(var(--key-row) * 4 + var(--space-16));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
   border-radius: var(--r-small);
   transition: background-color var(--motion-quick) var(--curve-move);
 }
-/* one wash, the item's (12-18; scripts/ci/row-hover.mjs) */
 .item button.row:hover,
 .item button.row[aria-pressed="true"] {
   background: none;
@@ -1127,17 +1126,8 @@ button.row:focus-visible .n > b,
 .item:has(button.row[aria-pressed="true"]) {
   background: var(--wash);
 }
-@media (hover: hover) and (pointer: fine) {
-  .item:is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) {
-    background: var(--wash);
-  }
-  .item:is(:hover:not([data-menu] *), :has(:focus-visible), :has([aria-expanded="true"])) .tLine::after {
-    opacity: 0;
-    transition: opacity var(--motion-quick) var(--curve-move);
-  }
-}
-/* the row and its keys in one cell, the keys at the leader's end; the length holds the longest's room (10:00 and up),
-   so every row's keys sit alike */
+/* the row and its keys in one cell, the keys before the length; the length holds the longest's room (10:00 and up),
+   so every row's keys sit alike and every length ends its column */
 .rowCell {
   display: grid;
   align-items: center;
@@ -1155,7 +1145,7 @@ button.row:focus-visible .n > b,
   text-align: end;
 }
 .rowKeys {
-  /* one-line songs: the smaller key, so the pair keeps room above and below inside the row's wash */
+  /* one-line songs: the smaller key, so the keys keep room above and below inside the row's wash */
   --row-key: var(--key-nudge);
   --row-key-pad: var(--space-12);
   justify-self: end;
@@ -1167,26 +1157,18 @@ button.row:focus-visible .n > b,
 .rowKeys > * {
   pointer-events: auto;
 }
-/* the title never runs under the keys: the leader keeps four keys' room at its end, and without one the title does */
-/* back once the keys have gone */
+/* the keys' room, held on every row alike (Buy, Save and share's, whatever the song has): the title, then plain room,
+   then the length, as every song list's row (SongList). No leader on the website, where the keys come and go: the
+   founder's A, 2026-12-19 ("Our tracklist layout and hover states are really, really busted still"; the leader
+   vanishing as the keys came read as the row jumping). The windows, which draw no keys, keep theirs */
+.item .t {
+  padding-inline-end: var(--keys-room);
+}
 .item .tLine::after {
-  transition: opacity var(--motion-quick) var(--curve-move) var(--motion-quick);
+  content: none;
 }
-@container taste (width >= 760px) {
-  .item .tLine::after {
-    min-width: calc(var(--key-row) * 4);
-  }
-}
-@container taste (width < 760px) {
-  .item .t {
-    padding-inline-end: calc(var(--key-row) * 4);
-  }
-}
-/* a touch screen shows Save alone, always: the leader (at its own least) stops short of it */
+/* a touch screen shows Save alone, always, and the title takes the rest */
 @media (hover: none) {
-  .item .tLine::after {
-    min-width: var(--space-20);
-  }
   .item .t {
     padding-inline-end: calc(var(--key-row) + var(--space-8));
   }
@@ -1197,26 +1179,6 @@ button.row:focus-visible .n > b,
 @container taste (width < 560px) {
   .item .t {
     padding-inline-end: calc(var(--key-row) + var(--space-8));
-  }
-}
-.share {
-  opacity: 0;
-  transition: opacity var(--motion-quick) var(--curve-move);
-}
-.item:hover:not([data-menu] *) .share,
-.item:focus-within .share,
-.share[data-open] {
-  opacity: 1;
-}
-@media (hover: none) {
-  .share {
-    opacity: 0.7;
-  }
-}
-/* and at a phone's width with a mouse, as the row's Save above: the column it holds is never left empty */
-@container taste (width < 560px) {
-  .share {
-    opacity: 0.7;
   }
 }
 

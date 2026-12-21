@@ -1094,8 +1094,8 @@
   font-family: var(--cs-font-display);
   font-weight: 600;
   font-size: var(--cs-text-meta);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: var(--key-track);
+  text-transform: none;
   white-space: nowrap;
   color: var(--cs-ink2);
   background: var(--cs-bg3);

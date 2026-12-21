@@ -502,6 +502,8 @@ export function RecordsView(
   const records = p?.records ?? [];
   const rows = live?.rows ?? [];
   // what each row is, in one aligned column, when the view mixes kinds; sized to the longest word
+  // what the list is called: a view of albums only says albums, a view that holds EPs and singles says releases
+  const listWord = live && (live.view.show === "ep" || live.view.show === "all") ? "releases" : "albums";
   const kinds = live ? showsKinds(rows) : false;
   const kindChars = kinds ? Math.max(...rows.map((r) => r.kind.length)) : 0;
   const listed: Array<RecordItem | null> = live ? live.listed : Array.from({ length: "rows" in props ? (props.rows ?? 8) : 8 }, () => null);
@@ -528,7 +530,7 @@ export function RecordsView(
             )
           }
         >
-          The records
+          The {listWord}
         </SectionHead>
 
         <div className={s.recBody}>
@@ -609,7 +611,7 @@ export function RecordsView(
                   })}
                 </ol>
                 <button type="button" className={s.more} onClick={live.showAll}>
-                  All {rows.length} {live.view.show === "album" ? "albums" : "records"}
+                  All {rows.length} {listWord}
                   <Glyph name="chevron" size={12} />
                 </button>
               </>

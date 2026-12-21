@@ -1,0 +1,34 @@
+/*
+ * Words or a figure typed in place (InPlaceField.tsx): the row title's type for a name, the hero title's for a figure,
+ * with a line under that says it can be typed into.
+ */
+.field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+  border-bottom: 1px dashed transparent;
+  color: var(--pk-text-primary);
+  font: var(--pk-t-row-title);
+  transition: border-color var(--motion-quick) var(--curve-move);
+}
+.field:hover,
+.field:focus-within {
+  border-bottom-color: var(--pk-hairline);
+}
+.field[data-look="figure"] {
+  padding-bottom: var(--space-4);
+  border-bottom: 2px solid color-mix(in srgb, var(--pk-text-primary) 30%, transparent);
+  font: var(--pk-t-hero-title);
+  font-variant-numeric: tabular-nums;
+}
+.field[data-look="figure"]:focus-within {
+  border-bottom-color: var(--pk-accent-progress);
+}
+.input {
+  all: unset;
+  min-width: 0;
+  font: inherit;
+  white-space: nowrap;
+}

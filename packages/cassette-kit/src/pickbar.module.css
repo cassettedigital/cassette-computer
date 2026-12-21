@@ -1,0 +1,90 @@
+/*
+ * The picked thing's bar (PickBar.tsx): a soft panel the canvas's own paper, one line at the key's height and the
+ * space scale's eight around it; the subject set off by a hairline; the end pushed to the right, and kept there when
+ * the bar wraps; the subject's hairline sits close and a long name gives way (to an ellipsis) before the keys do. Its plain keys stand close, the scale's eight of side room (an editor's set, not a page's), so a
+ * picked thing's keys and its warning hold one line in a wide editor and nothing under the bar moves as the pick
+ * changes (the merch maker's round F: one height across states); a narrower editor wraps. A thing's face is a small
+ * tile: its own ink for a shape or words (--ink), the white a file shows on for a picture (--ground), the canvas's
+ * tint otherwise.
+ */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-4);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: calc(var(--key-action) + 2 * var(--space-8));
+  padding: var(--space-8);
+  --key-pad: var(--space-8);
+  border-radius: var(--pk-r-large);
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+}
+.subject {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--space-32);
+  padding-right: var(--space-4);
+  border-right: 1px solid var(--pk-hairline);
+  font: var(--t-line);
+  color: var(--pk-text-primary);
+}
+.subject[data-quiet] {
+  padding-left: var(--space-4);
+  border-right: 0;
+  color: var(--pk-text-tertiary);
+}
+.name {
+  min-width: 0;
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note {
+  font: var(--pk-t-caption);
+  color: var(--pk-text-tertiary);
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  overflow: hidden;
+  border-radius: var(--pk-r-control);
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+  color: var(--ink, var(--pk-text-primary));
+}
+.face[data-ground] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+}
+.face > :is(img, svg, canvas) {
+  max-width: calc(100% - var(--space-8));
+  max-height: calc(100% - var(--space-8));
+}
+.face > svg {
+  width: calc(100% - var(--space-8));
+  height: calc(100% - var(--space-8));
+}
+/* under the pointer while a thing is picked to plant: bigger, faint, and never in the pointer's way */
+.face[data-size="pointer"] {
+  width: var(--space-48);
+  height: var(--space-48);
+  background: none;
+  box-shadow: none;
+  opacity: 0.55;
+  pointer-events: none;
+}

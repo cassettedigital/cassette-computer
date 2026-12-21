@@ -25,7 +25,7 @@ import { useSession } from "next-auth/react";
 import { AlbumCover } from "@/app/components/AlbumCover";
 import { CoverGlow } from "@/app/_taste/CoverGlow";
 import { Facts } from "@/app/_taste/Facts";
-import { GradeChip } from "@/app/_taste/Quote";
+import { GradeChip } from "@/app/_taste/Byline";
 import { OutletMark } from "@/app/_taste/OutletMark";
 import k from "@/app/_taste/taste.module.css";
 import { HearIt } from "@/app/_taste/HearIt";

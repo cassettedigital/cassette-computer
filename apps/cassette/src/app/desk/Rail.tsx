@@ -55,7 +55,7 @@ import d from "./desk.module.css";
 
 const mmss = (s: number | null | undefined) => (s == null || !Number.isFinite(s) ? null : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
 const songWord = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
-const recordWord = (n: number) => `${n} ${n === 1 ? "record" : "records"}`;
+const recordWord = (n: number) => `${n} ${n === 1 ? "album" : "albums"}`;
 const minutesOf = (songs: OwnedTrack[]) => Math.round(songs.reduce((n, x) => n + (x.seconds ?? 0), 0) / 60);
 
 
@@ -222,7 +222,7 @@ function RecordLook({ a }: { a: DeskAlbum }) {
       />
       {songs && songs.length > 0 && <SongRows songs={songs} label={a.title} from={{ kind: "record", id: a.key }} numbered artistOf={a.artist} />}
       {songs && songs.length === 0 && !got?.failed && <p className={d.quiet}>None of its songs are in your library yet.</p>}
-      {got?.failed && <p className={d.quiet}>{typeof navigator !== "undefined" && !navigator.onLine ? "This record's songs aren't saved for offline yet." : "Couldn't reach this record's songs."}</p>}
+      {got?.failed && <p className={d.quiet}>{typeof navigator !== "undefined" && !navigator.onLine ? "This album's songs aren't saved for offline yet." : "Couldn't reach this album's songs."}</p>}
     </div>
   );
 }
@@ -436,7 +436,7 @@ export function Rail() {
         {aside.tab === "queue" ? (
           preview.track ? <PreviewUpNext /> : <UpNext />
         ) : !look ? (
-          <p className={d.quiet}>Click a record and it opens here.</p>
+          <p className={d.quiet}>Click an album and it opens here.</p>
         ) : look.kind === "record" ? (
           record ? <RecordLook key={record.key} a={record} /> : <p className={d.quiet}>That album isn't in your library any more.</p>
         ) : look.kind === "playlist" ? (

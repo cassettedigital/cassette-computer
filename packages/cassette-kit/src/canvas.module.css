@@ -1,0 +1,301 @@
+/*
+ * An editor's canvas and its marks (CanvasStage.tsx). The stage is the drawing's soft panel at the drawing's own size
+ * (--w, --h), scaled to show (--z) inside a hold that is the stage's shown height (--hold-h) and scrolls when it is
+ * looked at closer. Every mark is placed in the drawing's pixels (--x, --y, its size --w and --h, its turn --turn),
+ * drawn in the accent's line, and divided by the zoom so it stays one size on the screen. The marks follow the drawing
+ * in the order the editor gives them, so nothing here needs a layer of its own: the stage is its own stacking context.
+ */
+.hold {
+  position: relative;
+  width: var(--hold-w, 100%);
+  height: var(--hold-h);
+  overflow: hidden;
+  border-radius: var(--pk-r-large);
+}
+.hold[data-scroll] {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.stage {
+  --mark: var(--pk-accent-progress);
+  --line: calc(1.5px / var(--z, 1));
+  position: relative;
+  isolation: isolate;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  border-radius: var(--pk-r-large);
+  background: color-mix(in srgb, var(--pk-text-primary) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+  transform: scale(var(--z, 1));
+  transform-origin: 0 0;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+.stage[data-cursor="copy"] {
+  cursor: copy;
+}
+.stage[data-cursor="move"] {
+  cursor: move;
+}
+.stage[data-cursor="grab"] {
+  cursor: grab;
+}
+.stage[data-hidden] {
+  visibility: hidden;
+}
+/* the drawing: the editor's own canvas, the stage's whole size, under every mark */
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--pk-r-large);
+  background: var(--cover-ground, transparent);
+}
+/* the picture as tall as the stage, at its own shape (a stage is always wider than tall) */
+.cover > canvas {
+  display: block;
+  width: auto;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* a thing's place: centred on its point and turned with it */
+.frame,
+.crop,
+.outline {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--pk-r-small);
+  transform: translate(-50%, -50%) rotate(var(--turn, 0deg));
+  pointer-events: none;
+}
+.frame {
+  outline: var(--line) solid var(--mark);
+  outline-offset: calc(3px / var(--z, 1));
+}
+.frame[data-many] {
+  outline-offset: calc(6px / var(--z, 1));
+}
+.stalk {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--space-24) / var(--z, 1));
+  height: calc(var(--space-20) / var(--z, 1));
+  border-left: var(--line) solid var(--mark);
+}
+/* the handles: a disc of the paper ringed in the accent, one size at any zoom */
+.turn,
+.size,
+.edge {
+  position: absolute;
+  background: var(--pk-surface-raised);
+  box-shadow:
+    0 0 0 calc(2px / var(--z, 1)) var(--mark),
+    0 1px var(--space-4) var(--pk-glass-shade);
+  pointer-events: auto;
+}
+.turn,
+.size {
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--mark),
+    0 1px var(--space-4) var(--pk-glass-shade);
+  scale: calc(1 / var(--z, 1));
+}
+.turn {
+  left: calc(50% - var(--space-8));
+  top: calc(-1 * (var(--space-32) + var(--space-4)) / var(--z, 1));
+  cursor: grab;
+}
+.size {
+  right: calc(-1 * var(--space-12) / var(--z, 1));
+  bottom: calc(-1 * var(--space-12) / var(--z, 1));
+  cursor: nwse-resize;
+}
+.readout {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--space-12) / var(--z, 1));
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-fill-selected);
+  color: var(--pk-text-on-fill);
+  font: var(--pk-t-mini-title);
+  white-space: nowrap;
+  translate: -50% 0;
+  scale: calc(1 / var(--z, 1));
+}
+.readout[data-snap] {
+  background: var(--mark);
+}
+
+.outline[data-look="hover"] {
+  outline: var(--line) solid color-mix(in srgb, var(--mark) 70%, transparent);
+  outline-offset: calc(3px / var(--z, 1));
+}
+.outline[data-look="member"] {
+  outline: calc(1px / var(--z, 1)) dashed var(--mark);
+  outline-offset: calc(2px / var(--z, 1));
+}
+.outline[data-look="whole"] {
+  outline: calc(1px / var(--z, 1)) dashed color-mix(in srgb, var(--mark) 70%, transparent);
+}
+
+/* a crop's window: its edges and corners to pull */
+.crop {
+  outline: var(--line) solid var(--mark);
+}
+.edge {
+  border-radius: var(--pk-r-small);
+  translate: -50% -50%;
+}
+.edge[data-edge="n"],
+.edge[data-edge="s"] {
+  left: 50%;
+  width: calc(var(--space-24) / var(--z, 1));
+  height: calc(var(--space-8) / var(--z, 1));
+  cursor: ns-resize;
+}
+.edge[data-edge="n"] {
+  top: 0;
+}
+.edge[data-edge="s"] {
+  top: 100%;
+}
+.edge[data-edge="e"],
+.edge[data-edge="w"] {
+  top: 50%;
+  width: calc(var(--space-8) / var(--z, 1));
+  height: calc(var(--space-24) / var(--z, 1));
+  cursor: ew-resize;
+}
+.edge[data-edge="w"] {
+  left: 0;
+}
+.edge[data-edge="e"] {
+  left: 100%;
+}
+.edge[data-edge="nw"],
+.edge[data-edge="ne"],
+.edge[data-edge="sw"],
+.edge[data-edge="se"] {
+  width: calc(var(--space-12) / var(--z, 1));
+  height: calc(var(--space-12) / var(--z, 1));
+}
+.edge[data-edge="nw"] {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.edge[data-edge="se"] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.edge[data-edge="ne"] {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.edge[data-edge="sw"] {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+
+.marquee {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: var(--line) solid var(--mark);
+  background: color-mix(in srgb, var(--mark) 10%, transparent);
+  pointer-events: none;
+}
+.guide {
+  position: absolute;
+  pointer-events: none;
+}
+.guide[data-along="x"] {
+  left: var(--at);
+  top: 0;
+  height: var(--length);
+  border-left: var(--line) solid var(--mark);
+}
+.guide[data-along="y"] {
+  left: 0;
+  top: var(--at);
+  width: var(--length);
+  border-top: var(--line) solid var(--mark);
+}
+
+/* a few words on the canvas: the paper's fill, a seam's softer, a cut's warning */
+.tag {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--pk-r-pill);
+  background: var(--pk-fill-selected);
+  box-shadow: 0 2px var(--space-8) var(--pk-glass-shade);
+  color: var(--pk-text-on-fill);
+  font: var(--pk-t-section-label);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% -50%;
+  scale: calc(1 / var(--z, 1));
+}
+.tag[data-tone="seam"] {
+  background: color-mix(in srgb, var(--pk-fill-selected) 72%, var(--pk-surface-base));
+}
+.tag[data-tone="cut"] {
+  background: var(--pk-warning);
+}
+
+.ghost {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+/* words typed in place: their own face, size and ink (the thing's), the accent's dashed line round them */
+.words {
+  all: unset;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  box-sizing: content-box;
+  width: var(--words-w);
+  border-radius: var(--pk-r-small);
+  outline: var(--line) dashed var(--mark);
+  outline-offset: calc(var(--space-4) / var(--z, 1));
+  color: var(--ink);
+  caret-color: var(--mark);
+  font-family: var(--face);
+  font-size: var(--size);
+  line-height: 1.28;
+  text-align: center;
+  white-space: pre;
+  transform: translate(-50%, -50%) rotate(var(--turn, 0deg));
+}

@@ -2,7 +2,7 @@
  * The artist's name, measured where the page is built, so it is fitted to its column from the first frame (board card
  * 1451: the name used to draw at an estimate, then jump to its fitted size once the page's code had measured it). The
  * server knows the name's width in the display face (display-widths.ts, the face's own widths and kerning); the column's
- * width is the browser's, so the stylesheet does fitName's sums against it (artist.module.css .name[data-fit]): as big as
+ * width is the browser's, so the stylesheet does fitName's sums against it (_taste/profile-head.module.css .name[data-fit]): as big as
  * the column allows up to --cap, and on two lines, split where the server says, when one line would fall under --floor.
  * A name with a character the face hasn't got (a stand-in face draws it, and no one here knows how wide) gets no fit
  * here, and the page's code measures it as before (useFitName).
@@ -11,7 +11,7 @@
 import { ADVANCE, KERN } from "./display-widths";
 import { fitName } from "./rules";
 
-/** The name's letter-spacing, -0.012em, at the 100px everything here is measured at (artist.module.css .name, .measure). */
+/** The name's letter-spacing, -0.012em, at the 100px everything here is measured at (_taste/profile-head.module.css .name, .measure). */
 const TRACK = -1.2;
 
 export type NameFit = {

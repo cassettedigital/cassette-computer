@@ -31,7 +31,8 @@ import {
 } from "@discovery/cassette-kit";
 import { FindField } from "@/app/_taste/FindField";
 import { useDesk, useDeskAccount } from "./DeskShell";
-import { AccountKey, WindowUpdate } from "./Sidebar";
+import { AccountKey } from "./Sidebar";
+import { WindowUpdate } from "./WindowUpdate";
 import { useOnline } from "./network";
 import { DESK } from "./types";
 import d from "./desk.module.css";

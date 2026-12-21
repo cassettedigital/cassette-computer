@@ -1,0 +1,52 @@
+/*
+ * The pieces to pick (PiecePick.tsx): each its picture and its name in the caption type, quiet until pointed at or
+ * picked, the picked one ringed in the ink. The picture takes the piece's own size (--face-w, --face-h).
+ */
+.picks {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: center;
+}
+.picks[data-flow="row"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pick {
+  all: unset;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  padding: var(--space-4);
+  border-radius: var(--pk-r-panel);
+  color: var(--pk-text-tertiary);
+  font: var(--pk-t-caption);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick) var(--curve-move),
+    color var(--motion-quick) var(--curve-move);
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+  color: var(--pk-text-secondary);
+}
+.pick[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--pk-text-primary);
+  color: var(--pk-text-primary);
+}
+.pick:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.face {
+  display: block;
+}
+.face > :is(canvas, img) {
+  display: block;
+  width: var(--face-w);
+  height: var(--face-h);
+}
+.face > img {
+  border-radius: var(--pk-r-control);
+  object-fit: cover;
+}

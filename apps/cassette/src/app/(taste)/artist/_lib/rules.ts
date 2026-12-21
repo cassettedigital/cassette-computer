@@ -318,7 +318,7 @@ const TYPE_WORDS: Record<string, string> = {
  */
 /** The line under a prolific artist's list, which holds only their most central releases (BUG-538). */
 export function selectionLine(shown: number, total: number): string | null {
-  return total > shown ? `Showing ${shown} of ${total} records. Search for the rest.` : null;
+  return total > shown ? `Showing ${shown} of ${total} albums. Search for the rest.` : null;
 }
 
 export function kindWord(kind: RecordKind, releaseType: string | null, secondaryTypes?: readonly string[] | null): string {

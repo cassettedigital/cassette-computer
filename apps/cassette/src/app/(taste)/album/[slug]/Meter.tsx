@@ -35,7 +35,7 @@ export function Meter({ p }: { p: AlbumPage }) {
                   tick={r.artist}
                   tickLabel={i === 0 ? "their usual" : undefined}
                   lit={r.word !== "IN STEP"}
-                  label={`${r.tag}: this record ${pct(r.album)}, their usual ${pct(r.artist)}`}
+                  label={`${r.tag}: this album ${pct(r.album)}, their usual ${pct(r.artist)}`}
                 />
               </span>
               <span className={a.mWord}>{r.word}</span>

@@ -86,7 +86,7 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 	// reliance on the in-memory lastRippedRel).
 	dr, err := detectAndResolve()
 	if err != nil || dr == nil || dr.res == nil || dr.res.Release == nil {
-		ripActive.Store(false)
+		endRip()
 		writeRepairJSON(w, http.StatusConflict, map[string]any{"ok": false, "needsDisc": true, "error": "Put the disc in the drive to repair this track."})
 		return
 	}
@@ -95,7 +95,7 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 	// Same-ALBUM gate.
 	match := repairMatch(rel, req.ReleaseMBID, req.Album, req.AlbumArtist)
 	if match == repairNoMatch {
-		ripActive.Store(false)
+		endRip()
 		writeRepairJSON(w, http.StatusConflict, map[string]any{
 			"ok":            false,
 			"wrongDisc":     true,
@@ -114,7 +114,7 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if idx < 0 {
-		ripActive.Store(false)
+		endRip()
 		writeRepairJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "That disc doesn't have that track."})
 		return
 	}
@@ -126,14 +126,14 @@ func handleRipRepairTrack(w http.ResponseWriter, r *http.Request) {
 		// Nothing to repair here — this is /retry's job (fill a missing track), not
 		// repair's (replace a bad one). Guard so we never silently create a file the
 		// caller thought already existed.
-		ripActive.Store(false)
+		endRip()
 		writeRepairJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": "That track isn't on the hub yet — nothing to repair."})
 		return
 	}
 
 	// Accepted — do the work off the request.
 	go func() {
-		defer ripActive.Store(false)
+		defer endRip()
 		ripStopRequested.Store(false)
 		ripMu.Lock()
 		defer ripMu.Unlock()

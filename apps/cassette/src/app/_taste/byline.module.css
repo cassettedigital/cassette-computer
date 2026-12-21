@@ -1,0 +1,119 @@
+/*
+ * The one byline (Byline.tsx): the outlet's mark, its name in the label type over the meta, the grade. A sheet of
+ * its own so a page with one credited line carries these rules and not every quote's (quote.module.css).
+ */
+
+/* ═══ the one byline: mark, the outlet in the label type over its meta, the grade ═══ */
+.by {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.byText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.byName {
+  min-width: 0;
+  font: var(--t-label);
+  letter-spacing: var(--t-label-track);
+  text-transform: var(--t-label-case);
+  color: var(--ink-e);
+}
+.by .byLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: gap 0.25s var(--spring);
+}
+.by .byLink:hover {
+  gap: 10px;
+}
+.byLink > svg {
+  flex: none;
+}
+.byLink:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.byMeta {
+  font: var(--t-meta);
+  letter-spacing: var(--t-meta-track);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ═══ the outlet's mark: its favicon on a light chip, or its first letter. Three sizes, one corner ═══ */
+.mark,
+.mono {
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  border-radius: var(--r-small);
+}
+/* the chip stays light on either paper: many outlets' marks are black (Pitchfork's), and a chip in the
+   ink would hide them on the light one */
+.mark {
+  background: #efe7da;
+  object-fit: contain;
+}
+.mono {
+  display: grid;
+  place-items: center;
+  background: var(--track);
+  font-family: var(--f-display);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-2);
+}
+/* the letter is drawn here and is not in the page's text (BUG-832): a text-only reader would run it into
+   the outlet's name and the source count */
+.mono::before {
+  content: attr(data-letter);
+}
+.mark[data-size="20"],
+.mono[data-size="20"] {
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  font-size: 12px; /* floor: art, the outlet's monogram inside its 20px mark */
+}
+.mark[data-size="24"],
+.mono[data-size="24"] {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  font-size: 14px;
+}
+.mark[data-size="32"],
+.mono[data-size="32"] {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  font-size: 18px;
+}
+.mono[data-size] {
+  padding: 0;
+}
+
+/* ═══ the grade, as printed: plain mono type in full ink beside the outlet. No box, no line, no fill
+      (the founder, 2026-10-21: "these blue lines around the ratings are hideous") ═══ */
+.chip {
+  display: inline-block;
+  flex: none;
+  font: 500 13px/1 var(--f-mono);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-e);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .by .byLink {
+    transition: none;
+  }
+}

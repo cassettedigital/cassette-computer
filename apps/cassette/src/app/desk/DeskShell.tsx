@@ -60,6 +60,7 @@ import { EditorsProvider } from "./Editors";
 import { Away } from "./Away";
 import { Greeting, SatelliteLine, Starting, SwitchDialog, ThisComputerProvider, useThisComputer } from "./ThisComputer";
 import { MusicServerWatch } from "./MusicServer";
+import { DrawingNote } from "./Drawing";
 import { HUB_IN_REACH, SIDECAR_SAME_ORIGIN } from "@/lib/playback-remote";
 import { nativeMenu } from "@/lib/native-menu";
 import { OwnedProvider, useOwned } from "./owned";
@@ -299,7 +300,7 @@ function Window({ children }: { children: ReactNode }) {
   // a toast whose Undo was pressed goes at once (it said the choice; the choice is gone)
   const [undone, setUndone] = useState<typeof toast>(null);
   // a newer app, shown at the header's right (WindowHeader's WindowUpdate)
-  const update = useDesktopUpdate();
+  const update = useDesktopUpdate((message, error) => showToast(message, error ? { variant: "error" } : undefined));
   const [asideHidden, setAsideHiddenState] = useState(false);
   useEffect(() => {
     try {
@@ -454,12 +455,7 @@ function Window({ children }: { children: ReactNode }) {
       case "settings":
         router.push(`${DESK}/account`);
         break;
-      case "update":
-        void update
-          .checkNow()
-          .then((v) => showToast(v ? `Cassette ${v} is ready: Update is at the top right` : "Cassette is up to date"))
-          .catch(() => showToast("Couldn't check for updates", { variant: "error" }));
-        break;
+      // "update" (Check for Updates) is answered by the update hook (lib/use-desktop-update.ts), on every page
       case "add-music":
         // the app's own picker, whose picks it can move; the page's file input elsewhere
         if (!pickMusicInApp()) pickFiles.current?.click();
@@ -681,6 +677,8 @@ function Window({ children }: { children: ReactNode }) {
           <PageName pane={paneRef} pathname={pathname} />
           {/* the music server keeps stopping: the one thing to do, atop every page; came back: a word at the foot */}
           <MusicServerWatch />
+          {/* Linux with NVIDIA's own driver: why it draws the safe way, once, and the test (Drawing.tsx) */}
+          <DrawingNote />
           {/* not the main computer: Home's one line says what this computer is doing; Devices keeps the switch (ThisComputer) */}
           {pathname === DESK && <SatelliteLine />}
           {children}

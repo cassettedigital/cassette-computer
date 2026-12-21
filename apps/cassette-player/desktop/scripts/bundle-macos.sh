@@ -607,7 +607,7 @@ if [[ "$PUBLISH" == true ]]; then
   PUBLISH_OUT=$( cd "$SITE_DIR" && pnpm dlx tsx scripts/publish-desktop-release.mts \
       --archive "$TARBALL" --sig "$TARBALL.sig" \
       --version "$VERSION" --target "$TARGET" --arch "$ARCH" \
-      --dmg "$DMG" --notes "${RELEASE_NOTES:-}" --built-from "$BUILT_FROM" $( [[ "$DEV" == true ]] && echo --dev ) | tee /dev/stderr )
+      --dmg "$DMG" --notes "${RELEASE_NOTES:-}" --built-from "$BUILT_FROM" $( [[ "$DEV" == true ]] && echo --dev ) $( [[ "${RELEASE_URGENT:-}" == 1 ]] && echo --urgent ) | tee /dev/stderr )
 
   rm -f "$TARBALL" "$TARBALL.sig"
   if [[ "$DEV" == true ]]; then

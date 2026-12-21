@@ -395,6 +395,14 @@
   justify-content: flex-end;
   gap: var(--space-8);
 }
+/* a word key standing alone here (Setting marks it) moves over by its padding and edge, so its letters end where the
+   switches do and its wash spills past only when pointed at (C-end-word-key). In place, not by a negative margin,
+   which squeezed it: a key is never wider than its column. Kept out of the key's own sheet, which regroups the
+   website's styles on any byte. */
+.end[data-hang] > :last-child {
+  position: relative;
+  inset-inline-end: calc(-1 * (var(--key-pad) + var(--control-line, 1.5px)));
+}
 /* what a setting opens (its form) takes the row's whole width */
 .more {
   grid-column: 1 / -1;

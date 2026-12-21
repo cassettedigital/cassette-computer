@@ -23,7 +23,7 @@ export function Note({ tone, as: El = "p", live, children }: { tone?: Tone; as?:
   );
 }
 
-/** A page's notice: its head in the page title's caps, one line, and the keys to act on it. */
+/** A page's notice: its head in the page title's caps, one line, and the keys to act on it (two or more in one ActionRow). */
 export function Notice({ head, line, children }: { head: string; line?: string; children?: ReactNode }) {
   return (
     <div className={s.notice}>

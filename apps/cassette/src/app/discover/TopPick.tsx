@@ -52,7 +52,7 @@ type TopPickProps = {
 export function TopPick(props: TopPickProps | { waiting: true; actions: ReactNode }) {
   const t = "waiting" in props ? null : props;
   return (
-    <section className={p.pick} aria-labelledby={t?.id} aria-label={t ? undefined : "Today's record"}>
+    <section className={p.pick} aria-labelledby={t?.id} aria-label={t ? undefined : "Today's album"}>
       {t ? (
         <Link className={p.cover} href={albumHref(t.slug)} tabIndex={-1} aria-hidden="true">
           <CoverArt>

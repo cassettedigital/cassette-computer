@@ -1,0 +1,67 @@
+#!/bin/sh
+# Installs a Cassette update on a computer that has Cassette as a .deb or an .rpm (src/linux_update.rs).
+#
+# The app downloads the new package and checks its signature against the key it carries, then runs this through
+# pkexec, which asks for an administrator's password first (digital.cassette.install-update.policy: every time,
+# never kept). It takes Cassette's own package and nothing else, and installs it with the system's own installer,
+# which brings in anything new the package depends on and changes nothing unless the whole install can go through:
+# a refusal leaves the version that was installed, working. Never dpkg on its own, which unpacks first and can leave the
+# package half set up when it needs something new.
+#
+#   install-update deb|rpm /full/path/to/the/package
+#
+# Exit status: 0 installed; 2 not asked properly; 3 not Cassette's package; 4 no installer this script knows;
+# otherwise the installer's own. Never 126 or 127, which are pkexec's own answers (a dismissed password box, no
+# permission).
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+want="cassette"
+
+fail() { echo "install-update: $2" >&2; exit "$1"; }
+
+[ "$(id -u)" = 0 ] || fail 2 "run through pkexec"
+[ $# -eq 2 ] || fail 2 "usage: install-update deb|rpm /path/to/package"
+kind="$1"
+file="$2"
+case "$file" in /*) ;; *) fail 2 "the package must be named by its full path" ;; esac
+[ -f "$file" ] && [ ! -L "$file" ] || fail 2 "no package at $file"
+
+# Whatever the installer finds newer or older, one of the two runs: an update, or a pulled release taken back.
+older_than_installed() {
+  installed="$1"; incoming="$2"
+  [ -n "$installed" ] && [ "$installed" != "$incoming" ] &&
+    [ "$(printf '%s\n%s\n' "$installed" "$incoming" | sort -V | head -n 1)" = "$incoming" ]
+}
+
+case "$kind" in
+  deb)
+    command -v dpkg-deb >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1 || fail 4 "this computer has no apt"
+    name="$(dpkg-deb --field "$file" Package 2>/dev/null)"
+    [ "$name" = "$want" ] || fail 3 "not Cassette's package (${name:-unreadable})"
+    # waits up to two minutes for another install (the system's own updates) to finish first
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades \
+      -o DPkg::Lock::Timeout=120 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$file"
+    ;;
+  rpm)
+    command -v rpm >/dev/null 2>&1 || fail 4 "this computer has no rpm"
+    name="$(rpm -qp --qf '%{NAME}' "$file" 2>/dev/null)"
+    [ "$name" = "$want" ] || fail 3 "not Cassette's package (${name:-unreadable})"
+    incoming="$(rpm -qp --qf '%{VERSION}' "$file" 2>/dev/null)"
+    installed="$(rpm -q --qf '%{VERSION}' "$want" 2>/dev/null || true)"
+    if command -v dnf >/dev/null 2>&1; then
+      if older_than_installed "$installed" "$incoming"; then dnf downgrade -y "$file"; else dnf install -y "$file"; fi
+    elif command -v zypper >/dev/null 2>&1; then
+      zypper --non-interactive install --allow-unsigned-rpm --oldpackage "$file"
+    else
+      # rpm checks every dependency before it changes anything, and refuses the whole install when one is missing
+      rpm -U --oldpackage "$file"
+    fi
+    ;;
+  *)
+    fail 2 "unknown package type: $kind"
+    ;;
+esac
+status=$?
+case "$status" in 126|127) status=1 ;; esac
+exit "$status"

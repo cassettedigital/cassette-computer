@@ -1,0 +1,64 @@
+/*
+ * An editor's list of things (PickList.tsx): rows close together, each its face, its name in the body type and its
+ * line in the caption type, quiet until pointed at, the picked one lit in the accent.
+ */
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: block;
+}
+.row {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--pk-r-panel);
+  color: var(--pk-text-primary);
+  font: var(--t-line);
+  cursor: pointer;
+  transition: background-color var(--motion-quick) var(--curve-move);
+}
+.row:hover,
+.row[data-hover] {
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+}
+.row[aria-current="true"] {
+  background: color-mix(in srgb, var(--pk-accent-progress) 16%, transparent);
+}
+.row:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: -2px;
+}
+.words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line {
+  font: var(--pk-t-caption);
+  color: var(--pk-text-secondary);
+}
+.line[data-tone="warning"] {
+  color: var(--pk-warning);
+}
+.line[data-tone="danger"] {
+  color: var(--pk-danger);
+}
+.mark {
+  flex: none;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-tertiary);
+}

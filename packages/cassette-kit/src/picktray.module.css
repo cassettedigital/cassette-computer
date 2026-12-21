@@ -1,0 +1,134 @@
+/*
+ * A tray of things to pick (PickTray.tsx): files as faces over their names in a grid that fits the column, or words and
+ * shapes as small square tiles, seven to a line. A tile is quiet until pointed at, lit in the accent while it is armed
+ * to plant, and ringed while the tray is where a replacement is picked from; a tray of files glows in the accent while
+ * files are dragged over it. A file's face shows its picture on the file's own white (--ground).
+ */
+.tray {
+  display: grid;
+  gap: var(--space-12);
+}
+.tiles {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0 calc(-1 * var(--space-8));
+  padding: var(--space-8);
+  border-radius: var(--pk-r-card);
+  transition:
+    background-color var(--motion-quick) var(--curve-move),
+    box-shadow var(--motion-quick) var(--curve-move);
+}
+.tiles[data-size="file"] {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 1fr));
+}
+/* small tiles share the line out between them */
+.tiles[data-size="small"] {
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-32) + var(--space-4)), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+}
+.tiles[data-drop] {
+  background: color-mix(in srgb, var(--pk-accent-progress) 8%, transparent);
+  box-shadow: inset 0 0 0 2px var(--pk-accent-progress);
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.tile {
+  all: unset;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  align-content: start;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--pk-r-panel);
+  color: var(--pk-text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick) var(--curve-move),
+    box-shadow var(--motion-quick) var(--curve-move);
+}
+.tile:hover {
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+}
+.tile[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--pk-accent-progress) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--pk-accent-progress);
+}
+.tile[data-lit] {
+  box-shadow: inset 0 0 0 1.5px var(--pk-accent-progress);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--pk-text-primary);
+  outline-offset: 2px;
+}
+.face {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--space-48) + var(--space-24));
+  height: calc(var(--space-48) + var(--space-8));
+  overflow: hidden;
+  border-radius: var(--pk-r-control);
+}
+.face[data-ground] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+}
+.face > :is(img, svg, canvas) {
+  max-width: calc(100% - var(--space-8));
+  max-height: calc(100% - var(--space-8));
+}
+.name {
+  max-width: 100%;
+  color: var(--pk-text-secondary);
+  font: var(--pk-t-caption);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.mark {
+  color: var(--pk-text-tertiary);
+  font: var(--pk-t-caption);
+}
+
+/* a word or a shape: its face alone, a square tile on the canvas's tint */
+.tile[data-size="small"] {
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  align-content: center;
+  background: color-mix(in srgb, var(--pk-text-primary) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pk-hairline);
+}
+.tile[data-size="small"]:hover {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pk-text-primary) 45%, transparent);
+}
+.tile[data-size="small"][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--pk-accent-progress) 18%, transparent);
+  box-shadow: inset 0 0 0 2px var(--pk-accent-progress);
+}
+.tile[data-size="small"] > .face {
+  width: auto;
+  height: auto;
+}
+.tile[data-size="small"] > .face > svg {
+  width: var(--space-24);
+  height: var(--space-24);
+  max-width: none;
+  max-height: none;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

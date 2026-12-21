@@ -137,7 +137,7 @@ function Shelf({ shelf }: { shelf: ShelfModel }) {
       <PlayKey
         job="shelf"
         state={mine ? player.status : "idle"}
-        label={!mine || player.status === "loading" ? `Preview ${label}, a song from each record` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
+        label={!mine || player.status === "loading" ? `Preview ${label}, a song from each album` : player.status === "paused" ? `Resume ${label}` : `Pause ${label}`}
         onPress={() => {
           if (mine) return player.toggle();
           // only the records a person can reach on this shelf (BUG-1081): never one the shelf doesn't show

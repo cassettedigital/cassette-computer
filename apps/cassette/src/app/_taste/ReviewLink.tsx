@@ -13,7 +13,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { countReviewClick } from "@/lib/reviews/count";
-import q from "./quote.module.css";
+import q from "./byline.module.css";
 
 export function ReviewLink({
   outlet,

@@ -88,3 +88,6 @@ export const PANE_SHELF_TILE =
 
 /** An outlet page's record, the cover beside its quote (press/[slug]/press.module.css .row): 112px on a phone, 200px from 760. */
 export const OUTLET_COVER = "(max-width: 759px) 112px, 200px";
+/** A writer page's record (writers/[slug]/writer.module.css .row): on a phone the cover runs the column's width over its
+ *  quote, 480px at most; from 760 it sits beside it at 200px, as the outlet page's does (the founder, 2026-12-19). */
+export const WRITER_COVER = "(max-width: 519px) calc(100vw - 40px), (max-width: 759px) 480px, 200px";

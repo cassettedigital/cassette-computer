@@ -11,6 +11,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Bone, useWaiting } from "./Bone";
+import { breakLong } from "./longWords";
 import { SYSTEM } from "./system.generated";
 import s from "./hero.module.css";
 
@@ -164,7 +165,8 @@ export function Hero({
           </span>
         )}
         <h1 ref={nameRef} className={s.heroTitle} data-anchor="name">
-          {title}
+          {/* a word too long for a line breaks once, at its middle, with a hyphen (longWords.ts) */}
+          {typeof title === "string" ? breakLong(title) : title}
         </h1>
         {answer && (
           <span className={s.heroAnswer} data-anchor="artist" title={typeof answer === "string" ? answer : undefined}>

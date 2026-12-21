@@ -33,7 +33,6 @@ import type { DeskAccount } from "./DeskShell";
 import { signOut } from "@/lib/sign-out";
 import { feedbackMenuItem } from "@/app/components/feedback-door";
 import { AvatarDisc } from "@/app/components/AvatarDisc";
-import type { useDesktopUpdate } from "@/app/components/UpdatePill";
 import { inDesktopApp, openOutside } from "@/lib/open-outside";
 import { PUBLIC_SITE_URL } from "@/lib/urls";
 import { Glyph, Place, Places, useMenu, Waveform, WordArt, type Concept, type MenuEntry, ICON } from "@discovery/cassette-kit";
@@ -122,29 +121,6 @@ export function AccountKey({ account }: { account: DeskAccount & { studioLabel?:
       </button>
       {cm.menu}
     </span>
-  );
-}
-
-/**
- * A newer app: one click installs it and the app restarts (the founder, 2026-10-27). Its one place is the window
- * header's right, beside the account, on every system (the founder, 2026-12-19: "We already make room on the top right for
- * 'update'"). Nothing while the app is current, or on the web.
- */
-export function WindowUpdate({ version, installing, install }: Pick<ReturnType<typeof useDesktopUpdate>, "version" | "installing" | "install">) {
-  if (!version) return null;
-  return (
-    <button
-      type="button"
-      className={d.winUpdate}
-      onClick={() => void install()}
-      disabled={installing}
-      data-installing={installing || undefined}
-      aria-label={installing ? "Updating Cassette" : `Update to ${version}`}
-      title={installing ? "Updating Cassette…" : `Cassette ${version} is ready. Installing it restarts the app.`}
-    >
-      <span className={d.updateDot} aria-hidden="true" />
-      <span>{installing ? "Updating…" : "Update"}</span>
-    </button>
   );
 }
 

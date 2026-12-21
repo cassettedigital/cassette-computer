@@ -30,7 +30,7 @@
   transition: opacity 0.2s;
   pointer-events: none;
 }
-.grid > li:is(:hover, :focus-within, :has([aria-expanded="true"])) .stat {
+.grid > li:is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) .stat {
   opacity: 1;
 }
 .statValue {

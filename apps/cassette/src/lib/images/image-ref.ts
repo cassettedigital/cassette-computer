@@ -23,8 +23,10 @@ import { R2_DEV_UPLOADS } from "../media-bucket";
 
 const MEDIA_HOST = "https://media.cassette.digital/";
 
-/** The site, whose public/radio-art/ station marks the edge may fetch (and nothing else of the site). */
+/** The site, whose public/radio-art/ station marks and public/press-marks/ outlet logos the edge may fetch (and nothing else of the site). */
 const SITE_HOST = "www.cassette.digital";
+const SITE_MARKS = ["/radio-art/", "/press-marks/"];
+const siteMark = (path: string) => SITE_MARKS.some((d) => path.startsWith(d));
 const SITE_ORIGIN = `https://${SITE_HOST}`;
 
 /**
@@ -68,8 +70,9 @@ const LADDER = /^https:\/\/media\.cassette\.digital\/i\/\d+\/([mux])\/([^?#]+)/;
 /** Where a stored picture lives, in the edge's terms; null when the edge cannot serve it. */
 export function imageSource(stored: string | null | undefined): { bucket: ImageBucket; key: string; version?: string } | null {
   if (!stored || !stored.trim()) return null;
-  // a station's mark kept in public/radio-art/ (config/radio.ts) is on the ladder by its full address
-  const trimmed = stored.trim().startsWith("/radio-art/") ? `${SITE_ORIGIN}${stored.trim()}` : stored.trim();
+  // a station's mark kept in public/radio-art/ (config/radio.ts), an outlet's logo in public/press-marks/ (lib/press-about.ts):
+  // on the ladder by its full address
+  const trimmed = siteMark(stored.trim()) ? `${SITE_ORIGIN}${stored.trim()}` : stored.trim();
   const address = mediaUrl(trimmed);
   let url: URL;
   try {
@@ -91,7 +94,7 @@ export function imageSource(stored: string | null | undefined): { bucket: ImageB
   if (!key) return null;
   if (address.startsWith(MEDIA_HOST)) return { bucket: "m", key, version: version(address) };
   if (address.startsWith(R2_DEV_UPLOADS)) return { bucket: "u", key, version: version(address) };
-  if (url.hostname === SITE_HOST && !url.pathname.startsWith("/radio-art/")) return null; // the site itself: its station marks only
+  if (url.hostname === SITE_HOST && !siteMark(url.pathname)) return null; // the site itself: its station marks and outlet logos only
   if (IMAGE_EXTERNAL_HOSTS.includes(url.hostname)) return { bucket: "x", key: base64url(address) };
   return null;
 }

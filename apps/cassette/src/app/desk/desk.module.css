@@ -179,74 +179,6 @@
   outline: 2px solid var(--pk-text-primary);
   outline-offset: 2px;
 }
-/* a newer app: one key, lit in the accent, at the header's right beside the account (WindowHeader WindowUpdate; the
-   founder, 2026-12-19: "We already make room on the top right for 'update'"), in sentence case at the 14px floor */
-.winUpdate {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 14px 0 12px;
-  border: 0;
-  border-radius: var(--pk-r-pill);
-  background: color-mix(in srgb, var(--pk-accent-progress) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-accent-progress) 45%, transparent);
-  color: var(--pk-accent-text);
-  font: var(--key-letters);
-  letter-spacing: var(--key-track);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-.winUpdate:hover {
-  background: color-mix(in srgb, var(--pk-accent-progress) 26%, transparent);
-}
-.winUpdate:focus-visible {
-  outline: 2px solid var(--pk-text-primary);
-  outline-offset: 1px;
-}
-.winUpdate:disabled {
-  cursor: default;
-}
-.updateDot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: updatePulse 2s ease-in-out infinite;
-}
-/* installing: the dot turns into a spinner in the same place */
-[data-installing] > .updateDot {
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
-  border-top-color: currentColor;
-  background: none;
-  animation: updateSpin 0.7s linear infinite;
-}
-@keyframes updatePulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 4px transparent;
-  }
-}
-@keyframes updateSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .updateDot {
-    animation: none;
-  }
-  [data-installing] > .updateDot {
-    animation-duration: 1.4s;
-  }
-}
 
 /* the places are the kit's (Places, Place in packages/cassette-kit/src/Pages.tsx), folded with the rail */
 .dot {
@@ -2100,7 +2032,7 @@ button.barMode:focus-visible {
   margin: 0;
   color: var(--pk-text-primary);
   font: 800 clamp(34px, 4.6cqi, 52px) / 0.95 var(--pk-f-display);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .listsEmptyWays {
   display: grid;
@@ -2176,7 +2108,7 @@ button.barMode:focus-visible {
   margin: 0;
   color: var(--pk-text-primary);
   font: 800 clamp(52px, 7cqi, 78px) / 0.92 var(--pk-f-display);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .firstLine {
   margin: 0;

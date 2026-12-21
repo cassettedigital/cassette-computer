@@ -59,8 +59,8 @@ export function disclosureText(id: DisclosureId): string {
 
 /**
  * Album is the word on every surface; record only for the physical thing or the act, a vinyl record, putting a record
- * on (R-record-album, the founder 2026-12-18, card #1786, replacing the 10-28 split). The website's words move in the
- * copy round; search-facing page titles are left alone.
+ * on (R-record-album, the founder 2026-12-18, card #1786, replacing the 10-28 split). The website's words moved in the
+ * copy round of 2026-12-20, page titles and descriptions too, and album-words.test.ts holds them there.
  */
 export const RECORD_WORD: Record<Surface, "record" | "album"> = {
   website: "album",

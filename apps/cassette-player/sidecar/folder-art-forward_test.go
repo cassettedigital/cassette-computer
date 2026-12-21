@@ -30,6 +30,7 @@ func TestMain(m *testing.M) {
 	// No test reaches the Cover Art Archive or iTunes either: a cover asked by a release stands in as none (send-cover.go)
 	noCover := func(*MatchedRelease) ([]byte, string, bool, bool) { return nil, "", false, false }
 	ripCoverSource, arrivalCoverSource = noCover, noCover
+	discCopyBase, discCopyDir = "http://127.0.0.1:9", "" // the media host's disc copy (#1891)
 	code := m.Run()
 	os.RemoveAll(bin)
 	os.Exit(code)

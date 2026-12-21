@@ -306,6 +306,21 @@ function removeTrackTitle(uploadTitle: string, trackTitle: string): string {
   return uploadTitle.replace(new RegExp(escaped, "i"), " ");
 }
 
+/** How a match may be judged. `lengthUnknownOk`: the uploads are all the artist's or their label's own (a
+ *  channel's uploads or the album's own playlist, never an open search), so a song we hold no length for may take
+ *  one whose title is exactly its own, with a "| Lyric Video" or "| Official Video" tail read past, as long as the
+ *  upload is song length (MAX_UNKNOWN_SONG), not the whole album. Founder 2026-12-19, "Yes, allow it": Kiss Big's
+ *  songs were on Don Giovanni's channel and MusicBrainz had no lengths for 7 of its 9. */
+export interface MatchOpts {
+  lengthUnknownOk?: boolean;
+}
+
+/** The longest upload a song with no known length may take: past this it is more likely the whole record. */
+export const MAX_UNKNOWN_SONG = 900;
+
+/** A " | Lyric Video", " | Official Music Video", " | Visualizer" tail some labels put after the song's name. */
+const KIND_TAIL = /\s*[|｜]\s*(?:official\s+)?(?:lyrics?\s+|music\s+)?(?:video|visuali[sz]er|audio)\s*$/i;
+
 interface Scored {
   videoId: string;
   kind: VideoKind;
@@ -330,9 +345,10 @@ interface Scored {
  * remix, an extended or numbered mix, an edit or a demo of a song is not it.
  * Then rank by exact-ness, embeddability, and closeness of duration.
  */
-function scoreCandidates(track: TrackForMatch, videos: DiscogsVideo[]): Scored[] {
+function scoreCandidates(track: TrackForMatch, videos: DiscogsVideo[], opts: MatchOpts = {}): Scored[] {
   const normTitle = normalize(foldAmpersand(track.title));
   if (!normTitle) return [];
+  const lengthUnknown = !!opts.lengthUnknownOk && !track.durationSeconds;
 
   const out: Scored[] = [];
   for (const v of videos) {
@@ -341,7 +357,10 @@ function scoreCandidates(track: TrackForMatch, videos: DiscogsVideo[]): Scored[]
 
     const full = normalize(foldAmpersand(v.title));
     const stripped = normalize(foldAmpersand(stripArtistPrefix(v.title)));
-    const exact = full === normTitle || stripped === normTitle;
+    const exact =
+      full === normTitle ||
+      stripped === normTitle ||
+      (lengthUnknown && normalize(foldAmpersand(stripArtistPrefix(v.title).replace(KIND_TAIL, ""))) === normTitle);
     const contains = containsAsWords(full, normTitle) || containsAsWords(stripped, normTitle);
     if (!exact && !contains) continue;
 
@@ -351,7 +370,9 @@ function scoreCandidates(track: TrackForMatch, videos: DiscogsVideo[]): Scored[]
         : Number.POSITIVE_INFINITY;
 
     if (exact) {
-      if (diff > 150) continue; // exact title but ~2.5min off = wrong upload
+      // exact title but ~2.5min off = wrong upload; with no length to go by, song length at most (MatchOpts)
+      const songLength = lengthUnknown && v.duration > 0 && v.duration <= MAX_UNKNOWN_SONG;
+      if (diff > 150 && !songLength) continue;
     } else if (!(diff <= 12)) {
       continue; // loose title needs a near-exact length to be trusted
     }
@@ -385,8 +406,8 @@ function toMatched(s: Scored | null): MatchedVideo | null {
 
 /** Whether this one upload could be the track at all, by the rules that pick one (title, length, version):
  *  what a stored match is held to again when its video is looked up again (owned-video-fill.ts stillMatches). */
-export function isMatchFor(track: TrackForMatch, video: DiscogsVideo): boolean {
-  return scoreCandidates(track, [video]).length > 0;
+export function isMatchFor(track: TrackForMatch, video: DiscogsVideo, opts: MatchOpts = {}): boolean {
+  return scoreCandidates(track, [video], opts).length > 0;
 }
 
 /** Choose the best Discogs video for one track, regardless of kind. */
@@ -408,11 +429,12 @@ export function bestVideoForTrack(
 export function bestVideosByKind(
   track: TrackForMatch,
   videos: DiscogsVideo[],
+  opts: MatchOpts = {},
 ): MatchedVideosByKind {
   let canonical: Scored | null = null;
   let video: Scored | null = null;
   let audio: Scored | null = null;
-  for (const s of scoreCandidates(track, videos)) {
+  for (const s of scoreCandidates(track, videos, opts)) {
     if (better(s, canonical)) canonical = s;
     if (s.kind === "video" && better(s, video)) video = s;
     if (s.kind === "audio" && better(s, audio)) audio = s;

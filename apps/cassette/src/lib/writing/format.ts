@@ -316,15 +316,15 @@ function checkBlocks(nodes: unknown, at: string, kind: PostKind, problems: Probl
           problems.push({ at: here, message: "Pictures sit as wide as the text, wider, or beside it." });
         return checkPicture(n.attrs, here, problems);
       case "record":
-        if (inside) problems.push({ at: here, message: "A record card sits on its own, not inside a list or quote." });
-        if (!isRef(n.attrs?.ref)) problems.push({ at: here, message: "A record card needs its record." });
+        if (inside) problems.push({ at: here, message: "An album card sits on its own, not inside a list or quote." });
+        if (!isRef(n.attrs?.ref)) problems.push({ at: here, message: "An album card needs its album." });
         if (n.attrs?.shape !== undefined && !(RECORD_SHAPES as readonly unknown[]).includes(n.attrs.shape))
-          problems.push({ at: here, message: "A record card is a card, a big cover, or a slip." });
+          problems.push({ at: here, message: "An album card is a card, a big cover, or a slip." });
         return;
       case "listEntry":
-        if (kind !== "list") problems.push({ at: here, message: "Numbered record entries belong in a list piece." });
+        if (kind !== "list") problems.push({ at: here, message: "Numbered album entries belong in a list piece." });
         if (inside) problems.push({ at: here, message: "A list entry sits at the top level." });
-        if (!isRef(n.attrs?.ref)) problems.push({ at: here, message: "A list entry needs its record." });
+        if (!isRef(n.attrs?.ref)) problems.push({ at: here, message: "A list entry needs its album." });
         return checkBlocks(n.content ?? [], `${here}.content`, kind, problems, t);
     }
   });
@@ -335,12 +335,12 @@ export function validatePost(post: Post): Problem[] {
   const problems: Problem[] = [];
   if (!POST_KINDS.includes(post.kind)) problems.push({ at: "kind", message: "Pick what kind of piece this is." });
   if (typeof post.title !== "string" || !post.title.trim()) problems.push({ at: "title", message: "Give it a title." });
-  if (!Array.isArray(post.about) || post.about.some((r) => !isRef(r))) problems.push({ at: "about", message: "Something it's about is missing its record." });
+  if (!Array.isArray(post.about) || post.about.some((r) => !isRef(r))) problems.push({ at: "about", message: "Something it's about is missing its album." });
   const about = Array.isArray(post.about) ? post.about : [];
 
   if (post.kind === "review") {
     const albums = about.filter((r) => r.type === "album");
-    if (albums.length !== 1 || about.length !== 1) problems.push({ at: "about", message: "A review is about exactly one record." });
+    if (albums.length !== 1 || about.length !== 1) problems.push({ at: "about", message: "A review is about exactly one album." });
     const s = post.score;
     if (typeof s !== "number" || !Number.isInteger(s) || s < SCORE_MIN || s > SCORE_MAX)
       problems.push({ at: "score", message: "A review needs a score, from half a star to five." });
@@ -360,15 +360,15 @@ export function validatePost(post: Post): Problem[] {
     } else if (pv.type === "picture") checkPicture(pv.attrs, "preview", problems);
     else if (pv.type === "record" && isRef(pv.ref)) {
       if (post.body?.type === "doc" && !deriveAttachments(post).some((a) => sameRef(a.ref, pv.ref as RecordRef)))
-        problems.push({ at: "preview", message: "The preview record has to be one this piece is about, lists or mentions." });
-    } else problems.push({ at: "preview", message: "The preview needs a record, a picture, or no picture." });
+        problems.push({ at: "preview", message: "The preview album has to be one this piece is about, lists or mentions." });
+    } else problems.push({ at: "preview", message: "The preview needs an album, a picture, or no picture." });
   }
 
   if (!post.body || post.body.type !== "doc") problems.push({ at: "body", message: "Body in the wrong shape." });
   else checkBlocks(post.body.content, "body", post.kind, problems, null);
 
   if (post.kind === "list" && post.body?.type === "doc" && !post.body.content.some((n) => n.type === "listEntry"))
-    problems.push({ at: "body", message: "A list needs at least one record entry." });
+    problems.push({ at: "body", message: "A list needs at least one album entry." });
 
   return problems;
 }

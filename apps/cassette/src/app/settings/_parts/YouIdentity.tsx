@@ -18,6 +18,7 @@
  * `stand` is the stand-in page's: nothing is sent, each step answers as the real one would.
  */
 
+import { PASSWORD_CHANGED } from "@/lib/account/password-changed";
 import { useRef, useState, type ComponentProps } from "react";
 import { ProfileAvatarPicker } from "@/app/dashboard/account/ProfileAvatarPicker";
 import { InlineLink } from "@/app/_taste/Button";
@@ -118,6 +119,8 @@ export function YouIdentity({
     const r = await post("/api/account/password", { proof: proofRef.current, newPassword });
     if ("error" in r) return r;
     setHasPw(true);
+    // your computers and phones stay signed in; Signed in asks you to look them over (lib/account/password-changed)
+    window.dispatchEvent(new Event(PASSWORD_CHANGED));
     return { done: set };
   }
 

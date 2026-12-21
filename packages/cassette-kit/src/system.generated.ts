@@ -264,6 +264,7 @@ export const SYSTEM = {
         "apps/cassette/src/app/proto/states/menus/page.tsx",
         "apps/cassette/src/app/preview/avatar-picker/page.tsx",
         "apps/cassette/src/app/proto/music-server/MusicServerSample.tsx",
+        "apps/cassette/src/app/proto/drawing/DrawingSample.tsx",
         "apps/cassette/src/app/proto/grid-tiles/GridTiles.tsx"
       ]
     },

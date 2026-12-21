@@ -10,6 +10,9 @@
  * Given `onMenu`, a right-click on a choice opens what the caller offers for it. Choices put in order by hand (the
  * rail's library keys) are SegmentedMove's (SegmentedMove.tsx): it hands this switch a `mover`, so the drag, its keys and
  * their looks ride only onto the pages that reorder (the speed budgets: Discover draws this switch and never drags).
+ *
+ * `marks`: a small mark after a choice's word, in its line (the merch maker's Info tab carries a Light when something
+ * needs a look); the mark brings its own sheet, so the switch's stays as it is.
  */
 
 import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from "react";
@@ -40,11 +43,13 @@ export type SegmentedProps<T extends string> = {
   narrow?: Partial<Record<T, ReactNode>>;
   /** a right-click on a choice: what to offer for it */
   onMenu?: (v: T, e: MouseEvent) => void;
+  /** a small mark after a choice's word, in its line (a Light) */
+  marks?: Partial<Record<T, ReactNode>>;
   /** SegmentedMove's: the drag into order */
   mover?: SegmentedMover<T>;
 };
 
-export function Segmented<T extends string>({ value, options, onChange, label, size = "regular", clearable, fill, narrow, onMenu, mover }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, options, onChange, label, size = "regular", clearable, fill, narrow, onMenu, mover, marks }: SegmentedProps<T>) {
   const own = useRef<HTMLDivElement>(null);
   const box = mover?.box ?? own;
 
@@ -96,7 +101,10 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
         >
           {glyph ?? (
             <>
-              <span data-word="">{text}</span>
+              <span data-word="">
+                {text}
+                {marks?.[v] ? <> {marks[v]}</> : null}
+              </span>
               {narrow?.[v] && <span data-narrow="">{narrow[v]}</span>}
             </>
           )}

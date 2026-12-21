@@ -21,8 +21,11 @@
 .songs > li:has(> .song[aria-pressed="true"]) {
   background: var(--wash);
 }
+/* one row lit at a time: a row with the row form's keys (data-row-host) by that form's one rule (cover-actions.module.css);
+   any other by the same three, here: pointed at while no menu is open, holding its own open menu, or holding the
+   keyboard's focus while the pointer isn't on the list */
 @media (hover: hover) and (pointer: fine) {
-  .songs > li:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
+  .songs > li:not([data-row-host]):is(:hover:not(:global([data-menu]) *), :has([aria-expanded="true"]:not(:where([role="menu"] *))), :has(:focus-visible):not(.songs:hover *)) {
     background: var(--wash);
   }
 }

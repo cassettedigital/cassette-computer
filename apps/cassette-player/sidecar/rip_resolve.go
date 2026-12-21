@@ -17,7 +17,8 @@
 //
 //	rung 0.5 shared pool (fetchSharedPoolIdentity): other accounts' answer, a hint only,
 //	                     never a pick on its own (BUG-1011, see mergeCandidate)
-//	rung 1  exact MB disc ID   (lookupDiscID)          — confidence 1.0 on a track-count match
+//	rung 1  exact MB disc ID   (lookupDiscCopy, then lookupDiscID) — confidence 1.0 on a
+//	                     track-count match; our own copy first, musicbrainz.org only on a miss (#1891)
 //	rung 2  gnudb              (gnudbLookup)           — dense TOC-keyed source; the workhorse for
 //	                                                     commercial discs MB has no disc ID for
 //	rung 3  MB fuzzy TOC       (fuzzyTOCLookup)        — no text seed needed
@@ -208,16 +209,33 @@ func resolveDisc(toc *TOC, discID string, readCT func() *CDText) (*RipResolution
 	// now RECORDED as a pool entry (not a silent short-circuit) so a corroborating
 	// source is visible. It does let us skip the slower MB-text rungs (3-4), since
 	// the disc's own registered ID needs no fuzzy confirmation.
+	//
+	// Our own copy of MusicBrainz's disc IDs answers first (disc_copy.go, #1891), so a
+	// busy musicbrainz.org can't cost a known disc its name; musicbrainz.org is asked
+	// only when the copy misses (a pressing newer than the copy).
 	discIDHit := false
-	if best, _, err := lookupDiscID(discID, n); err == nil && best != nil && best.TrackCount == n {
+	if best, _, err := lookupDiscCopy(discID, n); err == nil && best != nil && best.TrackCount == n {
+		log.Printf("resolve: disc copy hit - %q - %q", best.AlbumArtist, best.Album)
 		add(best, "discid", 1.0)
 		discIDHit = true
 	} else {
-		reason := discIDMissReason(err)
-		if reason == "busy" {
-			log.Printf("rip: MusicBrainz stayed busy for disc %s; naming it from the other sources (%v)", discID, err)
+		reason := "track_count"
+		if err != nil {
+			reason = discCopyNegative(err)
 		}
-		profile.recordNegative("mb_disc_id", reason)
+		if reason != "off" {
+			profile.recordNegative("disc_copy", reason)
+		}
+		if best, _, err := lookupDiscID(discID, n); err == nil && best != nil && best.TrackCount == n {
+			add(best, "discid", 1.0)
+			discIDHit = true
+		} else {
+			reason := discIDMissReason(err)
+			if reason == "busy" {
+				log.Printf("rip: MusicBrainz stayed busy for disc %s; naming it from the other sources (%v)", discID, err)
+			}
+			profile.recordNegative("mb_disc_id", reason)
+		}
 	}
 
 	// CD-TEXT (best-effort) — read once, seeds rung 4 and names the import-anyway

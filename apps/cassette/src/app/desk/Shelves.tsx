@@ -600,7 +600,7 @@ function FirstRun() {
               <AddMusicRow />
             </>
           )}
-          <ol className={d.firstSlots} aria-label="Your records">
+          <ol className={d.firstSlots} aria-label="Your albums">
             {Array.from({ length: FIRST_ROW }, (_, i) => {
               const a = landed[i];
               if (a) return <AlbumTile key={a.key} a={a} />;
@@ -608,7 +608,7 @@ function FirstRun() {
               return (
                 <li key={`slot-${i}`} className={d.firstSlot}>
                   <span className={d.firstSleeve}>{next && <Glyph name="plus" size={31} />}</span>
-                  {next && <span className={d.firstSlotWords}>{landed.length ? "The next one lands here" : "Your first record lands here"}</span>}
+                  {next && <span className={d.firstSlotWords}>{landed.length ? "The next one lands here" : "Your first album lands here"}</span>}
                 </li>
               );
             })}

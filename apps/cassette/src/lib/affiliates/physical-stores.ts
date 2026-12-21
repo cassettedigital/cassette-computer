@@ -62,18 +62,16 @@ function bnTrackingPrefix(): string | undefined {
  * artist and album (lowercased). One store button on one album uses it in
  * place of the built link; everything else is unchanged.
  *
- * Sovrn Commerce (2026-11-15): Sovrn approves a site only after it sees real
- * clicks on one of its links from a page on that site, and its reviewer looks
- * for the link on the site for the ~5 business days of review. This is that
- * link: the Strange Desire CD at Barnes & Noble. It shows on the album page,
- * the Bleachers artist page and anywhere else that album's buy row appears.
- * Keep it up until Sovrn answers.
+ * Empty since 2026-12-20. It held one Sovrn link (Strange Desire's CD at Barnes
+ * & Noble) for Sovrn's review; Sovrn turned Cassette down twice, so the link
+ * earned nothing while Help named Barnes & Noble as a store that pays. The
+ * founder, 2026-12-20: "Take it out". A link goes back in only once its network
+ * has approved Cassette, and then it is named in Help in the same change.
  *
  * Production web only, like every tagged link (the Amazon lesson): previews,
  * localhost and the desktop shell keep the plain store link.
  */
 const HAND_MADE_LINKS: Record<string, Partial<Record<PhysicalStoreKey, string>>> = {
-  "bleachers|strange desire": { bn: "https://sovrn.co/1hn7lpk" },
 };
 
 function handMadeLinksOn(): boolean {
@@ -103,6 +101,7 @@ export function storeLinksEarn(): boolean {
   return (
     Object.keys(HAND_MADE_LINKS).length > 0 ||
     Boolean(bnTrackingPrefix() || roughTradeTrackingPrefix() || bamTrackingPrefix() || ebayTrackingPrefix() || ebayCampaignId()) ||
+    roughTradeEarns() ||
     amazonLinksMode() === "tagged" ||
     digitalLinksEarn()
   );
@@ -124,7 +123,8 @@ export function payingStores(): StoreKey[] {
     amazon: amazonLinksMode() === "tagged",
     bn: handMade.has("bn") || Boolean(bnTrackingPrefix()),
     bam: !STORES.bam.held && Boolean(bamTrackingPrefix()),
-    roughtrade: handMade.has("roughtrade") || Boolean(roughTradeTrackingPrefix()),
+    // its search row's tag, or its own copies' links, tagged in code on the live web (ROUGHTRADE_DEEP): either earns
+    roughtrade: handMade.has("roughtrade") || Boolean(roughTradeTrackingPrefix()) || roughTradeEarns(),
     ebay: handMade.has("ebay") || Boolean(ebayTrackingPrefix() || ebayCampaignId()),
     qobuz: qobuzEarns(),
   };

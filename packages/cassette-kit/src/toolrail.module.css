@@ -1,0 +1,45 @@
+/*
+ * An editor's side panel (ToolRail.tsx): its switch and fold key along the top, its groups under it on the rhythm's
+ * gap; folded, its keys one above the other. A group's caption is the caption type, the paper's second ink.
+ */
+.rail {
+  display: grid;
+  gap: var(--space-24);
+  align-content: start;
+  min-width: 0;
+}
+.rail[data-under] {
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--pk-hairline);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.top > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.strip {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: center;
+  align-content: start;
+}
+.stripKey {
+  display: inline-flex;
+}
+.group {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.group[data-centred] {
+  justify-items: center;
+}
+.label {
+  margin: 0;
+  font: var(--pk-t-caption);
+  color: var(--pk-text-secondary);
+}

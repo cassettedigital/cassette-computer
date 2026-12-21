@@ -203,7 +203,7 @@ export function UpNext({ cap }: { cap?: number }) {
           <div className={d.upnextHead}>
             <SectionHead id="then-head" shout={keep.heading.shout} answer={keep.heading.answer} />
             {keep.kind === "album" && (
-              <button type="button" className={d.swapKey} onClick={keep.swap} title="Another record like it">
+              <button type="button" className={d.swapKey} onClick={keep.swap} title="Another album like it">
                 Swap
               </button>
             )}
@@ -239,7 +239,7 @@ export function UpNext({ cap }: { cap?: number }) {
           </Rows>
         </>
       )}
-      {queue.length === 0 && <p className={d.quiet}>{keep.on && !keep.waiting ? "Nothing lined up after this song yet." : "The record ends after this song."}</p>}
+      {queue.length === 0 && <p className={d.quiet}>{keep.on && !keep.waiting ? "Nothing lined up after this song yet." : "The album ends after this song."}</p>}
       {cm.menu}
     </section>
   );
@@ -476,7 +476,7 @@ export function PlayerBar() {
         <div className={d.barNow} onContextMenu={song ? (e) => cm.open(e, songMenu(song)) : heard ? (e) => cm.open(e, radioSong.menu(heard)) : undefined}>
           {face ? (
             <>
-              <button type="button" className={d.barArt} data-app={face.icon || undefined} onClick={aside.follow} aria-label="Show this record in the side view" title="Show this record">
+              <button type="button" className={d.barArt} data-app={face.icon || undefined} onClick={aside.follow} aria-label="Show this album in the side view" title="Show this album">
                 {face.art}
               </button>
               <span className={d.barText}>

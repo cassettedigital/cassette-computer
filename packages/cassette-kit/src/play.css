@@ -145,10 +145,10 @@ button:has(> [data-play-number]) {
   transition-property: transform, scale, background-color;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(:hover, :focus-within, :has([aria-expanded="true"])) > [data-look="glass"] > span > button,
-  :is(:hover, :focus-within, :has([aria-expanded="true"])) > [data-look="glass"] > span > * > button,
-  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"])) [data-look="glass"] > span > button,
-  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"])) [data-look="glass"] > span > * > button {
+  :is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) > [data-look="glass"] > span > button,
+  :is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) > [data-look="glass"] > span > * > button,
+  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) [data-look="glass"] > span > button,
+  [data-cover-host]:is(:hover, :focus-within, :has([aria-expanded="true"]:not(:where([role="menu"] *)))) [data-look="glass"] > span > * > button {
     transform: none;
   }
   /* pointed at, a glass Buy or Save grows a little on the spring, as the play key over a picture does (the founder,

@@ -72,7 +72,7 @@ export function YouView({
   /** the browser or computer this page is open on, in plain words ("Safari on a Mac"), for Signed in's first row */
   here?: string | null;
   /** the stand-in page: the picker as a preview (nothing saved), opening on one of its states */
-  stand?: { picker?: ComponentProps<typeof ProfileAvatarPicker>["start"]; make?: string; addMusic?: { mode: "move" | "copy" | null }; lyrics?: LyricsRun; you?: YouStand };
+  stand?: { picker?: ComponentProps<typeof ProfileAvatarPicker>["start"]; make?: string; addMusic?: { mode: "move" | "copy" | null }; lyrics?: LyricsRun; you?: YouStand; /** Signed in as it is right after a password change */ changed?: boolean };
 }) {
   const hasPassword = data.hasPassword;
   return (
@@ -102,7 +102,7 @@ export function YouView({
       )}
 
       <PaneSection title="Signed in">
-        <SignIns initial={signIns} here={here} app={app} />
+        <SignIns initial={signIns} here={here} app={app} changed={stand?.changed} />
       </PaneSection>
 
       <PaneSection title="Privacy and features">

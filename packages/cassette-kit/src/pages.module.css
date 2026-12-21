@@ -417,7 +417,7 @@
   margin: 0;
   font: var(--pk-t-card-title);
   font-size: 20px;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .dialogLine {
   margin: 0;
@@ -457,7 +457,7 @@
   margin: 0;
   overflow-wrap: anywhere;
   font: var(--pk-t-card-title);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .panelLine {
   margin: 0;
@@ -512,6 +512,8 @@
   color: var(--pk-text-secondary);
 }
 .noticeKeys {
+  /* the column's width, so an ActionRow here measures the room it really has (a notice's two keys, desk/Drawing.tsx) */
+  justify-self: stretch;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

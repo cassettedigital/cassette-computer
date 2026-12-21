@@ -1,7 +1,7 @@
 /*
  * The share key and its one-line bubble (ShareSong.tsx). The key is the menu's small icon key: glyph at
- * ink-2, lit when pointed at or focused. The bubble is the menu's raised panel, hung under the key from
- * its end edge, so it never runs past the window on a row's far right.
+ * ink-2, lit when pointed at or focused. The bubble wears the kit Tip's words, hung over the key from its
+ * end edge, so it never runs past the window on a row's far right nor into a list's next column.
  *
  * Selectors on buttons carry two classes, so they outweigh the paper's own button and focus rules
  * whichever stylesheet loads first.
@@ -53,21 +53,23 @@
 }
 
 .bubble {
+  /* over its key, never under it: a list set in columns (the album's tracklist) carries anything hanging past a row's
+     foot into the next column, which put "No video to share yet." over another song in the other column (the founder,
+     2026-12-19). The kit Tip's words: its paper, type and shadow */
   position: absolute;
   z-index: 45;
-  top: calc(100% + 6px);
+  bottom: calc(100% + 6px);
   right: 0;
   width: max-content;
   max-width: min(300px, calc(100vw - 2 * var(--gutter, 20px)));
-  padding: 10px 14px;
+  padding: 8px 14px;
   border-radius: var(--r-card);
   background: var(--raised);
   box-shadow:
     0 0 0 1px var(--track),
-    0 24px 60px rgba(0, 0, 0, 0.55);
-  color: var(--ink);
-  font: var(--t-label);
-  line-height: 1.3;
+    0 10px 28px rgba(0, 0, 0, 0.18);
+  color: var(--ink-e);
+  font: var(--t-caption);
   text-align: left;
   white-space: normal;
 }

@@ -1,0 +1,10 @@
+/* A photo's credit (PhotoCredit.tsx): quiet, in the label role, at the reading measure. */
+.credit {
+  max-width: 72ch;
+  margin: 0;
+  font: var(--t-label);
+  line-height: 1.75;
+  letter-spacing: var(--t-label-track);
+  text-transform: var(--t-label-case);
+  color: var(--ink-3);
+}

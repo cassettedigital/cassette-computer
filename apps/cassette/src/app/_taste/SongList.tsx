@@ -102,7 +102,7 @@ export function SongList({ items, one = false, label }: { items: SongItem[]; one
   }
 
   return (
-    <ol className={s.songs} data-one={one || undefined} aria-label={label} style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
+    <ol className={s.songs} data-row-list="" data-one={one || undefined} aria-label={label} style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
       {items.map((it, i) => {
         const p = it.play ?? found.get(it.key) ?? null;
         const cur = !!p && isCurrent(p.trackId);

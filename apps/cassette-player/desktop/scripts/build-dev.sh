@@ -406,10 +406,12 @@ publish() {
   ( cd "$web" && pnpm dlx tsx scripts/publish-desktop-release.mts --dev --target windows --arch x86_64 \
       --archive "$WIN_EXE" --sig "$WIN_EXE.sig" --version "$VERSION" --notes "$NOTES" --built-from "$SHA" --branch "$BRANCH" )
 
-  say "Linux: uploading the .deb and AppImage to the dev channel"
+  say "Linux: signing the .deb and AppImage for updates, uploading to the dev channel"
+  rm -f "$DEB.sig" "$APPIMAGE.sig"
   ( cd "$web" && pnpm dlx tsx scripts/publish-linux-download.mts --dev --built-from "$SHA" --deb "$DEB" --appimage "$APPIMAGE" )
   if [[ -n "$DEB_ARM" ]]; then
-    say "Linux on ARM: uploading the .deb and AppImage to the dev channel"
+    say "Linux on ARM: signing the .deb and AppImage for updates, uploading to the dev channel"
+    rm -f "$DEB_ARM.sig" "$APPIMAGE_ARM.sig"
     ( cd "$web" && pnpm dlx tsx scripts/publish-linux-download.mts --dev --built-from "$SHA" --deb "$DEB_ARM" --appimage "$APPIMAGE_ARM" )
   elif [[ -n "$ARM_NOTE" ]]; then
     say "Linux on ARM: nothing to upload. $ARM_NOTE"
@@ -426,8 +428,8 @@ publish() {
     [[ "$got" == "$VERSION" ]] || die "the $t record says ${got:-nothing}, not $VERSION"
   done
   say "What a stranger asking for test builds is offered (must not be $VERSION)"
-  for t in darwin/aarch64 windows/x86_64; do
-    offer="$(curl -s -H "X-Cassette-Channel: dev" "https://www.cassette.digital/api/desktop/update/$t/0.0.1" || true)"
+  for t in darwin/aarch64 windows/x86_64 linux/x86_64; do
+    offer="$(curl -s -H "X-Cassette-Channel: dev" -H "X-Cassette-Package: deb" "https://www.cassette.digital/api/desktop/update/$t/0.0.1" || true)"
     got="$( [[ -n "$offer" ]] && field version <<<"$offer" || true)"
     printf "    %-15s %s\n" "$t" "${got:-(nothing)}"
     [[ "$got" != "$VERSION" ]] || die "the feed offers $VERSION to a computer with no sign-in: the lock isn't holding"

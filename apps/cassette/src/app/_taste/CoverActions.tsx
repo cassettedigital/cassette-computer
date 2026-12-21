@@ -42,6 +42,7 @@
  * record's name; Save keeps the song, never the record. A song we can't name (`song`) in a row is searched for alike.
  */
 
+import type { ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { BuyMenu } from "@/app/(taste)/album/[slug]/BuyMenu";
 import { SaveRecord } from "@/app/(taste)/album/[slug]/SaveRecord";
@@ -87,6 +88,7 @@ export function CoverActions({
   menu,
   surface,
   bare = false,
+  after,
 }: {
   /** a record we carry, or (`song`) a song we can't name yet: one of the two */
   record?: CoverRecord;
@@ -118,6 +120,8 @@ export function CoverActions({
   /** a row's Save with nothing behind it, where it sits among bare glyph keys (the player's share and enlarge:
       C-glyph-keys, the founder's 2026-12-13 question about a ringed Save beside a bare •••); a song row keeps its line */
   bare?: boolean;
+  /** a row's own last key after Save, growing in with the pair (a song row's share, where the song has a video) */
+  after?: ReactNode;
 }) {
   const { status } = useSession();
   const signedIn = status === "authenticated";
@@ -179,6 +183,7 @@ export function CoverActions({
     return (
       <span className={c.row} data-shown={shown || undefined}>
         {keys}
+        {after ? <span className={c.after}>{after}</span> : null}
       </span>
     );
   }

@@ -15,6 +15,8 @@ RUN go mod download
 # Build the binary from all non-test Go sources in this directory.
 # Excluding *_test.go keeps the production image lean.
 COPY *.go ./
+# The disc copy's file format (#1891) is its own package, imported by the hub.
+COPY disccopy ./disccopy
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /sidecar .
 
 FROM alpine:3.20

@@ -169,6 +169,17 @@
   text-transform: none;
 }
 
+/* a word too long for its line (the kit's breakLong): its own box, broken where its lines come out even, at its
+   soft hyphens, drawn as a hyphen (the founder, 2026-12-19: "let's hyphenate and break it with enough letters at
+   the end that it doesn't feel like a random dangling letter"); its top on the line's, so its first line is the
+   title's */
+[data-long-word] {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  text-wrap: balance;
+}
+
 /* every animation's reduced-motion path: nothing travels */
 @media (prefers-reduced-motion: reduce) {
   :root {

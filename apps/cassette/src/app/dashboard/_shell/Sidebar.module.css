@@ -189,8 +189,8 @@
   cursor: pointer;
   font-family: var(--cs-font-mono);
   font-size: var(--cs-text-meta);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--key-track);
+  text-transform: none;
   color: var(--cs-orange);
   transition: text-shadow 0.16s ease;
 }

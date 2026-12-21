@@ -831,6 +831,8 @@ func claimRip() bool {
 		ripActive.Store(false)
 		return false
 	}
+	// Hold off idle sleep for the rip and, on a receiving computer, its send home. endRip lets go.
+	beginRipHold()
 	return true
 }
 
@@ -852,7 +854,7 @@ func runRipJob(rel *MatchedRelease) {
 		}
 		return
 	}
-	defer ripActive.Store(false)
+	defer endRip()
 	ripStopRequested.Store(false) // fresh rip — clear any prior stop (J4)
 	// Consume the replace flag (Swap-clear) so it applies to THIS rip only.
 	force := ripForceReplace.Swap(false)
@@ -1965,7 +1967,7 @@ func handleRipRetryTrack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	go func() {
-		defer ripActive.Store(false)
+		defer endRip()
 		ripStopRequested.Store(false) // fresh single-track rip — clear any prior stop (J4)
 		ripMu.Lock()
 		defer ripMu.Unlock()

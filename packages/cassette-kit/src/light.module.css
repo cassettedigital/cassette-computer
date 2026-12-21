@@ -1,0 +1,37 @@
+/*
+ * A light (Light.tsx): a disc of the warning's or the danger's colour with a "!" in the paper's ink on a fill, sized
+ * from the space scale. Inline it centres on the line it sits in; on a key it rides the key's top corner, out of the
+ * pointer's way.
+ */
+.light {
+  --light-ink: var(--pk-warning);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--space-20);
+  height: var(--space-20);
+  border-radius: 50%;
+  background: var(--light-ink);
+  color: var(--pk-text-on-fill);
+  font: var(--pk-t-section-label);
+  font-style: normal;
+  vertical-align: middle;
+}
+.light[data-tone="danger"] {
+  --light-ink: var(--pk-danger);
+}
+.light[data-size="small"] {
+  width: var(--space-16);
+  height: var(--space-16);
+}
+.on {
+  position: relative;
+  display: inline-flex;
+}
+.on > .light {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  right: calc(-1 * var(--space-4));
+  pointer-events: none;
+}

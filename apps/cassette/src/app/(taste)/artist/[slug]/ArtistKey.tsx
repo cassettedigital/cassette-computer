@@ -15,7 +15,7 @@
  * appeared after the page drew was a thing arriving late); only a browser that was signed in last time
  * (html[data-who="in"], the root layout's mark, as the masthead draws by it) holds its place unseen until it knows,
  * never guessing Save for someone who follows them (the founder saw Gordi flip from Save to Following, 2026-11-23;
- * artist.module.css .acts [data-until]). In the apps, always signed in, it holds until it knows.
+ * _taste/profile-head.module.css .acts [data-until]). In the apps, always signed in, it holds until it knows.
  * Then every press flips the key at once and
  * puts it back if the save fails; signed out, a press goes to sign-in and back (/api/follows answers 401). The menu is
  * the house menu every page button uses (Buy's). On the shared outlined Button, as Preview beside it.
